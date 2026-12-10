@@ -1,0 +1,265 @@
+# V1 Workflow Matrix — Phase 1 (Reproduce and map)
+
+Status: **Phase 1 deliverable**. Baseline: release archive `msp.nizybit.pw.zip` imported as commit `7bf2a77` (sanitised: no `.env`, logs, debug captures, private client documents, report exports or session data). Database baseline: production MariaDB export dated 2026‑12‑10 (`nizyxhmy_msp`, server 11.4.13), restored only into disposable, masked local databases.
+
+Machine-readable companions (generated; do not edit by hand):
+
+| File | Content | Generator |
+|---|---|---|
+| `docs/v1/route_role_matrix.json` | Every route **registration** (including ones Laravel overwrites), resolved action, middleware, context, permission codes checked, tenant/branch handling, writes, response type, static role evaluation for the 13 seeded tenant roles, order captures | `php tools/v1/route_inventory.php` |
+| `docs/v1/ROUTE_TABLE.md` | Human-readable rendering of the above per module, with observed HTTP status per probe user | `php tools/v1/render_matrix.php` |
+| `docs/v1/runtime_probe.json` | Observed GET status for 7 real users of the sanitised dump (guest, platform admin, owner, branch manager, loan officer, collections officer) | `tools/v1/runtime_probe.php tools/v1/probe_users.json` |
+| `docs/v1/runtime_probe_cross_tenant.json` | Same, with every route id taken from **another** tenant | `tools/v1/runtime_probe.php tools/v1/probe_cross_tenant.json` |
+| `docs/v1/blade_forms.json` | All 285 Blade forms and 16 dangling `route()` references cross-checked against the route table | `php tools/v1/blade_forms.php` |
+
+`tests/Feature/V1/RouteInventoryTest` fails if the committed matrix no longer matches the code.
+
+---
+
+## 1. Environment and reproduction
+
+| Item | Result |
+|---|---|
+| PHP | `composer.lock` requires **PHP ≥ 8.4.1** (symfony 8.1, sebastian/* 8–9) although `composer.json` declared `^8.3`; installs fail on 8.3. Fixed: `composer.json` now declares `^8.4.1` (lock hash refreshed, no package versions changed). Reproduced on PHP 8.4.28. |
+| Dependencies | `composer install` from lock: 160 packages, Laravel **13.35.0**. `composer audit`: **73 advisories in 11 packages** (laravel/framework 29 incl. 2 high; phpoffice/phpexcel 20 incl. 10 high, abandoned, pulled by `maatwebsite/excel ^1.1`; symfony/http-kernel and symfony/yaml 1 high each). Not upgraded in Phase 1 — see §8 decision D‑3. |
+| Database | MariaDB **10.11.14** locally (production 11.4.13). Engine, lock and FK behaviour relevant here is identical; JSON/collation differences not exercised. |
+| DB driver | Production `.env` uses `DB_CONNECTION=mysql` against MariaDB. Two migrations and five services test `DB::getDriverName() === 'mysql'`; with Laravel's `mariadb` driver `2026_11_22_000001_client_onboarding_kyc_workflow` **throws** and the engine safeguards in `AccessManagementService`, `NotificationAccess`, `BranchAssignmentService`, `AuditAccess`, `TenantManagementAccess` are silently skipped (V1‑D16). Reproduction uses `mysql`. |
+| Empty install (`msp_empty`) | `migrate` (19 migrations) + `MicrofinanceBootstrapSeeder`: OK. 118 tables, all InnoDB, **249 foreign keys**, 231 permissions, 0 tenants, **no way to create the first platform administrator** other than SQL (V1‑D18). |
+| Dump upgrade (`msp_upgrade`) | Restored and masked with `tools/v1/sanitise_dump.sh`. `migrate:status`: all 19 recorded as run; `migrate --pretend`: nothing to run. Schema drift vs. empty install in §6. |
+| AGENTS.md / CLAUDE.md | Both contain only the Laravel Boost bootstrap. `laravel/boost` is already in `require-dev`; `boost:install` was **not** run because it rewrites both files (decision D‑6). |
+| Audit / evidence files | No separate audit or evidence files were supplied beyond `docs/ROUTE_FIXES.md`, `docs/ROLE_SCOPING.md` and `tests/Feature/MANUAL_TEST_MATRIX.md`. Every item in `ROUTE_FIXES.md` was re-verified at runtime (§7). |
+
+### Commands
+
+```bash
+composer install
+cp .env.example .env   # DB_CONNECTION=mysql, DB_DATABASE=msp_empty, local credentials
+php artisan key:generate
+php artisan migrate --force
+php artisan db:seed --class='Database\Seeders\MicrofinanceBootstrapSeeder' --force
+tools/v1/sanitise_dump.sh /path/to/export.sql msp_upgrade -uroot
+vendor/bin/pest                          # SQLite suite (MariaDB tests skip)
+vendor/bin/pest -c phpunit.mariadb.xml   # same suites on disposable MariaDB msp_test
+```
+
+`sanitise_dump.sh` refuses any database name not matching `msp_*`, restores into a new database and masks: user/client/guarantor/contact names, emails, phones, DOB, national-ID hashes, addresses, employers, document/report paths, encrypted credentials and webhook secrets (encrypted with the production key, which is not used outside production), provider payloads, audit IPs/user agents, sessions, caches, tokens, queued jobs. Passwords are reset to a local development hash. Amounts, statuses, ids and tenant/branch keys are kept.
+
+---
+
+## 2. Entry points actually present
+
+534 runtime routes from 596 registrations (62 registrations are silently replaced by later ones with the same verb + URI).
+
+| Context | Runtime routes | Middleware | Tenant resolution | Who |
+|---|---|---|---|---|
+| Public marketing | 12 (`/`, about, features, solutions, pricing, testimonials, contact GET/POST, `/up`, sanctum csrf, `storage/{path}` GET/PUT) | `web` (+`throttle:5,60` on contact POST) | none | anyone |
+| Guest auth | 9 (login, register, forgot/reset password, terms, privacy) | `web`, `guest`, `throttle:5,1` on POSTs | none | unauthenticated |
+| Authenticated (any context) | 16 (profile, password, logout, locale, notifications read, help centre, 2FA/verify/confirm placeholders) | `web`, `auth` | none | any active session |
+| Platform | 174 under `/platform/*` | `web`, `auth`, `platform.admin` | not required; `EnsurePlatformAdmin` → `sys_users.is_platform_admin` | platform administrators |
+| Tenant workspace | 321 web + 2 API | `web`, `auth`, `tenant` (API: `api`, `auth:sanctum`, `tenant`, `throttle:api`) | `ResolveTenant`: verified custom domain → `{tenant}` route param (central host only) → `session.active_tenant_id` (dropped if no active membership) → single active membership (409 if several); then active membership + `tenant.status = active` required | institution members |
+| Client-facing (borrower/saver self-service) | **none** | — | — | No client portal, client login or client API exists; clients appear only as records. |
+| Provider callbacks | **none reachable**: `POST api/v1/communications/webhooks/sms` requires a Sanctum *user* token and tenant membership, and 500s (missing `api` limiter). No payment provider callback route exists; `PaymentWebhookService::ingestVerified()` has no caller. | | | |
+| Console | `access:diagnose {tenantId} {userId} {--branch=}`, `communications:dispatch {--limit=50}`, `inspire` | | explicit args | operators |
+| Scheduler / jobs / events / listeners / observers | **none defined**. `communications:dispatch`, overdue and penalty runs are never scheduled; there are no queued jobs, events or observers. | | | |
+
+Authorisation layers in force (verified at runtime):
+
+1. `ResolveTenant` (membership + tenant status) — effective; cross-tenant probes found **no** tenant record readable by id from another tenant (§5).
+2. `TenantAccess::manage($code)` / `canManage()` and per-module wrappers (`SavingsAccess`, `PaymentsAccess`, `LoanCollectionsAccess`, `BankingAccess`, `JournalWorkflowAccess`, `ApprovalQueueService`, `AuditAccess`, `NotificationAccess`, `TenantManagementAccess`): `tenant_users.is_owner` → allow; else direct `sys_user_permissions` deny → allow → role grant via `sys_user_roles`/`sys_role_permissions` (tenant-matched). Branch restriction comes from `branch_user_assignments` (active rows) in `LoanAccountService::accessibleBranchIds()` and equivalents.
+3. Laravel Gate/policies: **not active** — `AuthServiceProvider` is not in `bootstrap/providers.php`, so the 11 policies and `Gate::before` never run and `$user->can()` is false for every ability (V1‑D01). The platform sidebar relies on `can()`, so non-owner platform admins see no platform menu.
+
+---
+
+## 3. Role model
+
+13 tenant role templates are seeded per institution from `config/microfinance_access.php` (Institution Owner, Institution Administrator, Branch Manager, Loan Officer, Credit Analyst, Credit Approver, Cashier, Savings Officer, Accountant, Collections Officer, Compliance Officer, Institution Auditor, Read Only); the dump additionally carries a legacy `tenant_admin` role per tenant. `tenant_users.is_owner` bypasses permission checks inside `TenantAccess`. Platform administrators are a flag, not a role; the optional Spatie platform roles are not seeded by default and not consulted by middleware.
+
+**Permission-code drift (V1‑D05, highest impact).** Controllers check 23 codes that are not in the catalogue the seeders install, and no role in either database grants them:
+
+`loans.create`, `loans.update`, `savings.create`, `savings.update`, `savings.transact`, `savings.approve`, `savings.holds.manage`, `accounting.view`, `accounting.update`, `payments.update`, `payments.approve`, `communications.view`, `communications.manage`, `audit.manage`, `branches.assignments.view`, `branches.assignments.manage`, `dashboard.export`, `access.roles.view`, `access.roles.manage`, `access.permissions.view`, `access.grants.view`, `access.grants.manage`, `settings.approval-limits.view|manage` (the last seven exist as rows in production but are granted to no role).
+
+207 route registrations check at least one of them. Where it is the only check, **only institution owners and owner-platform-admins can use the screen**. Observed with the real dump users (GET): Branch Manager 403 on 181 of 323 tenant GET routes, Loan Officer 190, Collections Officer 206; e.g. `loans/applications/create`, `loans/repayments/create`, `savings/deposits/create`, `accounting/journals` are 403 for every non-owner role, although the roles hold `loans.applications.create`, `loans.repayments.create`, `savings.deposits.create`, `accounting.journals.view`.
+
+The full static role × route evaluation is in `docs/v1/ROUTE_TABLE.md` (`A`/`S`/`·` per role) and `route_role_matrix.json → routes[].roles`; observed outcomes are alongside.
+
+---
+
+## 4. Workflow traces
+
+Each row: user action → route → tenant/branch resolution → permission actually checked → data written → downstream action → visible result. "Owner-only" means the check uses an uncatalogued code (§3). Write targets are from source tracing of the controller and the services it reaches (`writes` in the JSON lists literal `DB::table()` writes; Eloquent writes are listed here from reading the services).
+
+### 4.1 Platform
+
+| Action | Route | Check | Writes | Result / gap |
+|---|---|---|---|---|
+| Onboard institution | `POST platform/tenants` → `TenantController@store` → `PlatformTenantService` | `platform.admin` flag | `tenant_institutions`, `tenant_settings`, domains, owner membership | Redirect to tenant. Platform permission codes (`platform.tenants.create` …) exist but are not enforced: every platform admin can do everything (by design of `EnsurePlatformAdmin`; decision D‑5). |
+| Change tenant status | `PATCH platform/tenants/{tenant}/status` | flag | `tenant_institutions.status`, audit | Suspended tenant → members get 403 (`TenantAccessBaselineTest::test_suspended_institution_is_refused`). |
+| Users / memberships / branches | `platform/users/*` | flag | `sys_users`, `tenant_users`, `branch_user_assignments` | Works (200). The tenant-side `users/{user}` 500s when `last_login_at` is null (Carbon `gt(null)`, V1‑D11). |
+| Billing | `platform/invoices`, `platform/payments` (store, void, reverse) | flag | `sub_invoices`, `sub_payments` | Manual entry; no provider settlement. |
+| Monitoring | failed jobs retry/forget, integrations status | flag | `sys_failed_jobs`, `tenant_integrations` | No queue workers or jobs exist to monitor. |
+| Tenant accounting view | `platform/tenants/{tenant}/accounting(/operations)` | flag | none | Cross-tenant read by platform admins, intended. |
+
+### 4.2 Registration and authentication
+
+| Action | Route | Behaviour |
+|---|---|---|
+| Self-register institution | `POST /register` (`register.store`) | Creates `tenant_institutions` with `status = active` and `onboarding_status = completed`, a `sys_users` owner and `tenant_users.is_owner = 1` — **bypasses platform approval** although the success message says activation may still be required (V1‑D09, decision D‑4). |
+| Log in | `POST /login` | `Auth::attempt`, session regenerate, redirect to platform or tenant dashboard. Throttled 5/min. |
+| Forgot password | `GET /forgot-password` **500** (`verification.send` route missing); `POST /forgot-password` is routed to `LoginController@store` and therefore fails validation (needs a password) — **password reset cannot work** (V1‑D06). |
+| 2FA / verify email / confirm password / reset password | `Route::view` placeholders; their forms post to `#`. `TwoFactorController` exists without routes (V1‑D10). |
+| Profile / password | `PATCH /profile`, `PUT /profile/password` (throttled) | `sys_users`. |
+
+### 4.3 Clients
+
+| Action | Route | Check | Writes | Result |
+|---|---|---|---|---|
+| Register client | `POST clients` → `ClientService` | `clients.create` | `client_profiles`, addresses, contacts, employment, businesses, `audit_logs` | Branch must be accessible. |
+| KYC review / verify | `clients/{client}/kyc/*` → `ClientKycWorkflowService` | `clients.kyc.view|verify` | `client_kyc_reviews`, `client_kyc_events`, profile `kyc_status` | `clients/kyc/create|edit` views reference `clients.kyc.store|update`, which do not exist (form cannot render/submit, V1‑D12). |
+| Documents / collateral / guarantors / next of kin | `clients/documents|collaterals|guarantors|…` | `clients.documents.*` etc. | rows + private disk files | Files stored under `storage/app/private/...` per tenant. |
+| Groups & members | `clients/groups/*` | `clients.groups.*` | `client_groups` | Member add/update/remove forms reference `clients.groups.members.*` routes that do not exist (V1‑D12). |
+| Client statement | none routed | — | — | `Clients/ClientStatementController` and 9 other controllers (`Payments/ReconciliationController`, `Settings/SettingController`, `Branches/BranchReportController|BranchUserController|CashboxController`, `Loans/LoanDashboardController`, `Tenants/ConfigurationController|ProfileController|BrandingController`) are **not routed**. They use `ScopedRecords::tenantId()`, which reads a `tenant_id` request attribute that `ResolveTenant` never sets, so they would always 403 if routed (V1‑D13). |
+
+### 4.4 Lending (core lifecycle)
+
+| Step | Route (active handler) | Check actually applied | Writes | Downstream | Gap |
+|---|---|---|---|---|---|
+| Products | `loans/products` create/update | `loans.create` / `loans.update` | `loan_products`, fees | — | Owner-only (D05). |
+| Application | `POST loans/applications` → `LoanApplicationService` | `loans.create` | `loan_applications`, documents, guarantors, collaterals, audit | draft | Owner-only (D05). |
+| Submit | `POST loans/applications/{application}/submit` | `loans.update` | status → submitted, audit | approval queue | Owner-only. |
+| Appraisal | `POST loans/appraisals` | `loans.update` | `loan_appraisals` | — | Owner-only. |
+| Approval | `POST loans/applications/{application}/approval` → **`LoanApprovalController@store`** (the earlier `LoanApprovalRegisterController@decide` registration is shadowed, V1‑D04) | `loans.approve` + `ApprovalLimitResolver` amount limits + maker ≠ checker + branch | `loan_approvals`, application status, audit | approved | `loans.approve` is a legacy code granted to some roles; `loans.approvals.decide` (catalogue) is what `ApprovalQueueService` checks — the two paths disagree (V1‑D05). `loans/approvals/index.blade.php` guards its decide button with `Route::has('loans.approvals.decide')`; that name was overwritten, so the button is **silently hidden** and approvers cannot decide from the approvals register. |
+| Disbursement | `POST loans/applications/{application}/disburse` → `LoanDisbursementService::initiate` → `approve` | `loans.update` | `loan_disbursements` (pending/approved), `loan_accounts` | **none**: `finalizeConfirmedSettlement()` (creates schedule, posts GL) has **no caller** and no provider callback exists | Loan never becomes active through the UI; no schedule, no journal (V1‑D14, decision D‑1). Disbursement views reference missing `loans.disbursements.store|create|approve`. |
+| Repayment | `POST loans/repayments` → `LoanRepaymentService::createPending` | `loans.update` | `loan_repayments` (pending, idempotency key) | **none**: `postConfirmed()` (allocation, schedule update, GL link) has no caller | Repayments stay pending (D14). Reverse route → missing method (V1‑D02). |
+| Reschedule | `POST loans/reschedules`, `…/{id}/decide` | `loans.update`, `loans.approve` | `loan_reschedules`, audit | — | `GET loans/reschedules/create` 500 (captured by `{reschedule}`, V1‑D03). |
+| Collections / write-off / recovery | `loans/collections*`, `loans/write-offs*`, `loans/recoveries` | `LoanCollectionsAccess` (catalogue codes `loans.collections.*`, `loans.write_offs.*`) + `loans.update`/`loans.approve` on create/decide | cases, actions, write-offs (maker-checker on decide), audit | GL write-off posting not wired | Partially usable by Collections Officer (list 200, create 403). |
+| Overdue / penalties | `LoanOverdueService`, `LoanPenaltyService` | — | `loan_penalties`, schedules | not scheduled | No runner (V1‑D15). |
+
+### 4.5 Savings
+
+Open account (`savings.create`, owner-only), deposit/withdrawal (`savings.transact`, owner-only) → `SavingsTransactionService::initiate` (pending, branch-scoped, row-locked, audit) → `approve` (`savings.approve`, maker ≠ checker) → `postConfirmed()` **no caller**; balances never move through the UI. Holds (`savings.holds.manage`, owner-only). Interest accrual `recordCalculated()` / `postConfirmed()` no caller, not scheduled.
+
+### 4.6 Payments
+
+Methods, refunds (create `payments.update`, decide `payments.approve`), reconciliations (create/approve) — all owner-only by D05. `PaymentTransactionService::initiate` creates pending transactions; `confirmFromProvider()` / `markFailedFromProvider()` have no caller; no inbound provider route. Webhook events table is view-only. Provider integration rows exist per tenant (`tenant_integrations`), credentials encrypted.
+
+### 4.7 Accounting
+
+Chart of accounts, mappings, expenses, categories, vendors, cashboxes: `accounting.view|update` (owner-only). Journals use `JournalWorkflowService` with a full maker-checker workflow (draft → submit → approve → post → reverse; adopt/reassign/reject), row locks, events and `acc_account_balances` on post — the most complete module. `accounting/*` resources and `accounting/journals/{journal}/reverse` are each registered 2–3 times (later wins; same controllers). Bank reconciliation show 500s for the platform admin (`BankingDateFilter::apply()` given a `HasMany`, V1‑D11).
+
+### 4.8 Approvals, users, settings, reports, notifications, audit
+
+| Area | Notes |
+|---|---|
+| Approvals queue | `/approvals/{id}` registered before `/approvals/mine|history|export`; `ApprovalQueueController@show` compensates by dispatching those literals itself (works, 200). Uses catalogue codes `approvals.*` with per-branch evaluation and amount limits. |
+| Users & roles (tenant) | `users/role-assignments`, `users/direct-permissions` 500 (captured by `users/{user}`; `findMembership(int)` given a string, V1‑D03). Role/permission screens check `access.*` codes granted to nobody (owner-only). |
+| Settings | approval limits owner-only (`settings.approval-limits.*` ungranted). |
+| Reports | `report_exports` with expiry; download of expired export → 410 (correct). Platform-wide exports need `report_exports.tenant_id` NULL — allowed in production, **NOT NULL in a fresh install** (V1‑D17). |
+| Notifications | templates/messages/delivery: `communications.*` (owner-only); dispatch only via unscheduled console command. |
+| Audit | `audit.view` (catalogue) to view; export/security screens use `audit.manage` (owner-only). |
+| Help centre | authenticated; support POST throttled 3/10 min. |
+
+---
+
+## 5. Runtime evidence summary
+
+Probe on a disposable copy of the masked dump (`msp_probe`), GET only, in-process HTTP kernel:
+
+| Probe user | 200 | 302 | 403 | 404 | 500 | skipped (no id) |
+|---|---|---|---|---|---|---|
+| Guest | 12 | 302 | – | 2 | 1 (`/forgot-password`) | 24 |
+| Platform admin (owner of tenant 1) | 291 | 6 | 8 | 5 | 7 | 24 |
+| Platform admin, session pointing at non-member tenant 5 | 213 | 6 | 5 | 48 | 6 | 64 |
+| Institution owner (tenant 5) | 181 | 6 | 80 | 4 | 5 | 64 |
+| Branch Manager (tenant 5, branch 4) | 74 | 6 | 181 | 11 | 5 | 64 |
+| Loan Officer (tenant 5, branch 5) | 67 | 6 | 190 | 9 | 5 | 64 |
+| Collections Officer (tenant 5, branch 4) | 56 | 6 | 206 | 6 | 3 | 64 |
+
+* **Tenant isolation:** with ids from another tenant, every tenant-owned record route answered 403/404 (owner → tenant 1 ids: 0 leaks; branch manager: 0; platform admin → tenant 5 ids: only platform domain screens, intended). A session pointing at a tenant without membership is discarded and the user silently falls back to their own tenant (no error shown — UX item).
+* **500s observed:** `/forgot-password`, `api/v1/me` (missing `api` rate limiter), `loans/approvals/history`, `loans/reschedules/create`, `users/role-assignments`, `users/direct-permissions` (order captures), `users/{user}` (null `last_login_at`), `accounting/bank-reconciliations/{id}` (type error).
+* The owner's explicit denies (`roles.*`, `permissions.view`) do **not** take effect: `is_owner` returns before deny rows are read in `TenantAccess::canManage()`.
+
+---
+
+## 6. Data and schema findings (production vs. fresh install)
+
+| Finding | Evidence | Risk | Planned handling |
+|---|---|---|---|
+| **62 of 118 production tables are MyISAM**, including every `loan_*`, `savings_*`, `pay_*` table, `sys_permissions`, `report_exports`, `sys_api_clients`, `sys_webhook_*`, `migrations` | `information_schema.tables` on restored dump | `DB::transaction()` and `lockForUpdate()` give **no atomicity or locking** on money tables; partial writes possible on failure | Phase 2: guarded `ALTER TABLE … ENGINE=InnoDB` migration (pre-check, no data change), backup instructions |
+| **No foreign keys in production** (fresh install: 249). `add_foreign_keys` is recorded as run but MyISAM ignored the constraints | 0 `FOREIGN KEY` in dump | No referential integrity | Orphan check of all 249 constraints against the dump: **0 orphans**. FKs can be added after engine conversion without touching records |
+| 9 indexes exist only in production (audit/security/subscription/invoice) | index diff | Fresh installs slower; unique `sub_invoices.invoice_number` missing in migrations | Add idempotent migration creating them if absent |
+| `report_exports.tenant_id` NULL in production (4 platform-wide rows), NOT NULL in migration | column diff | Platform-wide export fails on fresh install | Make nullable in migration |
+| Seed/test residue in production: `sys_permissions` `SYS_PE-0001..3`; `sys_user_permissions.effect = 'Effect 1..3'`; three `branch_user_assignments` with `assigned_at = ended_at` | data | Unknown `effect` values are ignored by the resolver (neither allow nor deny) | Report only; never delete customer records. Decision D‑7 |
+| `users`, `jobs`, `cache`, `sessions`, `password_reset_tokens` and their `sys_*` twins both exist | table list | Confusion over which is live (`config/auth.php` → `App\Models\User` → `sys_users`) | Document; no change in V1 |
+
+---
+
+## 7. Defect register (confirmed in Phase 1)
+
+Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = broken screen/feature, **L** = hygiene. Tests in `tests/Feature/V1/*Baseline*` pin each confirmed defect and are inverted by the fixing phase.
+
+| ID | Sev | Defect | Evidence | Proposed phase |
+|---|---|---|---|---|
+| V1‑D01 | M | `AuthServiceProvider` not registered: policies, `Gate::before` inert; policies would also fail (type-hint `SysUser` vs auth model `App\Models\User`; `ChecksTenantAccess::permitted()` queries non-existent `sys_permissions.name` / `sys_user_permissions.is_allowed`) | `ReleaseDefectBaselineTest::test_defect_V1_D01…` | 2 (access) |
+| V1‑D02 | M | `POST loans/repayments/{repayment}/reverse` → `LoanRepaymentEntryController@reverse` does not exist | test D02 | 4 (repayments) |
+| V1‑D03 | M | Literal routes captured by earlier `{param}` routes → 500: `loans/approvals/history`, `loans/reschedules/create`, `users/role-assignments`, `users/direct-permissions` (approvals literals compensated in controller) | `TenantAccessBaselineTest::test_defect_V1_D03…`, probe | 2 |
+| V1‑D04 | B | 62 duplicate registrations; `POST loans/applications/{application}/approval` bound to two controllers (later wins); 61 route names overwritten, incl. `loans.approvals.decide` still used by a view | test D04, matrix flags `X`/`N` | 2 |
+| V1‑D05 | **B** | 23 uncatalogued permission codes checked by 207 registrations → staff roles cannot create applications, record repayments/deposits, use accounting, payments, notifications, access screens; only owners can operate | test D05 (×2), probe | 2 |
+| V1‑D06 | B | Password reset not wired (POST to login handler; page 500 on missing `verification.send`) | test D06 | 2 |
+| V1‑D07 | M | `throttle:api` used but no `api` rate limiter defined → all API routes 500 | test D07, probe | 2 |
+| V1‑D08 | B | `php artisan db:seed` (default `DatabaseSeeder`) loads development sample data incl. financial rows | test D08 | 2 |
+| V1‑D09 | B | Self-registration creates an **active** institution, bypassing platform approval | source `RegisteredUserController::createInstitution` | 2 (needs D‑4) |
+| V1‑D10 | M | 2FA / verify-email / confirm-password / reset-password screens are placeholders posting to `#`; `TwoFactorController` unrouted | blade_forms.json | 2 |
+| V1‑D11 | M | 500s: `users/{user}` with null `last_login_at`; `accounting/bank-reconciliations/{id}` (`BankingDateFilter::apply()` given `HasMany`) | probe | 3/5 |
+| V1‑D12 | M | Views reference 16 missing route names (client KYC store/update, group member CRUD, disbursement create/store/approve, `verification.send`, …) | blade_forms.json | 3/4 |
+| V1‑D13 | L | `ScopedRecords::tenantId()` reads request attribute `tenant_id` never set by `ResolveTenant`; the 10 controllers using it are unrouted dead code and would always 403 if routed | source, matrix (no route) | 2 |
+| V1‑D14 | **B** | Settlement/posting paths have no caller: `LoanDisbursementService::finalizeConfirmedSettlement`, `LoanRepaymentService::postConfirmed|reverseConfirmed`, `SavingsTransactionService::postConfirmed`, `SavingsInterestService::recordCalculated|postConfirmed`, `PaymentTransactionService::confirmFromProvider|markFailedFromProvider`, `PaymentWebhookService::ingestVerified`; no provider callback route | grep: 0 callers | 4 (needs D‑1) |
+| V1‑D15 | M | No scheduler: notification dispatch, overdue, penalties, interest never run | `routes/console.php`, no `withSchedule` | 5 |
+| V1‑D16 | M | Driver checks hard-code `mysql`; `mariadb` driver breaks a migration and skips engine safeguards | migrate under `mariadb` | 2 |
+| V1‑D17 | **B** | 62 production tables MyISAM (all loan/savings/payment), 0 FKs; schema drift (9 indexes, `report_exports.tenant_id`) | §6 | 2 |
+| V1‑D18 | M | No supported way to create the first platform administrator on an empty install | empty install | 2 |
+| V1‑D19 | L | `composer.json` PHP constraint did not match lock (**fixed in Phase 1**) | composer install on 8.3 | 1 ✔ |
+| V1‑D20 | M | 73 dependency advisories; abandoned `phpoffice/phpexcel` via `maatwebsite/excel ^1.1` | `composer audit` | 5 (needs D‑3) |
+| V1‑D21 | L | Layouts reference missing `assets/tabler/preview/css/demo.min.css` (404 on every page) | release tree | 3 |
+| V1‑D22 | M | Owner explicit **deny** grants are ignored (`is_owner` short-circuits before deny) | `TenantAccess::canManage`, dump user 5 | 2 (needs D‑2) |
+| V1‑D23 | L | Test suite cannot exercise the database: `phpunit.xml` uses SQLite and the KYC migration refuses non-MySQL; `TenantIsolationTest` is a placeholder | baseline run | 1 ✔ (MariaDB config added) |
+
+---
+
+## 8. Unresolved decisions (owner input needed)
+
+| ID | Decision | Why it blocks sign-off |
+|---|---|---|
+| D‑1 | **Payment/settlement provider(s)** for disbursement, repayment, savings and refunds (e.g. mobile-money aggregator), sandbox credentials, and whether manual cash/bank confirmation by a checker is an accepted settlement source for V1 | D14 cannot be completed without fabricating settlement; only the supported (manual-confirmation) portion can be built and tested |
+| D‑2 | Should an institution owner be bound by explicit deny grants? | Current data contains owner denies that have no effect |
+| D‑3 | Dependency upgrade policy (Laravel patch, replace `maatwebsite/excel 1.x` with PhpSpreadsheet exports already in use) | Changes `composer.lock`; needs agreement on scope |
+| D‑4 | Self-registration: create institution as `pending` awaiting platform approval, or disable public registration | Business rule |
+| D‑5 | Enforce `platform.*` permission codes for platform staff, or keep "every platform admin is super-user" | Access model |
+| D‑6 | Run `boost:install` (rewrites AGENTS.md/CLAUDE.md)? | Repository guidance files |
+| D‑7 | Production seed residue (`SYS_PE-*`, `Effect n`) — leave, or mark inactive via migration (no deletes) | Data hygiene |
+| D‑8 | Mapping between legacy codes (`loans.approve`, `loans.create`…) and catalogue codes: map in code (preferred) or add legacy codes to the catalogue and grant them | Direction for D05 fix |
+
+---
+
+## 9. Tests (Phase 1 outcome)
+
+| Run | Result |
+|---|---|
+| Baseline release suite, SQLite (`vendor/bin/pest`) before changes | 11 tests: 10 passed, 1 incomplete (`TenantIsolationTest` placeholder), 0 skipped. No test touched a database. |
+| After Phase 1, SQLite (`vendor/bin/pest`) | 33 tests: 19 passed, 13 skipped (MariaDB-only), 1 incomplete, 0 failed |
+| After Phase 1, MariaDB (`vendor/bin/pest -c phpunit.mariadb.xml`, db `msp_test`) | 33 tests: 32 passed, 1 incomplete, 0 failed |
+
+New tests (`tests/Feature/V1`): `FreshInstallTest` (migrations on production driver, all InnoDB, catalogue seeded, no financial rows), `RouteInventoryTest` (every runtime route present; shadowed registrations detected; committed matrix current), `TenantAccessBaselineTest` (guest redirect, own vs. foreign client, session tenant spoof, suspended membership, suspended institution, platform guard, role grant, defects D03/D05), `ReleaseDefectBaselineTest` (D01, D02, D04, D06, D07, D08). `MariaDbTestCase` refuses any database not named `msp_*test*`.
+
+Missing services in this environment: none required for Phase 1 (mail = array, queue = sync, no SMS/payment provider reached).
+
+---
+
+## 10. Next phase handoff (Phase 2 — access & integrity foundations, proposed)
+
+1. Convert MyISAM tables to InnoDB (guarded, no data change) and add the 249 FKs (0 orphans verified) plus production-only indexes; `report_exports.tenant_id` nullable (D17).
+2. Permission-code reconciliation (D05/D08 decision): map legacy codes to catalogue codes in `TenantAccess` and update checks; regenerate matrix; invert D05 tests; re-run probe expecting role-appropriate 200s.
+3. Remove duplicate/order-captured route registrations without changing URIs or names used by callers (D03/D04); restore `loans.approvals.decide` name for the view.
+4. Register `AuthServiceProvider` after fixing policy types and columns, or delete dead policies (D01); define `api` limiter (D07); fix `ScopedRecords` tenant attribute (D13); `mariadb` driver acceptance (D16).
+5. Password reset wiring, guarded `DatabaseSeeder`, platform-admin bootstrap command, registration status per D‑4.
+
+Artifacts to carry forward: `docs/v1/*`, `tools/v1/*`, `phpunit.mariadb.xml`, disposable DBs are recreated with the commands in §1.

@@ -1,0 +1,5 @@
+[
+  {"label": "Owner tenant 5 -> tenant 1 ids", "user_id": 5, "tenant_id": 5, "id_tenant_id": 1},
+  {"label": "Branch Manager tenant 5 -> tenant 1 ids", "user_id": 6, "tenant_id": 5, "id_tenant_id": 1},
+  {"label": "Platform admin (tenant 1 member) -> tenant 5 ids", "user_id": 1, "tenant_id": 1, "id_tenant_id": 5}
+]
