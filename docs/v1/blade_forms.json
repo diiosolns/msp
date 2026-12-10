@@ -1,0 +1,2860 @@
+{
+    "summary": {
+        "forms": 285,
+        "missing_route": 10,
+        "verb_mismatch": 1,
+        "state_changing_without_csrf": 2,
+        "missing_route_references": 16
+    },
+    "forms": [
+        {
+            "view": "resources/views/partials/notifications.blade.php:52",
+            "route": "user.notifications.read",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/partials/notifications.blade.php:71",
+            "route": "user.notifications.read-all",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/partials/navbar.blade.php:83",
+            "route": "msp.locale.update",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/partials/navbar.blade.php:149",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/partials/sidebar.blade.php:603",
+            "route": "logout",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/loans/schedules/index.blade.php:19",
+            "route": "loans.schedules.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/loans/disbursements/create.blade.php:9",
+            "route": "loans.disbursements.store",
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "missing_route"
+        },
+        {
+            "view": "resources/views/loans/disbursements/index.blade.php:24",
+            "route": "loans.disbursements.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/loans/disbursements/show.blade.php:43",
+            "route": "loans.disbursements.approve",
+            "verb": "GET",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "missing_route"
+        },
+        {
+            "view": "resources/views/loans/approvals/history.blade.php:9",
+            "route": "loans.approvals.history",
+            "verb": "GET",
+            "route_accepts": [
+                "GET"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/loans/approvals/index.blade.php:29",
+            "route": "loans.approvals.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/loans/approvals/index.blade.php:68",
+            "route": "loans.approvals.decide",
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "missing_route"
+        },
+        {
+            "view": "resources/views/loans/reschedules/create.blade.php:8",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/loans/reschedules/index.blade.php:17",
+            "route": "loans.reschedules.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/loans/reschedules/show.blade.php:21",
+            "route": "loans.reschedules.decide",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/loans/allocations/index.blade.php:6",
+            "route": "loans.allocations.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/loans/appraisals/create.blade.php:5",
+            "route": "loans.appraisals.store",
+            "verb": "POST",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/loans/appraisals/index.blade.php:10",
+            "route": "loans.appraisals.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/loans/appraisals/edit.blade.php:5",
+            "route": "loans.appraisals.update",
+            "verb": "PUT",
+            "route_accepts": [
+                "GET",
+                "PUT",
+                "PATCH"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/loans/products/create.blade.php:7",
+            "route": "loans.products.store",
+            "verb": "POST",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/loans/products/index.blade.php:11",
+            "route": "loans.products.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/loans/products/edit.blade.php:7",
+            "route": "loans.products.update",
+            "verb": "PUT",
+            "route_accepts": [
+                "GET",
+                "PUT",
+                "PATCH"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/loans/overdue/index.blade.php:9",
+            "route": "loans.overdue.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/loans/repayments/create.blade.php:7",
+            "route": "loans.repayments.store",
+            "verb": "POST",
+            "route_accepts": [
+                "POST",
+                "GET"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/loans/repayments/index.blade.php:16",
+            "route": "loans.repayments.index",
+            "verb": "GET",
+            "route_accepts": [
+                "POST",
+                "GET"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/loans/penalties/index.blade.php:9",
+            "route": "loans.penalties.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/loans/accounts/index.blade.php:54",
+            "route": "loans.accounts.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/loans/recoveries/index.blade.php:9",
+            "route": "loans.recoveries.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/loans/applications/create.blade.php:7",
+            "route": "loans.applications.store",
+            "verb": "POST",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/loans/applications/index.blade.php:11",
+            "route": "loans.applications.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/loans/applications/edit.blade.php:7",
+            "route": "loans.applications.update",
+            "verb": "GET",
+            "route_accepts": [
+                "GET",
+                "PUT",
+                "PATCH"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/loans/applications/show.blade.php:35",
+            "route": "loans.applications.submit",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/loans/collections/create.blade.php:6",
+            "route": "loans.collections.store",
+            "verb": "POST",
+            "route_accepts": [
+                "POST",
+                "GET"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/loans/collections/index.blade.php:9",
+            "route": "loans.collections.index",
+            "verb": "GET",
+            "route_accepts": [
+                "POST",
+                "GET"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/loans/collections/show.blade.php:22",
+            "route": "loans.collections.actions.store",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/loans/collections/show.blade.php:31",
+            "route": "loans.collections.close",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/loans/write-offs/create.blade.php:5",
+            "route": "loans.write-offs.store",
+            "verb": "POST",
+            "route_accepts": [
+                "POST",
+                "GET"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/loans/write-offs/index.blade.php:9",
+            "route": "loans.write-offs.index",
+            "verb": "GET",
+            "route_accepts": [
+                "POST",
+                "GET"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/loans/write-offs/show.blade.php:21",
+            "route": "loans.write-offs.decide",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/layouts/tenant.blade.php:208",
+            "route": null,
+            "verb": "GET",
+            "route_accepts": null,
+            "csrf": false,
+            "status": "no_action_self_post"
+        },
+        {
+            "view": "resources/views/users/create.blade.php:22",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/users/index.blade.php:50",
+            "route": "users.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/users/edit.blade.php:25",
+            "route": null,
+            "verb": "PUT",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/users/roles/create.blade.php:4",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/users/roles/edit.blade.php:4",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/platform/feature-flags/index.blade.php:15",
+            "route": "platform.feature-flags.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/feature-flags/show.blade.php:20",
+            "route": "platform.feature-flags.destroy",
+            "verb": "DELETE",
+            "route_accepts": [
+                "GET",
+                "PUT",
+                "PATCH",
+                "DELETE"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/feature-flags/form.blade.php:8",
+            "route": null,
+            "verb": "PUT",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/platform/plans/index.blade.php:19",
+            "route": "platform.plans.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/plans/show.blade.php:24",
+            "route": "platform.plans.destroy",
+            "verb": "DELETE",
+            "route_accepts": [
+                "GET",
+                "PUT",
+                "PATCH",
+                "DELETE"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/plans/form.blade.php:13",
+            "route": null,
+            "verb": "PUT",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/platform/users/create.blade.php:4",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/platform/users/index.blade.php:7",
+            "route": "platform.users.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/users/edit.blade.php:4",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/platform/users/show.blade.php:10",
+            "route": "platform.users.verify-email",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/users/show.blade.php:11",
+            "route": "platform.users.destroy",
+            "verb": "DELETE",
+            "route_accepts": [
+                "GET",
+                "PUT",
+                "PATCH",
+                "DELETE"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/users/show.blade.php:16",
+            "route": "platform.users.memberships.update",
+            "verb": "PUT",
+            "route_accepts": [
+                "PUT"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/users/show.blade.php:20",
+            "route": "platform.users.memberships.store",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/users/show.blade.php:24",
+            "route": "platform.users.branches.end",
+            "verb": "PATCH",
+            "route_accepts": [
+                "PATCH"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/users/show.blade.php:26",
+            "route": "platform.users.branches.store",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/users/form.blade.php:7",
+            "route": null,
+            "verb": "PUT",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/platform/monitoring/failed-jobs.blade.php:9",
+            "route": null,
+            "verb": "GET",
+            "route_accepts": null,
+            "csrf": false,
+            "status": "no_action_self_post"
+        },
+        {
+            "view": "resources/views/platform/monitoring/failed-jobs.blade.php:16",
+            "route": "platform.monitoring.failed-jobs.retry",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/monitoring/failed-jobs.blade.php:17",
+            "route": "platform.monitoring.failed-jobs.forget",
+            "verb": "DELETE",
+            "route_accepts": [
+                "GET",
+                "DELETE"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/monitoring/integration.blade.php:59",
+            "route": "platform.monitoring.integrations.status",
+            "verb": "PATCH",
+            "route_accepts": [
+                "PATCH"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/monitoring/integrations.blade.php:42",
+            "route": null,
+            "verb": "GET",
+            "route_accepts": null,
+            "csrf": false,
+            "status": "no_action_self_post"
+        },
+        {
+            "view": "resources/views/platform/monitoring/jobs.blade.php:10",
+            "route": null,
+            "verb": "GET",
+            "route_accepts": null,
+            "csrf": false,
+            "status": "no_action_self_post"
+        },
+        {
+            "view": "resources/views/platform/invoices/create.blade.php:10",
+            "route": "platform.invoices.store",
+            "verb": "POST",
+            "route_accepts": [
+                "POST",
+                "GET"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/invoices/index.blade.php:10",
+            "route": null,
+            "verb": "GET",
+            "route_accepts": null,
+            "csrf": false,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/platform/invoices/show.blade.php:17",
+            "route": "platform.payments.store",
+            "verb": "POST",
+            "route_accepts": [
+                "POST",
+                "GET"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/invoices/show.blade.php:27",
+            "route": "platform.invoices.void",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/subscription-expiry/index.blade.php:12",
+            "route": "platform.subscriptions.expiring",
+            "verb": "GET",
+            "route_accepts": [
+                "GET"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/audit/index.blade.php:11",
+            "route": null,
+            "verb": "GET",
+            "route_accepts": null,
+            "csrf": false,
+            "status": "no_action_self_post"
+        },
+        {
+            "view": "resources/views/platform/usage/index.blade.php:11",
+            "route": "platform.usage.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/features/index.blade.php:8",
+            "route": "platform.features.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/features/show.blade.php:9",
+            "route": "platform.features.destroy",
+            "verb": "DELETE",
+            "route_accepts": [
+                "GET",
+                "PUT",
+                "PATCH",
+                "DELETE"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/features/form.blade.php:8",
+            "route": null,
+            "verb": "PUT",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/platform/access/user.blade.php:23",
+            "route": "platform.access.users.ownership",
+            "verb": "PUT",
+            "route_accepts": [
+                "PUT"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/access/user.blade.php:27",
+            "route": "platform.access.users.ownership",
+            "verb": "PUT",
+            "route_accepts": [
+                "PUT"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/access/user.blade.php:32",
+            "route": "platform.access.users.roles.destroy",
+            "verb": "DELETE",
+            "route_accepts": [
+                "DELETE"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/access/user.blade.php:35",
+            "route": "platform.access.users.roles.store",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/access/user.blade.php:50",
+            "route": "platform.access.users.branches.destroy",
+            "verb": "DELETE",
+            "route_accepts": [
+                "DELETE"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/access/user.blade.php:53",
+            "route": "platform.access.users.branches.store",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/access/user.blade.php:61",
+            "route": "platform.access.users.permissions.destroy",
+            "verb": "DELETE",
+            "route_accepts": [
+                "DELETE"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/access/user.blade.php:64",
+            "route": "platform.access.users.permissions.store",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/access/user.blade.php:76",
+            "route": "platform.access.users.show",
+            "verb": "GET",
+            "route_accepts": [
+                "GET"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/access/user.blade.php:103",
+            "route": "platform.access.users.permissions.destroy",
+            "verb": "DELETE",
+            "route_accepts": [
+                "DELETE"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/access/user.blade.php:105",
+            "route": "platform.access.users.permissions.store",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/access/index.blade.php:13",
+            "route": "platform.access.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/access/role.blade.php:11",
+            "route": null,
+            "verb": "PUT",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/platform/access/role.blade.php:49",
+            "route": "platform.access.roles.destroy",
+            "verb": "DELETE",
+            "route_accepts": [
+                "PUT",
+                "DELETE"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/domains/index.blade.php:6",
+            "route": null,
+            "verb": "GET",
+            "route_accepts": null,
+            "csrf": false,
+            "status": "no_action_self_post"
+        },
+        {
+            "view": "resources/views/platform/domains/show.blade.php:6",
+            "route": "platform.domains.verify",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/domains/show.blade.php:7",
+            "route": "platform.domains.destroy",
+            "verb": "DELETE",
+            "route_accepts": [
+                "GET",
+                "PUT",
+                "PATCH",
+                "DELETE"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/domains/form.blade.php:5",
+            "route": null,
+            "verb": "PUT",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/platform/settings/index.blade.php:15",
+            "route": "platform.settings",
+            "verb": "GET",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/settings/show.blade.php:27",
+            "route": "platform.settings.destroy",
+            "verb": "DELETE",
+            "route_accepts": [
+                "GET",
+                "PUT",
+                "DELETE"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/settings/form.blade.php:8",
+            "route": null,
+            "verb": "PUT",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/platform/webhook-deliveries/index.blade.php:8",
+            "route": null,
+            "verb": "GET",
+            "route_accepts": null,
+            "csrf": false,
+            "status": "no_action_self_post"
+        },
+        {
+            "view": "resources/views/platform/tenants/accounting/operations.blade.php:11",
+            "route": "platform.tenants.accounting.mappings.store",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/tenants/accounting/operations.blade.php:11",
+            "route": "platform.tenants.accounting.mappings.destroy",
+            "verb": "DELETE",
+            "route_accepts": [
+                "PUT",
+                "DELETE"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/tenants/accounting/operations.blade.php:12",
+            "route": "platform.tenants.accounting.years.store",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/tenants/accounting/operations.blade.php:12",
+            "route": "platform.tenants.accounting.periods.update",
+            "verb": "PATCH",
+            "route_accepts": [
+                "PATCH"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/tenants/accounting/operations.blade.php:13",
+            "route": "platform.tenants.accounting.journals.store",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/tenants/accounting/operations.blade.php:13",
+            "route": "platform.tenants.accounting.journals.post",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/tenants/accounting/operations.blade.php:13",
+            "route": "platform.tenants.accounting.journals.reverse",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/tenants/accounting/index.blade.php:12",
+            "route": "platform.tenants.accounting.initialize",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/tenants/accounting/index.blade.php:24",
+            "route": "platform.tenants.accounting.store",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/tenants/accounting/index.blade.php:28",
+            "route": "platform.tenants.accounting.destroy",
+            "verb": "DELETE",
+            "route_accepts": [
+                "PUT",
+                "DELETE"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/tenants/accounting/index.blade.php:29",
+            "route": "platform.tenants.accounting.update",
+            "verb": "PUT",
+            "route_accepts": [
+                "PUT",
+                "DELETE"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/tenants/index.blade.php:8",
+            "route": "platform.tenants.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/tenants/show.blade.php:8",
+            "route": "platform.tenants.change-status",
+            "verb": "PATCH",
+            "route_accepts": [
+                "PATCH"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/tenants/show.blade.php:14",
+            "route": "platform.tenants.destroy",
+            "verb": "DELETE",
+            "route_accepts": [
+                "GET",
+                "PUT",
+                "PATCH",
+                "DELETE"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/tenants/form.blade.php:135",
+            "route": null,
+            "verb": "PUT",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/platform/payment-webhooks/index.blade.php:8",
+            "route": null,
+            "verb": "GET",
+            "route_accepts": null,
+            "csrf": false,
+            "status": "no_action_self_post"
+        },
+        {
+            "view": "resources/views/platform/payments/index.blade.php:10",
+            "route": "platform.payments.index",
+            "verb": "GET",
+            "route_accepts": [
+                "POST",
+                "GET"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/payments/show.blade.php:11",
+            "route": "platform.payments.reverse",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/webhooks/index.blade.php:11",
+            "route": null,
+            "verb": "GET",
+            "route_accepts": null,
+            "csrf": false,
+            "status": "no_action_self_post"
+        },
+        {
+            "view": "resources/views/platform/webhooks/show.blade.php:20",
+            "route": "platform.webhooks.destroy",
+            "verb": "DELETE",
+            "route_accepts": [
+                "GET",
+                "PUT",
+                "PATCH",
+                "DELETE"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/webhooks/form.blade.php:8",
+            "route": null,
+            "verb": "PUT",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/platform/onboarding/index.blade.php:5",
+            "route": null,
+            "verb": "GET",
+            "route_accepts": null,
+            "csrf": false,
+            "status": "no_action_self_post"
+        },
+        {
+            "view": "resources/views/platform/reports/create.blade.php:15",
+            "route": "platform.reports.store",
+            "verb": "POST",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/reports/index.blade.php:30",
+            "route": "platform.reports.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/reports/show.blade.php:39",
+            "route": "platform.reports.retry",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/reports/show.blade.php:45",
+            "route": "platform.reports.destroy",
+            "verb": "DELETE",
+            "route_accepts": [
+                "GET",
+                "DELETE"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/api-clients/index.blade.php:11",
+            "route": null,
+            "verb": "GET",
+            "route_accepts": null,
+            "csrf": false,
+            "status": "no_action_self_post"
+        },
+        {
+            "view": "resources/views/platform/api-clients/show.blade.php:25",
+            "route": "platform.api-clients.revoke",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/api-clients/form.blade.php:8",
+            "route": null,
+            "verb": "PUT",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/platform/countries/index.blade.php:15",
+            "route": "platform.countries.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/countries/show.blade.php:20",
+            "route": "platform.countries.destroy",
+            "verb": "DELETE",
+            "route_accepts": [
+                "GET",
+                "PUT",
+                "PATCH",
+                "DELETE"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/countries/form.blade.php:8",
+            "route": null,
+            "verb": "PUT",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/platform/tenant-status/index.blade.php:6",
+            "route": null,
+            "verb": "GET",
+            "route_accepts": null,
+            "csrf": false,
+            "status": "no_action_self_post"
+        },
+        {
+            "view": "resources/views/platform/dashboard/index.blade.php:15",
+            "route": "platform.dashboard",
+            "verb": "GET",
+            "route_accepts": [
+                "GET"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/subscriptions/index.blade.php:30",
+            "route": "platform.subscriptions.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/subscriptions/show.blade.php:24",
+            "route": "platform.subscriptions.renew",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/subscriptions/show.blade.php:30",
+            "route": "platform.subscriptions.cancel",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/subscriptions/show.blade.php:37",
+            "route": "platform.subscriptions.destroy",
+            "verb": "DELETE",
+            "route_accepts": [
+                "GET",
+                "PUT",
+                "PATCH",
+                "DELETE"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/subscriptions/form.blade.php:17",
+            "route": null,
+            "verb": "PUT",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/platform/currencies/index.blade.php:15",
+            "route": "platform.currencies.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/currencies/show.blade.php:21",
+            "route": "platform.currencies.destroy",
+            "verb": "DELETE",
+            "route_accepts": [
+                "GET",
+                "PUT",
+                "PATCH",
+                "DELETE"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/platform/currencies/form.blade.php:8",
+            "route": null,
+            "verb": "PUT",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/platform/security/index.blade.php:10",
+            "route": null,
+            "verb": "GET",
+            "route_accepts": null,
+            "csrf": false,
+            "status": "no_action_self_post"
+        },
+        {
+            "view": "resources/views/auth/forgot-password.blade.php:87",
+            "route": "verification.send",
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "missing_route"
+        },
+        {
+            "view": "resources/views/auth/forgot-password.blade.php:129",
+            "route": "logout",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/auth/register.blade.php:13",
+            "route": "register",
+            "verb": "POST",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/auth/profile/edit.blade.php:13",
+            "route": "profile.update",
+            "verb": "PATCH",
+            "route_accepts": [
+                "GET",
+                "PATCH"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/auth/profile/edit.blade.php:41",
+            "route": "profile.password.update",
+            "verb": "PUT",
+            "route_accepts": [
+                "PUT"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/auth/confirm-password.blade.php:13",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/auth/two-factor.blade.php:13",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/auth/reset-password.blade.php:13",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/auth/login.blade.php:36",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/auth/verify-email.blade.php:16",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/profile/security.blade.php:4",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/profile/edit.blade.php:4",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/profile/password.blade.php:4",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/audit/partials/filters.blade.php:3",
+            "route": null,
+            "verb": "GET",
+            "route_accepts": null,
+            "csrf": false,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/access/permissions/index.blade.php:6",
+            "route": "permissions.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/access/grants/index.blade.php:5",
+            "route": "users.direct-permissions.destroy",
+            "verb": "DELETE",
+            "route_accepts": [
+                "DELETE"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/access/grants/index.blade.php:6",
+            "route": "users.direct-permissions.store",
+            "verb": "POST",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/access/grants/index.blade.php:7",
+            "route": "users.direct-permissions.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/access/roles/index.blade.php:10",
+            "route": "roles.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/access/roles/form.blade.php:6",
+            "route": null,
+            "verb": "PUT",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/access/assignments/index.blade.php:5",
+            "route": "users.role-assignments.destroy",
+            "verb": "DELETE",
+            "route_accepts": [
+                "DELETE"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/access/assignments/index.blade.php:6",
+            "route": "users.role-assignments.store",
+            "verb": "POST",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/access/assignments/index.blade.php:7",
+            "route": "users.role-assignments.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/approvals/partials/filters.blade.php:1",
+            "route": null,
+            "verb": "GET",
+            "route_accepts": null,
+            "csrf": false,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/approvals/show.blade.php:33",
+            "route": "approvals.decide",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/notifications/delivery/index.blade.php:9",
+            "route": "notifications.delivery.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/notifications/templates/index.blade.php:14",
+            "route": "notifications.templates.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/notifications/templates/form.blade.php:6",
+            "route": null,
+            "verb": "PUT",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/notifications/messages/index.blade.php:11",
+            "route": null,
+            "verb": "GET",
+            "route_accepts": null,
+            "csrf": false,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/notifications/messages/show.blade.php:11",
+            "route": "notifications.cancel",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/notifications/messages/show.blade.php:12",
+            "route": "notifications.retry",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/notifications/messages/form.blade.php:6",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/settings/general.blade.php:4",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/settings/approval-limits/index.blade.php:6",
+            "route": "settings.approval-limits.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/settings/approval-limits/show.blade.php:5",
+            "route": "settings.approval-limits.destroy",
+            "verb": "DELETE",
+            "route_accepts": [
+                "GET",
+                "PUT",
+                "PATCH",
+                "DELETE"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/settings/approval-limits/form.blade.php:5",
+            "route": null,
+            "verb": "PUT",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/settings/financial.blade.php:4",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/settings/security.blade.php:4",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/settings/numbering.blade.php:4",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/settings/appearance.blade.php:4",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/accounting/partials/registry-form.blade.php:7",
+            "route": null,
+            "verb": "PUT",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/accounting/partials/banking-filters.blade.php:21",
+            "route": null,
+            "verb": "GET",
+            "route_accepts": null,
+            "csrf": false,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/accounting/partials/banking-filters.blade.php:44",
+            "route": null,
+            "verb": "GET",
+            "route_accepts": null,
+            "csrf": false,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/accounting/chart-of-accounts/form.blade.php:7",
+            "route": null,
+            "verb": "PUT",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/accounting/vendors/form.blade.php:7",
+            "route": null,
+            "verb": "PUT",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/accounting/journals/index.blade.php:61",
+            "route": "accounting.journals.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/accounting/journals/index.blade.php:131",
+            "route": "accounting.journals.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/accounting/journals/index.blade.php:218",
+            "route": "accounting.journals.workflow-settings",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/accounting/journals/show.blade.php:57",
+            "route": "accounting.journals.adopt",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/accounting/journals/show.blade.php:60",
+            "route": "accounting.journals.submit",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/accounting/journals/show.blade.php:66",
+            "route": "accounting.journals.reassign",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/accounting/journals/show.blade.php:71",
+            "route": "accounting.journals.reject",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/accounting/journals/show.blade.php:74",
+            "route": "accounting.journals.approve",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/accounting/journals/show.blade.php:78",
+            "route": "accounting.journals.post",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/accounting/journals/show.blade.php:82",
+            "route": "accounting.journals.reverse",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/accounting/journals/form.blade.php:19",
+            "route": null,
+            "verb": "PUT",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/accounting/expenses/form.blade.php:7",
+            "route": null,
+            "verb": "PUT",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/accounting/cashboxes/form.blade.php:9",
+            "route": null,
+            "verb": "PUT",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/accounting/mappings/form.blade.php:7",
+            "route": null,
+            "verb": "PUT",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/accounting/bank-reconciliations/show.blade.php:25",
+            "route": null,
+            "verb": "GET",
+            "route_accepts": null,
+            "csrf": false,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/accounting/expense-categories/form.blade.php:7",
+            "route": null,
+            "verb": "PUT",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/marketing/contact.blade.php:56",
+            "route": "marketing.contact.submit",
+            "verb": "POST",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/clients/guarantors/create.blade.php:25",
+            "route": "clients.guarantors.store",
+            "verb": "POST",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/clients/guarantors/index.blade.php:27",
+            "route": "clients.guarantors.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/clients/guarantors/edit.blade.php:25",
+            "route": "clients.guarantors.update",
+            "verb": "PUT",
+            "route_accepts": [
+                "GET",
+                "PUT",
+                "PATCH"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/clients/collaterals/create.blade.php:20",
+            "route": "clients.collaterals.store",
+            "verb": "POST",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/clients/collaterals/index.blade.php:21",
+            "route": "clients.collaterals.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/clients/collaterals/edit.blade.php:20",
+            "route": "clients.collaterals.update",
+            "verb": "PUT",
+            "route_accepts": [
+                "GET",
+                "PUT",
+                "PATCH"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/clients/create.blade.php:26",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/clients/index.blade.php:26",
+            "route": "clients.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/clients/index.blade.php:150",
+            "route": "clients.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/clients/kyc/create.blade.php:7",
+            "route": "clients.kyc.store",
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "missing_route"
+        },
+        {
+            "view": "resources/views/clients/kyc/index.blade.php:25",
+            "route": "clients.kyc.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/clients/kyc/index.blade.php:75",
+            "route": "clients.kyc.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/clients/kyc/edit.blade.php:7",
+            "route": "clients.kyc.update",
+            "verb": "PUT",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "missing_route"
+        },
+        {
+            "view": "resources/views/clients/edit.blade.php:29",
+            "route": "clients.update",
+            "verb": "PUT",
+            "route_accepts": [
+                "GET",
+                "PUT",
+                "PATCH"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/clients/next-of-kin/create.blade.php:4",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/clients/next-of-kin/edit.blade.php:4",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/clients/show.blade.php:65",
+            "route": "clients.kyc.submit",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/clients/show.blade.php:277",
+            "route": "clients.contacts.store",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/clients/show.blade.php:299",
+            "route": "clients.contacts.update",
+            "verb": "PUT",
+            "route_accepts": [
+                "PUT"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/clients/show.blade.php:318",
+            "route": "clients.kyc.decision",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/clients/show.blade.php:332",
+            "route": "clients.kyc.reassign",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/clients/show.blade.php:341",
+            "route": "clients.documents.verify",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/clients/groups/create.blade.php:24",
+            "route": "clients.groups.store",
+            "verb": "POST",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/clients/groups/index.blade.php:46",
+            "route": "clients.groups.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/clients/groups/edit.blade.php:25",
+            "route": "clients.groups.update",
+            "verb": "PUT",
+            "route_accepts": [
+                "GET",
+                "PUT",
+                "PATCH"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/clients/groups/members.blade.php:141",
+            "route": "clients.groups.members.destroy",
+            "verb": "DELETE",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "missing_route"
+        },
+        {
+            "view": "resources/views/clients/groups/members.blade.php:175",
+            "route": "clients.groups.members.store",
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "missing_route"
+        },
+        {
+            "view": "resources/views/clients/groups/members.blade.php:230",
+            "route": "clients.groups.members.update",
+            "verb": "PUT",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "missing_route"
+        },
+        {
+            "view": "resources/views/clients/documents/create.blade.php:10",
+            "route": "clients.documents.store",
+            "verb": "POST",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/clients/documents/index.blade.php:22",
+            "route": "clients.documents.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/clients/documents/edit.blade.php:10",
+            "route": "clients.documents.update",
+            "verb": "PUT",
+            "route_accepts": [
+                "GET",
+                "PUT",
+                "PATCH"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/tenants/kyc-requirements/index.blade.php:6",
+            "route": null,
+            "verb": "GET",
+            "route_accepts": null,
+            "csrf": false,
+            "status": "no_action_self_post"
+        },
+        {
+            "view": "resources/views/tenants/kyc-requirements/form.blade.php:6",
+            "route": null,
+            "verb": "PUT",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/tenants/profile/edit.blade.php:4",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/tenants/configuration/general.blade.php:4",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/tenants/configuration/financial.blade.php:4",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/tenants/configuration/numbering.blade.php:4",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/tenants/settings/index.blade.php:7",
+            "route": "tenant.settings.update",
+            "verb": "PUT",
+            "route_accepts": [
+                "GET",
+                "PUT"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/tenants/settings/profile.blade.php:8",
+            "route": "tenant.settings.profile.update",
+            "verb": "PUT",
+            "route_accepts": [
+                "GET",
+                "PUT"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/tenants/branding/edit.blade.php:4",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/tenants/integrations/create.blade.php:4",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/tenants/integrations/index.blade.php:6",
+            "route": null,
+            "verb": "GET",
+            "route_accepts": null,
+            "csrf": false,
+            "status": "no_action_self_post"
+        },
+        {
+            "view": "resources/views/tenants/integrations/edit.blade.php:4",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/tenants/integrations/form.blade.php:6",
+            "route": null,
+            "verb": "PUT",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/tenants/number-sequences/index.blade.php:6",
+            "route": null,
+            "verb": "GET",
+            "route_accepts": null,
+            "csrf": false,
+            "status": "no_action_self_post"
+        },
+        {
+            "view": "resources/views/tenants/number-sequences/form.blade.php:6",
+            "route": null,
+            "verb": "PUT",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/branches/create.blade.php:26",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/branches/index.blade.php:26",
+            "route": "branches.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/branches/edit.blade.php:27",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/branches/assignments/partials/filters.blade.php:3",
+            "route": "branches.assignments.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/branches/assignments/create.blade.php:7",
+            "route": "branches.assignments.store",
+            "verb": "POST",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/branches/assignments/index.blade.php:23",
+            "route": "branches.assignments.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/branches/assignments/index.blade.php:71",
+            "route": "branches.assignments.destroy",
+            "verb": "DELETE",
+            "route_accepts": [
+                "GET",
+                "PUT",
+                "PATCH",
+                "DELETE"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/branches/assignments/edit.blade.php:11",
+            "route": "branches.assignments.update",
+            "verb": "PUT",
+            "route_accepts": [
+                "GET",
+                "PUT",
+                "PATCH",
+                "DELETE"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/branches/assignments/show.blade.php:37",
+            "route": "branches.assignments.destroy",
+            "verb": "DELETE",
+            "route_accepts": [
+                "GET",
+                "PUT",
+                "PATCH",
+                "DELETE"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/payments/partials/filters.blade.php:44",
+            "route": null,
+            "verb": "GET",
+            "route_accepts": null,
+            "csrf": false,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/payments/refunds/create.blade.php:5",
+            "route": "payments.refunds.store",
+            "verb": "POST",
+            "route_accepts": [
+                "POST",
+                "GET"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/payments/refunds/show.blade.php:7",
+            "route": "payments.refunds.decide",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/payments/refunds/show.blade.php:8",
+            "route": "payments.refunds.decide",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/payments/methods/create.blade.php:6",
+            "route": "payments.methods.store",
+            "verb": "POST",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/payments/methods/edit.blade.php:6",
+            "route": "payments.methods.update",
+            "verb": "PUT",
+            "route_accepts": [
+                "GET",
+                "PUT",
+                "PATCH"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/payments/reconciliations/create.blade.php:5",
+            "route": "payments.reconciliations.store",
+            "verb": "POST",
+            "route_accepts": [
+                "POST",
+                "GET"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/payments/reconciliations/show.blade.php:7",
+            "route": "payments.reconciliations.approve",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/help/index.blade.php:12",
+            "route": "help.docs.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/help/docs/index.blade.php:6",
+            "route": "help.docs.index",
+            "verb": "GET",
+            "route_accepts": [
+                "GET"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/help/support.blade.php:13",
+            "route": "help.support.send",
+            "verb": "POST",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/reports/partials/filters.blade.php:1",
+            "route": "reports.",
+            "verb": "GET",
+            "route_accepts": null,
+            "csrf": false,
+            "status": "missing_route"
+        },
+        {
+            "view": "resources/views/dashboard/partials/filters.blade.php:2",
+            "route": "tenant.dashboard",
+            "verb": "GET",
+            "route_accepts": [
+                "GET"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/dashboard/partials/filters.blade.php:21",
+            "route": "tenant.dashboard",
+            "verb": "GET",
+            "route_accepts": [
+                "GET"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/savings/transactions/create.blade.php:6",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/savings/transactions/show.blade.php:6",
+            "route": "savings.transactions.approve",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/savings/transactions/show.blade.php:8",
+            "route": "savings.transactions.cancel",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/savings/deposits/create.blade.php:4",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/savings/holds/create.blade.php:5",
+            "route": "savings.holds.store",
+            "verb": "POST",
+            "route_accepts": [
+                "POST",
+                "GET"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/savings/holds/show.blade.php:5",
+            "route": "savings.holds.release",
+            "verb": "POST",
+            "route_accepts": [
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/savings/products/create.blade.php:5",
+            "route": "savings.products.store",
+            "verb": "POST",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": false,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/savings/products/edit.blade.php:5",
+            "route": "savings.products.update",
+            "verb": "POST",
+            "route_accepts": [
+                "GET",
+                "PUT",
+                "PATCH"
+            ],
+            "csrf": false,
+            "status": "verb_mismatch"
+        },
+        {
+            "view": "resources/views/savings/_filters.blade.php:1",
+            "route": null,
+            "verb": "GET",
+            "route_accepts": null,
+            "csrf": false,
+            "status": "non_route_action"
+        },
+        {
+            "view": "resources/views/savings/accounts/create.blade.php:6",
+            "route": "savings.accounts.store",
+            "verb": "POST",
+            "route_accepts": [
+                "GET",
+                "POST"
+            ],
+            "csrf": true,
+            "status": "ok"
+        },
+        {
+            "view": "resources/views/savings/dashboard/index.blade.php:5",
+            "route": null,
+            "verb": "GET",
+            "route_accepts": null,
+            "csrf": false,
+            "status": "no_action_self_post"
+        },
+        {
+            "view": "resources/views/savings/withdrawals/create.blade.php:4",
+            "route": null,
+            "verb": "POST",
+            "route_accepts": null,
+            "csrf": true,
+            "status": "non_route_action"
+        }
+    ],
+    "missing_route_references": [
+        {
+            "view": "resources/views/loans/disbursements/create.blade.php:9",
+            "route": "loans.disbursements.store"
+        },
+        {
+            "view": "resources/views/loans/disbursements/index.blade.php:9",
+            "route": "loans.disbursements.create"
+        },
+        {
+            "view": "resources/views/loans/disbursements/show.blade.php:43",
+            "route": "loans.disbursements.approve"
+        },
+        {
+            "view": "resources/views/loans/approvals/index.blade.php:68",
+            "route": "loans.approvals.decide"
+        },
+        {
+            "view": "resources/views/auth/forgot-password.blade.php:87",
+            "route": "verification.send"
+        },
+        {
+            "view": "resources/views/notifications/messages/index.blade.php:11",
+            "route": "notifications."
+        },
+        {
+            "view": "resources/views/notifications/messages/index.blade.php:16",
+            "route": "notifications."
+        },
+        {
+            "view": "resources/views/notifications/messages/form.blade.php:6",
+            "route": "notifications."
+        },
+        {
+            "view": "resources/views/clients/kyc/create.blade.php:7",
+            "route": "clients.kyc.store"
+        },
+        {
+            "view": "resources/views/clients/kyc/edit.blade.php:7",
+            "route": "clients.kyc.update"
+        },
+        {
+            "view": "resources/views/clients/groups/members.blade.php:141",
+            "route": "clients.groups.members.destroy"
+        },
+        {
+            "view": "resources/views/clients/groups/members.blade.php:175",
+            "route": "clients.groups.members.store"
+        },
+        {
+            "view": "resources/views/clients/groups/members.blade.php:230",
+            "route": "clients.groups.members.update"
+        },
+        {
+            "view": "resources/views/clients/groups/show.blade.php:97",
+            "route": "clients.groups.members"
+        },
+        {
+            "view": "resources/views/reports/partials/filters.blade.php:1",
+            "route": "reports."
+        },
+        {
+            "view": "resources/views/reports/index.blade.php:18",
+            "route": "reports."
+        }
+    ]
+}

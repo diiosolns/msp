@@ -1,0 +1,9 @@
+[
+  {"label": "Guest", "user_id": 0, "tenant_id": null},
+  {"label": "Platform admin (user 1, session tenant 1)", "user_id": 1, "tenant_id": 1},
+  {"label": "Platform admin targeting non-member tenant 5", "user_id": 1, "tenant_id": 5},
+  {"label": "Institution Owner (user 5, tenant 5, has explicit denies)", "user_id": 5, "tenant_id": 5},
+  {"label": "Branch Manager (user 6, tenant 5, branch 4)", "user_id": 6, "tenant_id": 5},
+  {"label": "Loan Officer (user 7, tenant 5, branch 5)", "user_id": 7, "tenant_id": 5},
+  {"label": "Collections Officer (user 8, tenant 5, branch 4)", "user_id": 8, "tenant_id": 5}
+]
