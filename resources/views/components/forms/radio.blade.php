@@ -1,0 +1,1 @@
+@props(['name','label','value','checked'=>false])<label class="form-check"><input class="form-check-input" type="radio" name="{{ $name }}" value="{{ $value }}" @checked($checked)><span class="form-check-label">{{ $label }}</span></label>

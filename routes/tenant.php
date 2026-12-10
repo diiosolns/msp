@@ -1,0 +1,452 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Dashboard\DashboardController;
+use App\Http\Controllers\Reports\ReportController;
+use App\Http\Controllers\Tenants\TenantSettingsController;
+use App\Http\Controllers\Clients\{
+    ClientController,
+    ClientGroupController,
+    ClientKycController,
+    ClientDocumentController,
+    GuarantorController,
+    CollateralController,
+    NextOfKinController
+};
+use App\Http\Controllers\Loans\{
+    LoanApprovalController,
+    LoanDisbursementController,
+    LoanRepaymentEntryController,
+    LoanOverdueController,
+    LoanCollectionController,
+    LoanWriteOffController,
+    LoanRescheduleController
+};
+use App\Http\Controllers\Savings\{
+    SavingsDepositController,
+    SavingsWithdrawalController,
+    SavingsTransactionController,
+    SavingsHoldController,
+    SavingsDashboardController
+};
+use App\Http\Controllers\Payments\{
+        PaymentDashboardController,
+        PaymentRefundController,
+        PaymentReconciliationController,
+        MobileMoneyController,
+        BankPaymentController
+};
+use App\Http\Controllers\Accounting\{
+        ChartOfAccountController,
+        JournalController,
+        AccountBalanceController,
+        GlMappingController,
+        FiscalPeriodController,
+        ExpenseController,
+        ExpenseCategoryController,
+        VendorController,
+        BankAccountController,
+        CashboxController,
+        CashMovementController,
+        BankReconciliationController
+};
+use App\Http\Controllers\Notifications\{
+        NotificationTemplateController,
+        NotificationDeliveryController,
+        NotificationController,
+        EmailController,
+        SmsController
+};
+use App\Http\Controllers\Approvals\ApprovalQueueController;
+use App\Http\Controllers\Compliance\ComplianceController;
+use App\Http\Controllers\Audit\AuditController;
+use App\Http\Controllers\Audit\SecurityEventController;
+use App\Http\Controllers\Tenants\IntegrationController;
+use App\Http\Controllers\Tenants\NumberSequenceController;
+use App\Http\Controllers\Tenants\KycRequirementController;
+use App\Http\Controllers\Tenants\SubscriptionController;
+
+/*
+|--------------------------------------------------------------------------
+| Institution / tenant routes
+|--------------------------------------------------------------------------
+| Organized to match resources/views/partials/sidebar.blade.php.
+|
+| The existing sidebar uses UNPREFIXED names (clients.index, loans.*,
+| reports.*, etc.), except for tenant.dashboard and tenant.settings.*.
+| Do not add ->name('tenant.') to this entire group without also updating
+| the sidebar, controllers, and Blade links.
+|
+| Include this file ONCE from routes/web.php, outside any route prefix:
+|     require __DIR__.'/tenant.php';
+|
+| The 'tenant' middleware resolves an active institution, verifies user
+| membership, and establishes TenantContext. 'auth' runs before it.
+| Controller actions and policies must enforce operation-level permissions.
+*/
+Route::middleware(['auth', 'tenant'])->group(function () {
+
+    // =====================================================================
+    // 01. OVERVIEW
+    // Sidebar: Dashboard | Branch Overview | Tasks & Approvals
+    // =====================================================================
+
+    // Dashboard (canonical route name: tenant.dashboard).
+    Route::get('dashboard', [DashboardController::class, 'index'])->name('tenant.dashboard');
+    Route::get('dashboard/export', [DashboardController::class, 'export'])->name('tenant.dashboard.export');
+
+    // Legacy /tenant/dashboard URL redirects to the canonical /dashboard.
+    // Remove only after confirming no external links use the old URL.
+    Route::redirect('/tenant/dashboard', '/dashboard')->name('dashboard');
+
+    // Branch Overview uses branches.index, registered in section 06.
+    Route::get('/approvals', [ApprovalQueueController::class, 'index'])
+        ->name('approvals.index');
+    Route::get('/approvals/{id}', [ApprovalQueueController::class, 'show'])
+        ->name('approvals.show');
+        
+    //Approval and Tasks
+    Route::prefix('approvals')->name('approvals.')->group(function () {
+        Route::get('/', [ApprovalQueueController::class, 'index'])->name('index');
+        Route::get('/mine', [ApprovalQueueController::class, 'myQueue'])->name('mine');
+        Route::get('/history', [ApprovalQueueController::class, 'history'])->name('history');
+        Route::get('/export', [ApprovalQueueController::class, 'export'])->name('export');
+        Route::get('/{application}', [ApprovalQueueController::class, 'show'])
+            ->whereNumber('application')
+            ->name('show');
+        Route::post('/{application}/decide', [ApprovalQueueController::class, 'decide'])
+            ->whereNumber('application')
+            ->name('decide');
+    });
+
+    // =====================================================================
+    // 02. CUSTOMER MANAGEMENT
+    // Sidebar: All Clients | Register Client | Groups | KYC | Documents |
+    //          Guarantors | Collateral Register
+    // =====================================================================
+
+    // Register literal /clients/... paths BEFORE /clients/{client}.
+    Route::resource('clients/groups', ClientGroupController::class)->only(['index', 'show', 'create', 'store', 'edit', 'update'])->names('clients.groups');
+    Route::resource('clients/kyc', ClientKycController::class)->only(['index', 'show'])->names('clients.kyc');
+    Route::resource('clients/documents', ClientDocumentController::class)->only(['index', 'show', 'create', 'store', 'edit', 'update'])->names('clients.documents');
+    Route::resource('clients/guarantors', GuarantorController::class)->only(['index', 'show', 'create', 'store', 'edit', 'update'])->names('clients.guarantors');
+    Route::resource('clients/collaterals', CollateralController::class)->only(['index', 'show', 'create', 'store', 'edit', 'update'])->names('clients.collaterals');
+    Route::post('clients/{client}/kyc/submit', [ClientKycController::class, 'submit'])->name('clients.kyc.submit');
+    Route::post('clients/{client}/kyc/reassign', [ClientKycController::class, 'reassign'])->name('clients.kyc.reassign');
+    Route::post('clients/{client}/kyc/decision', [ClientKycController::class, 'decide'])->name('clients.kyc.decision');
+    Route::post('clients/{client}/documents/{document}/verify', [ClientKycController::class, 'verifyDocument'])->name('clients.documents.verify');
+    Route::post('clients/{client}/contacts', [NextOfKinController::class, 'store'])->name('clients.contacts.store');
+    Route::put('clients/{client}/contacts/{contact}', [NextOfKinController::class, 'update'])->name('clients.contacts.update');
+    Route::resource('clients', ClientController::class)->only(['index', 'show', 'create', 'store', 'edit', 'update'])->names('clients');
+
+    // =====================================================================
+    // 03. LENDING OPERATIONS
+    // Sidebar: Products | Applications | Appraisals | Approvals | Accounts |
+    //          Disbursements | Schedules | Reschedules | Repayments |
+    //          Allocations | Overdue | Collections | Penalties | Write-offs |
+    //          Recoveries
+    // =====================================================================
+
+    // Loan Products
+    Route::resource('loans/products', \App\Http\Controllers\Loans\LoanProductController::class)
+        ->only(['index', 'show', 'create', 'store', 'edit', 'update'])->names('loans.products');
+
+    // Loan Applications & Appraisals
+    Route::resource('loans/applications', \App\Http\Controllers\Loans\LoanApplicationController::class)
+        ->only(['index', 'show', 'create', 'store', 'edit', 'update'])->names('loans.applications');
+    Route::resource('loans/appraisals', \App\Http\Controllers\Loans\LoanAppraisalController::class)
+        ->only(['index', 'show', 'create', 'store', 'edit', 'update'])->names('loans.appraisals');
+    Route::resource('loans/approvals', \App\Http\Controllers\Loans\LoanApprovalRegisterController::class)
+        ->only(['index', 'show'])->names('loans.approvals');
+    Route::get('loans/approvals/history', [\App\Http\Controllers\Loans\LoanApprovalRegisterController::class, 'history']
+    )->name('loans.approvals.history');
+    Route::post('loans/applications/{application}/approval',[\App\Http\Controllers\Loans\LoanApprovalRegisterController::class, 'decide']
+    )->name('loans.approvals.decide');
+
+    // Loan Accounts
+    Route::resource('loans/accounts', \App\Http\Controllers\Loans\LoanAccountController::class)
+        ->only(['index', 'show'])->names('loans.accounts');
+    Route::resource('loans/disbursements', \App\Http\Controllers\Loans\LoanDisbursementRegisterController::class)
+        ->only(['index', 'show'])->names('loans.disbursements');
+    Route::resource('loans/schedules', \App\Http\Controllers\Loans\LoanScheduleController::class)
+        ->only(['index', 'show'])->names('loans.schedules');
+    Route::resource('loans/reschedules', \App\Http\Controllers\Loans\LoanRescheduleController::class)
+        ->only(['index', 'show'])->names('loans.reschedules');
+    Route::get('loans/reschedules/create',[LoanRescheduleController::class, 'create'])->name('loans.reschedules.create');
+    Route::post('loans/reschedules',[LoanRescheduleController::class, 'store'])->name('loans.reschedules.store');
+    Route::post('loans/reschedules/{id}/decide',[LoanRescheduleController::class, 'decide'])->whereNumber('id')->name('loans.reschedules.decide');
+
+    // Repayments: /create MUST precede the resource /{repayment} route.
+    Route::get('loans/repayments/create', [LoanRepaymentEntryController::class, 'create'])
+        ->name('loans.repayments.create');
+    Route::post('loans/repayments', [LoanRepaymentEntryController::class, 'store'])->name('loans.repayments.store');
+    Route::resource('loans/repayments', \App\Http\Controllers\Loans\LoanRepaymentController::class)
+        ->only(['index', 'show'])->names('loans.repayments');
+    Route::resource('loans/allocations', \App\Http\Controllers\Loans\LoanAllocationController::class)
+        ->only(['index', 'show'])->names('loans.allocations');
+
+    // Collections & Recovery
+    Route::get('loans/overdue', [LoanOverdueController::class, 'index'])
+        ->name('loans.overdue.index');
+    Route::get('loans/overdue/{id}', [LoanOverdueController::class, 'show'])
+        ->name('loans.overdue.show');
+    Route::get('loans/collections/create', [LoanCollectionController::class, 'create'])
+        ->name('loans.collections.create');
+    Route::post('loans/collections', [LoanCollectionController::class, 'store'])
+        ->name('loans.collections.store');
+    Route::post('loans/collections/{collection}/actions', [LoanCollectionController::class, 'addAction'])
+        ->whereNumber('collection')->name('loans.collections.actions.store');
+    Route::post('loans/collections/{collection}/close', [LoanCollectionController::class, 'close'])
+        ->whereNumber('collection')->name('loans.collections.close');
+    Route::resource('loans/collections', \App\Http\Controllers\Loans\LoanCollectionController::class)
+        ->only(['index', 'show'])->names('loans.collections');
+    Route::resource('loans/penalties', \App\Http\Controllers\Loans\LoanPenaltyController::class)
+        ->only(['index', 'show'])->names('loans.penalties');
+    Route::get('loans/write-offs/create', [LoanWriteOffController::class, 'create'])
+    ->name('loans.write-offs.create');
+    Route::post('loans/write-offs', [LoanWriteOffController::class, 'store'])
+        ->name('loans.write-offs.store');
+    Route::post('loans/write-offs/{write_off}/decide', [LoanWriteOffController::class, 'decide'])
+        ->whereNumber('write_off')->name('loans.write-offs.decide');
+    Route::resource('loans/write-offs', \App\Http\Controllers\Loans\LoanWriteOffController::class)
+        ->only(['index', 'show'])->names('loans.write-offs');
+    Route::resource('loans/recoveries', \App\Http\Controllers\Loans\LoanRecoveryController::class)
+        ->only(['index', 'show'])->names('loans.recoveries');
+
+    // State-changing operations: POST only, never GET.
+    Route::post('loans/applications/{application}/submit',
+        [\App\Http\Controllers\Loans\LoanApplicationController::class, 'submit'])
+        ->name('loans.applications.submit');
+    Route::post('loans/applications/{application}/approval',
+        [LoanApprovalController::class, 'store'])
+        ->name('loans.applications.approval');
+    Route::post('loans/applications/{application}/disburse',
+        [LoanDisbursementController::class, 'store'])
+        ->name('loans.applications.disburse');
+    Route::post('loans/repayments', [LoanRepaymentEntryController::class, 'store'])
+        ->name('loans.repayments.store');
+    Route::post('loans/repayments/{repayment}/reverse',
+        [LoanRepaymentEntryController::class, 'reverse'])
+        ->name('loans.repayments.reverse');
+
+    // =====================================================================
+    // 04. SAVINGS & PAYMENTS
+    // Sidebar: Savings Products | Accounts | Transactions | Interest |
+    //          Holds | Payment Transactions | Methods | Refunds |
+    //          Reconciliation | Webhook Events
+    // =====================================================================
+
+    // Savings
+    Route::get('savings/dashboard', [SavingsDashboardController::class,'index'])->name('savings.dashboard.index');
+    Route::get('savings/deposits/create', [SavingsDepositController::class,'create'])->name('savings.deposits.create');
+    Route::post('savings/deposits', [SavingsDepositController::class,'store'])->name('savings.deposits.store');
+    Route::get('savings/withdrawals/create', [SavingsWithdrawalController::class,'create'])->name('savings.withdrawals.create');
+    Route::post('savings/withdrawals', [SavingsWithdrawalController::class,'store'])->name('savings.withdrawals.store');
+    Route::post('savings/transactions/{transaction}/approve', [SavingsTransactionController::class,'approve'])->whereNumber('transaction')->name('savings.transactions.approve');
+    Route::post('savings/transactions/{transaction}/cancel', [SavingsTransactionController::class,'cancel'])->whereNumber('transaction')->name('savings.transactions.cancel');
+    Route::get('savings/holds/create', [SavingsHoldController::class,'create'])->name('savings.holds.create');
+    Route::post('savings/holds', [SavingsHoldController::class,'store'])->name('savings.holds.store');
+    Route::post('savings/holds/{hold}/release', [SavingsHoldController::class,'release'])->whereNumber('hold')->name('savings.holds.release');
+    Route::resource('savings/products', \App\Http\Controllers\Savings\SavingsProductController::class)
+        ->only(['index', 'show', 'create', 'store', 'edit', 'update'])->names('savings.products');
+    Route::resource('savings/accounts', \App\Http\Controllers\Savings\SavingsAccountController::class)
+        ->only(['index', 'show', 'create', 'store'])->names('savings.accounts');
+    Route::resource('savings/transactions', \App\Http\Controllers\Savings\SavingsTransactionController::class)
+        ->only(['index', 'show'])->names('savings.transactions');
+    Route::resource('savings/interest', \App\Http\Controllers\Savings\SavingsInterestController::class)
+        ->only(['index', 'show'])->names('savings.interest');
+    Route::resource('savings/holds', \App\Http\Controllers\Savings\SavingsHoldController::class)
+        ->only(['index', 'show'])->names('savings.holds');
+
+    // Payments: literal paths before /payments/{payment}.
+    Route::get('payments/dashboard',[PaymentDashboardController::class,'index'])->name('payments.dashboard');
+    Route::get('payments/mobile-money',[MobileMoneyController::class,'index'])->name('payments.mobile-money.index');
+    Route::get('payments/mobile-money/{payment}',[MobileMoneyController::class,'show'])->whereNumber('payment')->name('payments.mobile-money.show');
+    Route::get('payments/bank',[BankPaymentController::class,'index'])->name('payments.bank.index');
+    Route::get('payments/bank/{payment}',[BankPaymentController::class,'show'])->whereNumber('payment')->name('payments.bank.show');
+    
+    Route::get('payments/refunds/create',[PaymentRefundController::class,'create'])->name('payments.refunds.create');
+    Route::post('payments/refunds',[PaymentRefundController::class,'store'])->name('payments.refunds.store');
+    Route::post('payments/refunds/{refund}/decide',[PaymentRefundController::class,'decide'])->whereNumber('refund')->name('payments.refunds.decide');
+    Route::get('payments/reconciliations/create',[PaymentReconciliationController::class,'create'])->name('payments.reconciliations.create');
+    Route::post('payments/reconciliations',[PaymentReconciliationController::class,'store'])->name('payments.reconciliations.store');
+    Route::post('payments/reconciliations/{reconciliation}/approve',[PaymentReconciliationController::class,'approve'])->whereNumber('reconciliation')->name('payments.reconciliations.approve');
+
+    Route::resource('payments/methods', \App\Http\Controllers\Payments\PaymentMethodController::class)
+        ->only(['index', 'show', 'create', 'store', 'edit', 'update'])->names('payments.methods');
+    Route::resource('payments/refunds', \App\Http\Controllers\Payments\PaymentRefundController::class)
+        ->only(['index', 'show'])->names('payments.refunds');
+    Route::resource('payments/reconciliations', \App\Http\Controllers\Payments\PaymentReconciliationController::class)
+        ->only(['index', 'show'])->names('payments.reconciliations');
+    Route::resource('payments/webhooks', \App\Http\Controllers\Payments\PaymentWebhookController::class)
+        ->only(['index', 'show'])->names('payments.webhooks');
+    Route::resource('payments', \App\Http\Controllers\Payments\PaymentTransactionController::class)
+        ->only(['index', 'show'])->names('payments');
+
+    // =====================================================================
+    // 05. FINANCE & ACCOUNTING
+    // Sidebar: General Ledger | Expenses & Vendors | Cash & Banking
+    // =====================================================================
+
+    // General Ledger
+    Route::resource('accounting/chart-of-accounts', \App\Http\Controllers\Accounting\ChartOfAccountController::class)
+        ->only(['index', 'show', 'create', 'store', 'edit', 'update'])->names('accounting.chart-of-accounts');
+    Route::resource('accounting/journals', \App\Http\Controllers\Accounting\JournalController::class)
+        ->only(['index', 'show', 'create', 'store'])->names('accounting.journals');
+    Route::resource('accounting/balances', \App\Http\Controllers\Accounting\AccountBalanceController::class)
+        ->only(['index', 'show'])->names('accounting.balances');
+    Route::resource('accounting/mappings', \App\Http\Controllers\Accounting\GlMappingController::class)
+        ->only(['index', 'show', 'create', 'store', 'edit', 'update'])->names('accounting.mappings');
+    Route::resource('accounting/periods', \App\Http\Controllers\Accounting\FiscalPeriodController::class)
+        ->only(['index', 'show'])->names('accounting.periods');
+
+    // Expenses & Vendors
+    Route::resource('accounting/expenses', \App\Http\Controllers\Accounting\ExpenseController::class)
+        ->only(['index', 'show', 'create', 'store', 'edit', 'update'])->names('accounting.expenses');
+    Route::resource('accounting/expense-categories', \App\Http\Controllers\Accounting\ExpenseCategoryController::class)
+        ->only(['index', 'show', 'create', 'store', 'edit', 'update'])->names('accounting.expense-categories');
+    Route::resource('accounting/vendors', \App\Http\Controllers\Accounting\VendorController::class)
+        ->only(['index', 'show', 'create', 'store', 'edit', 'update'])->names('accounting.vendors');
+
+    // Cash & Banking
+    Route::resource('accounting/bank-accounts', \App\Http\Controllers\Accounting\BankAccountController::class)
+        ->only(['index', 'show'])->names('accounting.bank-accounts');
+    Route::resource('accounting/cashboxes', \App\Http\Controllers\Accounting\CashboxController::class)
+        ->only(['index', 'show', 'create', 'store', 'edit', 'update'])->names('accounting.cashboxes');
+    Route::resource('accounting/cash-movements', \App\Http\Controllers\Accounting\CashMovementController::class)
+        ->only(['index', 'show'])->names('accounting.cash-movements');
+    Route::resource('accounting/bank-reconciliations', \App\Http\Controllers\Accounting\BankReconciliationController::class)
+        ->only(['index', 'show'])->names('accounting.bank-reconciliations');
+
+    // Accounting state transition
+    Route::post('accounting/journals/{journal}/reverse',
+        [\App\Http\Controllers\Accounting\JournalController::class, 'reverse'])
+        ->name('accounting.journals.reverse');
+        
+    //Additional Routes
+    Route::resource('accounting/chart-of-accounts',ChartOfAccountController::class)->only(['index','show','create','store','edit','update'])->names('accounting.chart-of-accounts');
+    Route::resource('accounting/journals',JournalController::class)->only(['index','show','create','store','edit', 'update'])->names('accounting.journals');
+    Route::resource('accounting/balances',AccountBalanceController::class)->only(['index','show'])->names('accounting.balances');
+    Route::resource('accounting/mappings',GlMappingController::class)->only(['index','show','create','store','edit','update'])->names('accounting.mappings');
+    Route::resource('accounting/periods',FiscalPeriodController::class)->only(['index','show'])->names('accounting.periods');
+    Route::resource('accounting/expenses',ExpenseController::class)->only(['index','show','create','store','edit','update'])->names('accounting.expenses');
+    Route::resource('accounting/expense-categories',ExpenseCategoryController::class)->only(['index','show','create','store','edit','update'])->names('accounting.expense-categories');
+    Route::resource('accounting/vendors',VendorController::class)->only(['index','show','create','store','edit','update'])->names('accounting.vendors');
+    Route::resource('accounting/bank-accounts',BankAccountController::class)->only(['index','show'])->names('accounting.bank-accounts');
+    Route::resource('accounting/cashboxes',CashboxController::class)->only(['index','show','create','store','edit','update'])->names('accounting.cashboxes');
+    Route::resource('accounting/cash-movements',CashMovementController::class)->only(['index','show'])->names('accounting.cash-movements');
+    Route::resource('accounting/bank-reconciliations',BankReconciliationController::class)->only(['index','show'])->names('accounting.bank-reconciliations');
+    Route::post('accounting/journals/{journal}/reverse',[JournalController::class,'reverse'])->name('accounting.journals.reverse');
+
+    Route::resource('accounting/journals', \App\Http\Controllers\Accounting\JournalController::class)
+        ->only(['index','show','create','store','edit','update'])->names('accounting.journals');
+    // Place the settings route BEFORE any catch-all /accounting/journals/{journal} route.
+    Route::post('accounting/journals/workflow-settings', [\App\Http\Controllers\Accounting\JournalController::class,'settings'])
+        ->name('accounting.journals.workflow-settings');
+    Route::post('accounting/journals/{journal}/adopt', [\App\Http\Controllers\Accounting\JournalController::class,'adoptLegacy'])
+        ->whereNumber('journal')->name('accounting.journals.adopt');
+    Route::post('accounting/journals/{journal}/submit', [\App\Http\Controllers\Accounting\JournalController::class,'submit'])
+        ->whereNumber('journal')->name('accounting.journals.submit');
+    Route::post('accounting/journals/{journal}/reassign', [\App\Http\Controllers\Accounting\JournalController::class,'reassign'])
+        ->whereNumber('journal')->name('accounting.journals.reassign');
+    Route::post('accounting/journals/{journal}/reject', [\App\Http\Controllers\Accounting\JournalController::class,'reject'])
+        ->whereNumber('journal')->name('accounting.journals.reject');
+    Route::post('accounting/journals/{journal}/approve', [\App\Http\Controllers\Accounting\JournalController::class,'approve'])
+        ->whereNumber('journal')->name('accounting.journals.approve');
+    Route::post('accounting/journals/{journal}/post', [\App\Http\Controllers\Accounting\JournalController::class,'post'])
+        ->whereNumber('journal')->name('accounting.journals.post');
+    Route::post('accounting/journals/{journal}/reverse', [\App\Http\Controllers\Accounting\JournalController::class,'reverse'])
+        ->whereNumber('journal')->name('accounting.journals.reverse');
+
+   
+   
+    // =====================================================================
+    // 06. REPORTING & ADMINISTRATION
+    // Sidebar: Reports | Branch Administration | Users & Access |
+    //          Communications | Audit & Compliance | Institution Settings
+    // =====================================================================
+
+    // Reports & Analytics
+    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/reports/portfolio', [ReportController::class, 'portfolio'])->name('reports.portfolio.index');
+    Route::get('/reports/arrears', [ReportController::class, 'arrears'])->name('reports.arrears.index');
+    Route::get('/reports/savings', [ReportController::class, 'savings'])->name('reports.savings.index');
+    Route::get('/reports/accounting', [ReportController::class, 'accounting'])->name('reports.accounting.index');
+    Route::get('/reports/regulatory', [ReportController::class, 'regulatory'])->name('reports.regulatory.index');
+    Route::get('/reports/exports', [ReportController::class, 'exports'])->name('reports.exports.index');
+    Route::get('/reports/clients', [ReportController::class, 'clients'])->name('reports.clients.index');
+    Route::get('/reports/branches', [ReportController::class, 'branches'])->name('reports.branches.index');
+    Route::get('/reports/download/{type}/{format}', [ReportController::class, 'download'])
+        ->whereIn('type', ['portfolio','arrears','savings','accounting','regulatory','clients','branches'])
+        ->whereIn('format', ['csv','xlsx','pdf'])
+        ->name('reports.download');
+    Route::get('/reports/exports/{export}/download', [ReportController::class, 'downloadExisting'])
+        ->whereNumber('export')->name('reports.exports.download');
+    
+
+    // Branch Administration: assignments must precede /branches/{branch}.
+    Route::resource('branches/assignments', \App\Http\Controllers\Branches\BranchAssignmentController::class)
+        ->only(['index','show','create','store','edit','update','destroy'])->names('branches.assignments');
+    Route::resource('branches', \App\Http\Controllers\Branches\BranchController::class)
+        ->only(['index', 'show', 'create', 'store', 'edit', 'update'])->names('branches');
+
+    // Users & Access
+    Route::resource('users', \App\Http\Controllers\Users\UserController::class)
+        ->only(['index', 'show', 'create', 'store', 'edit', 'update'])->names('users');
+    Route::resource('roles', \App\Http\Controllers\Users\RoleController::class)
+        ->only(['index','show','create','store','edit','update'])->names('roles');
+    Route::resource('permissions', \App\Http\Controllers\Users\PermissionController::class)
+        ->only(['index','show'])->names('permissions');
+    Route::get('users/role-assignments', [\App\Http\Controllers\Users\UserRoleAssignmentController::class,'index'])->name('users.role-assignments.index');
+    Route::post('users/role-assignments', [\App\Http\Controllers\Users\UserRoleAssignmentController::class,'store'])->name('users.role-assignments.store');
+    Route::delete('users/role-assignments/{assignment}', [\App\Http\Controllers\Users\UserRoleAssignmentController::class,'destroy'])->name('users.role-assignments.destroy');
+    Route::get('users/direct-permissions', [\App\Http\Controllers\Users\UserPermissionController::class,'index'])->name('users.direct-permissions.index');
+    Route::post('users/direct-permissions', [\App\Http\Controllers\Users\UserPermissionController::class,'store'])->name('users.direct-permissions.store');
+    Route::delete('users/direct-permissions/{grant}', [\App\Http\Controllers\Users\UserPermissionController::class,'destroy'])->name('users.direct-permissions.destroy');
+    Route::resource('settings/approval-limits', \App\Http\Controllers\Settings\ApprovalLimitController::class)
+        ->only(['index','show','create','store','edit','update','destroy'])->names('settings.approval-limits');
+
+
+
+    // Communications: templates/delivery must precede /notifications/{notification}.
+    //Aditional Routes
+    Route::resource('notifications/templates',NotificationTemplateController::class)
+        ->only(['index','show','create','store','edit','update'])->names('notifications.templates');
+    Route::resource('notifications/delivery',NotificationDeliveryController::class)
+        ->only(['index','show'])->names('notifications.delivery');
+    Route::get('notifications/email',[EmailController::class,'index'])->name('notifications.email.index');
+    Route::get('notifications/email/create',[EmailController::class,'create'])->name('notifications.email.create');
+    Route::post('notifications/email',[EmailController::class,'store'])->name('notifications.email.store');
+    Route::get('notifications/sms',[SmsController::class,'index'])->name('notifications.sms.index');
+    Route::get('notifications/sms/create',[SmsController::class,'create'])->name('notifications.sms.create');
+    Route::post('notifications/sms',[SmsController::class,'store'])->name('notifications.sms.store');
+    Route::post('notifications/{notification}/cancel',[NotificationController::class,'cancel'])->whereNumber('notification')->name('notifications.cancel');
+    Route::post('notifications/{notification}/retry',[NotificationController::class,'retry'])->whereNumber('notification')->name('notifications.retry');
+    Route::resource('notifications',NotificationController::class)
+        ->only(['index','show','create','store'])->names('notifications');
+
+    // Audit & Compliance: /audit/security before /audit/{audit}.
+    Route::get('audit/security/export', [SecurityEventController::class, 'export'])->name('audit.security.export');
+    Route::resource('audit/security', SecurityEventController::class)->only(['index','show'])->names('audit.security');
+    Route::get('audit/export', [AuditController::class, 'export'])->name('audit.export');
+    Route::resource('audit', AuditController::class)->only(['index','show'])->names('audit');
+    Route::get('compliance', [ComplianceController::class, 'index'])->name('compliance.index');
+    Route::get('compliance/{id}', [ComplianceController::class, 'show'])->name('compliance.show')->where('id','[a-z][a-z0-9-]*');
+
+
+    // Institution Settings
+    Route::get('/tenant/settings/profile', [TenantSettingsController::class, 'profile'])->name('tenant.settings.profile');
+    Route::put('/tenant/settings/profile', [TenantSettingsController::class, 'updateProfile'])->name('tenant.settings.profile.update');
+    Route::get('/tenant/settings', [TenantSettingsController::class, 'index'])->name('tenant.settings.index');
+    Route::put('/tenant/settings', [TenantSettingsController::class, 'updateSettings'])->name('tenant.settings.update');
+    
+    Route::resource('tenant/integrations', IntegrationController::class)
+        ->only(['index','show','create','store','edit','update'])->names('tenant.integrations');
+    Route::resource('tenant/number-sequences', NumberSequenceController::class)
+        ->only(['index','show','create','store','edit','update'])->names('tenant.number-sequences');
+    Route::resource('tenant/kyc-requirements', KycRequirementController::class)
+        ->only(['index','show','create','store','edit','update'])->names('tenant.kyc-requirements');
+    Route::resource('tenant/subscription', SubscriptionController::class)
+        ->only(['index','show'])->names('tenant.subscription');
+
+});

@@ -1,0 +1,210 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration {
+    public function up(): void {
+        Schema::create('client_profiles', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('branch_id');
+            $table->uuid('uuid');
+            $table->string('client_number');
+            $table->string('client_type');
+            $table->string('first_name')->nullable();
+            $table->string('middle_name')->nullable();
+            $table->string('last_name')->nullable();
+            $table->string('business_name')->nullable();
+            $table->date('date_of_birth')->nullable();
+            $table->string('gender')->nullable();
+            $table->string('nationality')->nullable();
+            $table->string('national_id_hash')->nullable();
+            $table->string('tax_number')->nullable();
+            $table->string('email')->nullable();
+            $table->string('phone')->nullable();
+            $table->string('alternate_phone')->nullable();
+            $table->string('occupation')->nullable();
+            $table->string('employer')->nullable();
+            $table->decimal('monthly_income', 20, 4)->nullable();
+            $table->string('risk_rating')->nullable();
+            $table->string('kyc_status');
+            $table->string('status');
+            $table->unsignedBigInteger('registered_by')->nullable();
+            $table->dateTime('registered_at');
+            $table->json('metadata')->nullable();
+            $table->timestamps();
+            $table->unique(['tenant_id', 'client_number']);
+            $table->unique(['uuid']);
+            $table->index('tenant_id');
+            $table->index('branch_id');
+            $table->unique(['tenant_id', 'id']);
+        });
+        Schema::create('client_addresses', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('client_id');
+            $table->string('address_type');
+            $table->string('country_code');
+            $table->string('region')->nullable();
+            $table->string('district')->nullable();
+            $table->string('ward')->nullable();
+            $table->string('street')->nullable();
+            $table->string('postal_code')->nullable();
+            $table->boolean('is_primary')->default(false);
+            $table->timestamps();
+            $table->index('tenant_id');
+            $table->unique(['tenant_id', 'id']);
+        });
+        Schema::create('client_documents', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('client_id');
+            $table->string('document_type');
+            $table->text('document_number_encrypted')->nullable();
+            $table->string('storage_disk');
+            $table->string('storage_path');
+            $table->string('mime_type')->nullable();
+            $table->bigInteger('file_size')->nullable();
+            $table->date('issued_at')->nullable();
+            $table->date('expires_at')->nullable();
+            $table->unsignedBigInteger('verified_by')->nullable();
+            $table->dateTime('verified_at')->nullable();
+            $table->string('status');
+            $table->timestamps();
+            $table->index('tenant_id');
+            $table->unique(['tenant_id', 'id']);
+        });
+        Schema::create('client_contacts', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('client_id');
+            $table->string('full_name');
+            $table->string('relationship');
+            $table->string('phone');
+            $table->string('email')->nullable();
+            $table->text('address')->nullable();
+            $table->boolean('is_emergency')->default(false);
+            $table->timestamps();
+            $table->index('tenant_id');
+            $table->unique(['tenant_id', 'id']);
+        });
+        Schema::create('client_employment', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('client_id');
+            $table->string('employer_name');
+            $table->string('employment_type');
+            $table->string('position')->nullable();
+            $table->decimal('monthly_income', 20, 4)->nullable();
+            $table->date('start_date')->nullable();
+            $table->dateTime('verified_at')->nullable();
+            $table->timestamps();
+            $table->index('tenant_id');
+            $table->unique(['tenant_id', 'id']);
+        });
+        Schema::create('client_businesses', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('client_id');
+            $table->string('business_name');
+            $table->string('business_type')->nullable();
+            $table->string('registration_number')->nullable();
+            $table->text('address')->nullable();
+            $table->decimal('estimated_monthly_revenue', 20, 4)->nullable();
+            $table->date('established_at')->nullable();
+            $table->timestamps();
+            $table->index('tenant_id');
+            $table->unique(['tenant_id', 'id']);
+        });
+        Schema::create('client_groups', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('branch_id');
+            $table->string('group_code');
+            $table->string('name');
+            $table->text('description')->nullable();
+            $table->date('formed_at')->nullable();
+            $table->string('status');
+            $table->timestamps();
+            $table->unique(['tenant_id', 'group_code']);
+            $table->index('tenant_id');
+            $table->index('branch_id');
+            $table->unique(['tenant_id', 'id']);
+        });
+        Schema::create('client_group_members', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('group_id');
+            $table->unsignedBigInteger('client_id');
+            $table->string('role')->nullable();
+            $table->date('joined_at');
+            $table->date('left_at')->nullable();
+            $table->timestamps();
+            $table->unique(['tenant_id', 'group_id', 'client_id']);
+            $table->index('tenant_id');
+            $table->unique(['tenant_id', 'id']);
+        });
+        Schema::create('client_guarantors', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('client_id')->nullable();
+            $table->string('full_name');
+            $table->string('phone');
+            $table->string('identity_hash')->nullable();
+            $table->text('address')->nullable();
+            $table->string('relationship')->nullable();
+            $table->string('occupation')->nullable();
+            $table->decimal('monthly_income', 20, 4)->nullable();
+            $table->string('status');
+            $table->timestamps();
+            $table->index('tenant_id');
+            $table->unique(['tenant_id', 'id']);
+        });
+        Schema::create('client_collaterals', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('client_id');
+            $table->string('collateral_type');
+            $table->text('description');
+            $table->decimal('estimated_value', 20, 4);
+            $table->string('currency_code');
+            $table->string('ownership_document_path')->nullable();
+            $table->date('valuation_date')->nullable();
+            $table->string('status');
+            $table->timestamps();
+            $table->index('tenant_id');
+            $table->unique(['tenant_id', 'id']);
+        });
+        Schema::create('client_kyc_reviews', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('tenant_id');
+            $table->unsignedBigInteger('client_id');
+            $table->string('review_type');
+            $table->decimal('risk_score', 18, 8)->nullable();
+            $table->text('findings')->nullable();
+            $table->string('decision');
+            $table->unsignedBigInteger('reviewed_by');
+            $table->dateTime('reviewed_at');
+            $table->date('next_review_at')->nullable();
+            $table->timestamps();
+            $table->index('tenant_id');
+            $table->unique(['tenant_id', 'id']);
+        });
+    }
+
+    public function down(): void {
+        Schema::dropIfExists('client_kyc_reviews');
+        Schema::dropIfExists('client_collaterals');
+        Schema::dropIfExists('client_guarantors');
+        Schema::dropIfExists('client_group_members');
+        Schema::dropIfExists('client_groups');
+        Schema::dropIfExists('client_businesses');
+        Schema::dropIfExists('client_employment');
+        Schema::dropIfExists('client_contacts');
+        Schema::dropIfExists('client_documents');
+        Schema::dropIfExists('client_addresses');
+        Schema::dropIfExists('client_profiles');
+    }
+};

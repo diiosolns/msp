@@ -1,0 +1,9 @@
+@extends('layouts.app')
+@section('title','Subscription Details')
+@section('content')
+<div class="page-body"><div class="container-xl"><div class="page-header d-print-none mb-3"><h2 class="page-title">Subscription #{{ $record->id }}</h2></div>
+@include('tenants.partials.navigation') @include('tenants.partials.alerts')
+<div class="row row-cards"><div class="col-lg-5"><div class="card"><div class="card-header"><h3 class="card-title">Plan details</h3></div><div class="card-body"><dl class="row"><dt class="col-5">Plan</dt><dd class="col-7">{{ $record->plan?->name ?: '—' }}</dd><dt class="col-5">Status</dt><dd class="col-7">{{ $record->status }}</dd><dt class="col-5">Starts</dt><dd class="col-7">{{ $record->starts_at?->format('Y-m-d H:i') ?: '—' }}</dd><dt class="col-5">Ends</dt><dd class="col-7">{{ $record->ends_at?->format('Y-m-d H:i') ?: '—' }}</dd><dt class="col-5">Trial ends</dt><dd class="col-7">{{ $record->trial_ends_at?->format('Y-m-d') ?: '—' }}</dd><dt class="col-5">Agreed price</dt><dd class="col-7">{{ $record->agreed_price ?? '—' }}</dd></dl></div></div></div>
+<div class="col-lg-7"><div class="card"><div class="card-header"><h3 class="card-title">Invoices</h3></div><div class="table-responsive"><table class="table card-table table-striped"><thead><tr><th>Invoice</th><th>Status</th><th>Total</th><th>Paid</th><th>Due</th></tr></thead><tbody>@forelse($invoices as $invoice)<tr><td>#{{ $invoice->id }}</td><td>{{ $invoice->status }}</td><td>{{ $invoice->total }}</td><td>{{ $invoice->amount_paid }}</td><td>{{ $invoice->due_at?->format('Y-m-d') ?: '—' }}</td></tr>@empty<tr><td colspan="5" class="text-center text-secondary py-4">No invoices.</td></tr>@endforelse</tbody></table></div><div class="card-footer">{{ $invoices->links() }}</div></div></div></div>
+</div></div>
+@endsection

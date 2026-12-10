@@ -1,0 +1,26 @@
+@extends('layouts.tenant')
+@section('title', 'Overdue Loan')
+@section('content')
+<div class="page-header d-print-none"><div class="container-xl"><div class="row align-items-center"><div class="col"><div class="page-pretitle">Loans / Collections &amp; Recovery</div><h2 class="page-title">Overdue Loan #{{ $record->id }}</h2></div><div class="col-auto ms-auto"><a href="{{ route('loans.overdue.index') }}" class="btn btn-outline-secondary">Back to Register</a></div></div></div></div>
+<div class="page-body"><div class="container-xl">
+    @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
+    @if($errors->any())<div class="alert alert-danger"><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
+    <div class="card mb-3"><div class="card-header"><h3 class="card-title">Record Details</h3></div><div class="card-body"><div class="row g-4"><div class="col-md-6"><div class="text-secondary small">Loan Number</div><div class="fw-semibold">{{ $record->loan_number }}</div></div>
+<div class="col-md-6"><div class="text-secondary small">Client</div><div class="fw-semibold">{{ $record->client->client_number ?? "—" }}</div></div>
+<div class="col-md-6"><div class="text-secondary small">Branch</div><div class="fw-semibold">{{ $record->branch->name ?? "—" }}</div></div>
+<div class="col-md-6"><div class="text-secondary small">Days Past Due</div><div class="fw-semibold">{{ $record->days_past_due }}</div></div>
+<div class="col-md-6"><div class="text-secondary small">Principal Outstanding</div><div class="fw-semibold">{{ number_format((float)$record->principal_outstanding,2) }} {{ $record->currency_code }}</div></div>
+<div class="col-md-6"><div class="text-secondary small">Interest Outstanding</div><div class="fw-semibold">{{ number_format((float)$record->interest_outstanding,2) }}</div></div>
+<div class="col-md-6"><div class="text-secondary small">Fees Outstanding</div><div class="fw-semibold">{{ number_format((float)$record->fees_outstanding,2) }}</div></div>
+<div class="col-md-6"><div class="text-secondary small">Penalty Outstanding</div><div class="fw-semibold">{{ number_format((float)$record->penalty_outstanding,2) }}</div></div>
+<div class="col-md-6"><div class="text-secondary small">Status</div><div class="fw-semibold">{{ ucfirst($record->status) }}</div></div>
+<div class="col-md-6"><div class="text-secondary small">Maturity</div><div class="fw-semibold">{{ $record->maturity_date?->format("d M Y") ?? "—" }}</div></div></div></div></div>
+    <div class="card mb-3"><div class="card-header"><h3 class="card-title">Repayment Installments</h3></div><div class="table-responsive"><table class="table card-table table-vcenter"><thead><tr><th>#</th><th>Due</th><th>Total Due</th><th>Paid</th><th>Remaining</th><th>Status</th></tr></thead><tbody>
+@forelse($record->loanSchedules as $item)
+@php($due=(float)$item->principal_due+(float)$item->interest_due+(float)$item->fees_due+(float)$item->penalty_due)
+@php($paid=(float)$item->principal_paid+(float)$item->interest_paid+(float)$item->fees_paid+(float)$item->penalty_paid)
+<tr><td>{{ $item->installment_number }}</td><td>{{ $item->due_date?->format('d M Y') }}</td><td>{{ number_format($due,2) }}</td><td>{{ number_format($paid,2) }}</td><td>{{ number_format(max(0,$due-$paid),2) }}</td><td>{{ ucfirst($item->status) }}</td></tr>
+@empty<tr><td colspan="6" class="text-center text-secondary">No installments.</td></tr>@endforelse
+</tbody></table></div></div>
+</div></div>
+@endsection

@@ -1,0 +1,8 @@
+DEVELOPMENT USERS:
+
+System Users:
+sys_users1@example.test
+sys_users2@example.test
+sys_users3@example.test
+
+Password: Password@123

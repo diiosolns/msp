@@ -1,0 +1,1 @@
+@props(['name','label'=>null,'value'=>null])<div class="mb-3">@if($label)<label class="form-label">{{ $label }}</label>@endif<div class="input-group"><span class="input-group-text">{{ $currency ?? 'TZS' }}</span><input type="number" step="0.01" name="{{ $name }}" value="{{ old($name,$value) }}" class="form-control text-end"></div></div>

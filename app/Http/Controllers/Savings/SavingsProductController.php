@@ -1,0 +1,67 @@
+<?php
+namespace App\Http\Controllers\Savings;
+
+use App\Http\Controllers\Controller;
+use App\Http\Controllers\Savings\Concerns\SavingsFilters;
+use App\Models\Savings\SavingsProduct;
+use App\Services\Savings\{SavingsAccess, SavingsProductService};
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+final class SavingsProductController extends Controller
+{
+    use SavingsFilters;
+    public function __construct(private readonly SavingsAccess $scope, private readonly SavingsProductService $service) {}
+    public function index(Request $request)
+    {
+        $this->scope->authorize(); $f = $this->filters($request);
+        $q = SavingsProduct::query()->where('tenant_id', $this->scope->tenantId())->withCount('savingsAccounts');
+        if (!empty($f['search'])) $q->where(fn ($q) => $q->where('name','like','%'.$f['search'].'%')->orWhere('code','like','%'.$f['search'].'%'));
+        if (!empty($f['status'])) $q->where('status', $f['status']);
+        return view('savings.products.index', ['records'=>$q->orderBy('name')->paginate($this->pageSize($f))->withQueryString(), 'canCreate'=>$this->scope->can('savings.create')]);
+    }
+    public function show(int $product)
+    {
+        $this->scope->authorize();
+        return view('savings.products.show', ['record'=>SavingsProduct::query()->where('tenant_id',$this->scope->tenantId())->withCount('savingsAccounts')->findOrFail($product)]);
+    }
+    public function create()
+    {
+        $this->scope->authorize('savings.create');
+        return view('savings.products.create');
+    }
+    public function store(Request $request)
+    {
+        $data = $this->validateProduct($request);
+        $record = $this->service->create($data);
+        return redirect()->route('savings.products.show', $record->id)->with('success','Savings product created.');
+    }
+    public function edit(int $product)
+    {
+        $this->scope->authorize('savings.update');
+        return view('savings.products.edit', ['record'=>SavingsProduct::query()->where('tenant_id',$this->scope->tenantId())->findOrFail($product)]);
+    }
+    public function update(Request $request, int $product)
+    {
+        $record = $this->service->update($product, $this->validateProduct($request, $product));
+        return redirect()->route('savings.products.show', $record->id)->with('success','Savings product updated.');
+    }
+    private function validateProduct(Request $request, ?int $id = null): array
+    {
+        $this->scope->authorize($id ? 'savings.update' : 'savings.create');
+        $codeRule = Rule::unique('savings_products', 'code')->where('tenant_id', $this->scope->tenantId());
+        if ($id) $codeRule->ignore($id);
+        return $request->validate([
+            'code'=>['required','string','max:40',$codeRule], 'name'=>['required','string','max:160'],
+            'product_type'=>['required','string','max:60'], 'currency_code'=>['required','string','size:3'],
+            'min_opening_balance'=>['required','numeric','min:0','decimal:0,4'],
+            'min_balance'=>['required','numeric','min:0','decimal:0,4','lte:min_opening_balance'],
+            'annual_interest_rate'=>['required','numeric','between:0,100','decimal:0,8'],
+            'interest_calculation'=>['required','string','max:60'],
+            'interest_posting_frequency'=>['required','string','max:60'],
+            'withdrawal_limit'=>['nullable','integer','min:0'],
+            'withdrawal_fee'=>['nullable','numeric','min:0','decimal:0,4'],
+            'status'=>['required',Rule::in(['active','inactive'])],
+        ]);
+    }
+}

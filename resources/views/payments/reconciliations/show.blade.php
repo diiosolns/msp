@@ -1,0 +1,11 @@
+@extends('layouts.tenant')
+@section('title','Payment reconciliation')
+@section('content')
+<div class="container-xl py-3">
+@include('payments.partials.alerts')
+<div class="page-header mb-3"><div class="row align-items-center"><div class="col"><h2 class="page-title">Payment reconciliation #{{ $record->id }}</h2><p class="text-secondary mb-0">View the recorded details and current processing status.</p></div><div class="col-auto ms-auto d-flex gap-2"><a class="btn btn-outline-secondary" href="{{ route('payments.reconciliations.index') }}">Back to register</a>@if(($canApprove ?? false) && $record->status==='pending_review' && (int)$record->prepared_by!==(int)auth()->id())
+ <form method="POST" action="{{ route('payments.reconciliations.approve',$record->id) }}" class="d-inline">@csrf<button class="btn btn-success" onclick="return confirm('Approve only if every statement line matches and the difference is zero. Continue?')">Approve reconciliation</button></form>@endif</div></div></div>
+@include('payments.partials.detail',['heading'=>'Payment reconciliation details','fields'=>['Provider'=>$record->provider,'Reconciliation date'=>$record->reconciliation_date,'Expected amount'=>$record->expected_amount,'Settled amount'=>$record->settled_amount,'Difference'=>$record->difference,'Status'=>$record->status,'Prepared by'=>$record->prepared_by,'Approved by'=>$record->approved_by]])
+<div class="card"><div class="card-header"><h3 class="card-title">Provider statement matching</h3></div><div class="table-responsive"><table class="table card-table table-vcenter"><thead><tr><th>Provider reference</th><th>Internal transaction</th><th>Provider amount</th><th>Internal amount</th><th>Difference</th><th>Match</th></tr></thead><tbody>@forelse($lines as $line)<tr><td>{{ $line->provider_reference }}</td><td>{{ $line->payment_transaction_id ?? '—' }}</td><td>{{ number_format((float)$line->provider_amount,4) }}</td><td>{{ number_format((float)$line->internal_amount,4) }}</td><td>{{ number_format((float)$line->difference,4) }}</td><td><span class="badge {{ $line->match_status==='matched'?'bg-success-lt':'bg-danger-lt' }}">{{ $line->match_status }}</span></td></tr>@empty<tr><td colspan="6" class="text-secondary text-center">No statement lines.</td></tr>@endforelse</tbody></table></div><div class="card-footer">{{ $lines->links() }}</div></div>
+</div>
+@endsection
