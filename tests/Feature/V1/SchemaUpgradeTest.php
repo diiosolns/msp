@@ -110,6 +110,20 @@ final class SchemaUpgradeTest extends TestCase
         $this->assertTrue($this->hasIndex('loan_penalties', 'loan_pen_schedule_rule_unique'));
         $diff = DataFingerprint::compare($before, app(DataFingerprint::class)->take());
         $this->assertSame([], array_values(array_filter($diff, fn ($d) => !preg_match('/^sys_(roles|role_permissions|permissions): /', $d))));
+
+        // 6. The Phase 7 savings migration is resumable as well: its indexes stay, the release foreign-key index on
+        //    savings_holds is not displaced, and again only catalogue/role rows change.
+        (require database_path('migrations/2026_12_16_000001_v1_savings_lifecycle.php'))->up();
+        (require database_path('migrations/2026_12_16_000001_v1_savings_lifecycle.php'))->up();
+        foreach (['savings_transactions' => ['savings_tx_payment_unique', 'savings_tx_related_index'],
+            'savings_holds' => ['savings_holds_account_status_index', 'savings_holds_tenant_id_savings_account_id_foreign'],
+            'savings_interest_accruals' => ['sia_tenant_account_date_unique']] as $table => $names) {
+            foreach ($names as $name) {
+                $this->assertTrue($this->hasIndex($table, $name), "{$table}.{$name}");
+            }
+        }
+        $diff = DataFingerprint::compare($before, app(DataFingerprint::class)->take());
+        $this->assertSame([], array_values(array_filter($diff, fn ($d) => !preg_match('/^sys_(roles|role_permissions|permissions): /', $d))));
     }
 
     public function test_suspect_rows_are_reported_and_kept_and_constraints_wait_for_review(): void

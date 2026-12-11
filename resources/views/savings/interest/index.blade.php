@@ -2,7 +2,7 @@
 @section('title','Savings Interest')
 @section('content')
 <div class="container-xl py-3">
-    <div class="page-header mb-3"><div class="row align-items-center"><div class="col"><h2 class="page-title">Savings Interest</h2><p class="text-secondary mb-0">Daily interest accrual and posting records</p></div><div class="col-auto d-flex gap-2"></div></div></div>
+    <div class="page-header mb-3"><div class="row align-items-center"><div class="col"><h2 class="page-title">Savings Interest</h2><p class="text-secondary mb-0">Daily interest accrual and posting records</p></div><div class="col-auto d-flex gap-2">@if(app(\App\Services\Savings\SavingsAccess::class)->can('savings.interest.post'))<form method="POST" action="{{ route('savings.interest.accrue') }}" class="d-flex gap-2">@csrf<input type="date" name="through_date" class="form-control" value="{{ now()->subDay()->toDateString() }}" max="{{ now()->toDateString() }}"><button class="btn btn-primary text-nowrap">Accrue all accounts</button></form>@endif</div></div></div>
     @include('savings._alerts')
     <div class="card">
         @include('savings._filters',['withDates'=>true,'withStatus'=>false])

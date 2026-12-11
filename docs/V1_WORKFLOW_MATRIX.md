@@ -144,7 +144,20 @@ Overdue and penalty runs are manual buttons; there is still no scheduler (V1‑D
 
 ### 4.5 Savings
 
-Open account (`savings.create`, owner-only), deposit/withdrawal (`savings.transact`, owner-only) → `SavingsTransactionService::initiate` (pending, branch-scoped, row-locked, audit) → `approve` (`savings.approve`, maker ≠ checker) → `postConfirmed()` **no caller**; balances never move through the UI. Holds (`savings.holds.manage`, owner-only). Interest accrual `recordCalculated()` / `postConfirmed()` no caller, not scheduled.
+Release behaviour:
+- open account (`savings.create`, owner only) created the account `active` with no approval;
+- deposit and withdrawal (`savings.transact`, owner only) → `SavingsTransactionService::initiate` (pending) → `approve` → `postConfirmed()`, which had **no caller**, so balances never moved through the UI;
+- holds (`savings.holds.manage`, owner only) had no expiry;
+- interest `recordCalculated()` / `postConfirmed()` had no caller and `postConfirmed` always threw.
+
+**Phase 7** ([`V1_SAVINGS_LIFECYCLE.md`](V1_SAVINGS_LIFECYCLE.md)):
+- opening needs a checker's approval and an opening deposit that activates the account;
+- deposits and withdrawals post only from their own confirmed settlement and posted journal, atomically with balances and audit;
+- available and withdrawable balances are derived from the ledger, unexpired holds, minimum balance, pending withdrawals and the withdrawal fee;
+- holds can expire and are released by someone other than the placer;
+- interest accrues daily (once per day), is capitalised through the accounting maker/checker, and can be reversed;
+- closing happens exactly once;
+- legacy unbacked balances are refused until reconciled.
 
 ### 4.6 Payments
 
@@ -203,7 +216,7 @@ Probe on a disposable copy of the masked dump (`msp_probe`), GET only, in-proces
 
 ---
 
-## 7. Defect register (Phase 1, updated in Phases 2–6)
+## 7. Defect register (Phase 1, updated in Phases 2–7)
 
 Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = broken screen/feature, **L** = hygiene. Tests in `tests/Feature/V1/*Baseline*` pin each confirmed defect and are inverted by the fixing phase.
 
@@ -274,6 +287,16 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | V1‑D63 | **B** | Write-off required a journal for principal + interest + fees + penalty (memo receivables, not on the books), and no path could draft it (`loans` was not a domain journal module). Recovery had no caller | release code | 6 ✔ (principal-only journal, hook or finalize, recovery through settlement) |
 | V1‑D64 | **B** | Penalty assessment and waiver depended on pre-posted journals, had no route and no maker/checker | release code | 6 ✔ (product rule, one per installment, waiver request/decide) |
 | V1‑D65 | **B** | The implicit FK indexes lost to InnoDB left no uniqueness on one disbursement per loan or one penalty per installment rule, so a race could duplicate them | migration, `test_disbursement_settles_once…` | 6 ✔ (unique indexes added when existing rows are clean) |
+| V1‑D66 | **B** | `SavingsInterestService::postConfirmed` always threw, and accrual had no caller: interest could never be accrued or paid | release code | 7 ✔ (daily accrual, capitalisation journal, `capitaliseConfirmed`; `postConfirmed` delegates) |
+| V1‑D67 | **B** | Savings accounts were opened `active` without approval or an opening deposit; `min_opening_balance` was not enforced | release code, `SavingsLifecycleTest` | 7 ✔ (`pending_approval` → checker → opening deposit activates) |
+| V1‑D68 | **B** | Available balance was a stored number: holds, their expiry, minimum balance and withdrawals in flight were not derived, so two withdrawals could each pass the check | `ConcurrentSavingsTest` | 7 ✔ (`SavingsBalances`, account lock, re-check at approval and posting) |
+| V1‑D69 | M | No reversal, closing or hold-expiry path; a hold could be released by its placer | release routes | 7 ✔ (maker/checker reversal, closing withdrawal and close, `expires_at`, placer refused) |
+| V1‑D70 | M | The product withdrawal fee was ignored | `test_withdrawals_respect…` | 7 ✔ (fee snapshot, same journal, separate `fee` transaction) |
+| V1‑D71 | **B** | `SettlementService::complete` updated the business record, settlement status and audit in separate statements: a failure between them left money posted on one side only (loans too) | `SavingsRollbackTest` | 7 ✔ (one transaction after locking the payment row) |
+| V1‑D72 | M | Product interest terms were free text; unsupported values would be silently treated as something else | `test_product_terms…` | 7 ✔ (`SavingsTerms` vocabulary; unsupported refused, legacy values kept) |
+| V1‑D73 | **B** | No default role could approve, post, cancel or reverse savings transactions, nor approve accounts (codes missing from roles or catalogue) | persona matrix | 7 ✔ (codes `savings.accounts.approve`, `savings.transactions.reverse`; D‑34 grants) |
+| V1‑D74 | M | Journal follow-up hooks (loans, savings) and automatic settlement completion caught only refusals: an unexpected error after the journal was posted surfaced as a 500 and skipped the remaining hooks | `SavingsRollbackTest` | 7 ✔ (all failures recorded as pending, unexpected ones reported; the record's own button applies them later) |
+| V1‑D75 | **B** | Accounts with stored balances not backed by any posted transaction (production tenants 1–3) could be withdrawn from and accrue interest | rehearsal, `test_legacy_balances…` | 7 ✔ (refused until reconciled; nothing rewritten) |
 
 ---
 
@@ -310,6 +333,12 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | D‑27 | A term that is not a whole number of repayment periods (e.g. 30 days repaid monthly) is refused | Business rule for a short final period, if wanted |
 | D‑28 | Automatic overdue refresh and penalty assessment (scheduler, run time, which tenants) | Needs host cron and an agreed run policy; manual buttons work meanwhile |
 | D‑29 | Products 1–3 in production use `declining_balance`, term unit `Term Unit n` and penalty method `cash` (seed values) | They cannot be scheduled or penalised until corrected; data correction is the owner's decision (D‑7) |
+| D‑30 | **Phase 7 default implemented:** interest on the daily closing ledger balance, actual/365 (rate / 36 500), each day rounded half-up to 4 decimals; zero days recorded | Confirm the day-count and rounding convention |
+| D‑31 | **Phase 7 default implemented:** `withdrawal_fee` is a fixed amount per withdrawal, charged in the withdrawal journal; a closing withdrawal pays it too | Confirm, or specify percentage or tiered fees |
+| D‑32 | **Phase 7 default implemented:** accrual is a memo; interest expense is recognised at capitalisation, by calendar-aligned periods (monthly/quarterly/semi-annual/annual), closing takes all accruals | Confirm, or require accrued-interest-payable postings (needs a mapping) |
+| D‑33 | Production savings data: tenants 1–3 accounts carry pre-V1 rows (`credit`/`active`) and unbacked balances; tenant 5's product has `interest_calculation = 'SAV'`, frequency `'12'` | Refused until the institution reconciles them (opening balances through a reviewed journal and deposit) or corrects the product; no automatic change (D‑7) |
+| D‑34 | **Phase 7 default implemented:** Branch Manager approves accounts and transactions, closes, cancels and releases holds; Cashier posts and cancels; Accountant reverses and accrues/capitalises interest | Confirm role defaults |
+| D‑35 | Automatic daily accrual (scheduler) | Manual "Accrue" button meanwhile; same dependency as D‑28 |
 
 ---
 
@@ -338,6 +367,10 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | After Phase 6, MariaDB | 98 tests: 98 passed, 1 incomplete, 0 failed (3 367 assertions), incl. the receipt/closure concurrency test |
 | After Phase 6, MariaDB with `route:cache` + `config:cache` | same result |
 | Phase 6 migration on a copy of `msp_upgrade` | additive only: original columns of 8 loan and journal tables identical (per-row MD5), 1 new table, 3 unique indexes added, rerun no-op, rollback/re-migrate OK; legacy application 4 opens one account (`V1_LOAN_LIFECYCLE.md` §4) |
+| After Phase 7, SQLite | 107 tests: 25 passed, 82 skipped (MariaDB-only), 1 incomplete, 0 failed |
+| After Phase 7, MariaDB | 107 tests: 106 passed, 1 incomplete, 0 failed (4 076 assertions), incl. the savings concurrency and rollback tests |
+| After Phase 7, MariaDB with `route:cache` + `config:cache` | same result |
+| Phase 7 migration on a copy of `msp_upgrade` | additive only: original columns of the 5 savings tables identical (per-row MD5), rollback/re-migrate 0 fingerprint differences (122 tables), rerun no-op, all indexes present, no audit blocker (`V1_SAVINGS_LIFECYCLE.md` §6) |
 
 New tests (`tests/Feature/V1`): `FreshInstallTest` (migrations on production driver, all InnoDB, catalogue seeded, no financial rows), `RouteInventoryTest` (every runtime route present; shadowed registrations detected; committed matrix current), `TenantAccessBaselineTest` (guest redirect, own vs. foreign client, session tenant spoof, suspended membership, suspended institution, platform guard, role grant, defects D03/D05), `ReleaseDefectBaselineTest` (D01, D02, D04, D06, D07, D08). `MariaDbTestCase` refuses any database not named `msp_*test*`.
 
@@ -346,6 +379,27 @@ Missing services in this environment: none required for Phase 1 (mail = array, q
 ---
 
 ## 10. Next phase handoff
+
+### After Phase 7
+
+Phase 7 (savings lifecycle) is described in [`V1_SAVINGS_LIFECYCLE.md`](V1_SAVINGS_LIFECYCLE.md):
+- opening, approval and activation by the opening deposit;
+- deposits and withdrawals posted only from their own settlement, atomically;
+- balances derived from the ledger, holds (with expiry), minimum balance, pending withdrawals and the fee;
+- daily interest accrual, capitalisation and reversal through the accounting maker/checker;
+- closing exactly once;
+- a per-account reconciliation on the account screen.
+
+Defects V1‑D66…D75; decisions D‑30…D‑35.
+New tests: `SavingsLifecycleTest`, `ConcurrentSavingsTest` (worker `tools/v1/concurrent_savings.php`), `SavingsRollbackTest`; `SchemaUpgradeTest` extended.
+New migration: `2026_12_16_000001_v1_savings_lifecycle`.
+
+Phase 8 inputs:
+- D‑1: provider contract and sandbox credentials (provider-settled deposits and withdrawals still need them; manual confirmation works);
+- D‑33: reconciliation of the legacy savings accounts and correction of tenant 5's product;
+- D‑28 / D‑35: scheduler for overdue, penalties and accrual;
+- D‑30…D‑32, D‑34 confirmations;
+- carried over: per-currency reports (D30), display formatting (D29), tenant 1 residue (D47), D‑15.
 
 ### After Phase 6
 

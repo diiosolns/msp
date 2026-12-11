@@ -17,6 +17,7 @@ class SavingsHold extends Model
         'amount' => 'decimal:4',
         'placed_at' => 'immutable_datetime',
         'released_at' => 'immutable_datetime',
+        'expires_at' => 'immutable_datetime',
     ]; }
 
     public function tenant(): BelongsTo { return $this->belongsTo(\App\Models\Tenancy\TenantInstitution::class, 'tenant_id'); }

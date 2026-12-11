@@ -75,12 +75,16 @@ final class SettlementSources
                 abort_unless($r, 404);
                 abort_unless('savings_' . $r->transaction_type === $type, 422, 'Savings transaction type does not match.');
                 $account = DB::table('savings_accounts')->where('tenant_id', $tenant)->where('id', $r->savings_account_id)->first();
+                // A withdrawal's product fee is charged in the same journal: the payment moves the amount, the journal
+                // carries amount + fee (savings.withdrawal + savings.withdrawal.fee).
+                $fee = $type === 'savings_withdrawal' ? Decimal::fmt($r->fee_amount ?? '0') : '0.0000';
                 return ['client_id' => $account ? (int) $account->client_id : null, 'product_type' => 'savings',
                     'product_id' => $account ? (int) $account->savings_product_id : null] + $base + [
                     'branch_id' => (int) $r->branch_id, 'amount' => Decimal::fmt($r->amount),
+                    'journal_amount' => Decimal::fmt(Decimal::add($r->amount, $fee)), 'fee_amount' => $fee,
                     'currency' => strtoupper((string) ($account->currency_code ?? '')), 'initiated_by' => $r->initiated_by ? (int) $r->initiated_by : null,
                     'description' => 'Savings ' . $r->transaction_type . ' ' . $r->transaction_number, 'status' => (string) $r->status,
-                    'settleable' => $r->status === 'approved'];
+                    'settleable' => $r->status === 'approved' && $account && in_array($account->status, ['active', 'approved'], true)];
             case 'payment_refund':
                 $r = $q('pay_refunds')->where('id', $id)->first();
                 abort_unless($r, 404);
@@ -143,6 +147,9 @@ final class SettlementSources
                 throw ValidationException::withMessages(['amount' => 'The receipt exceeds the unpaid scheduled amounts by ' . $result['unallocated'] . '; overpayment is not accepted. Refund the difference.']);
             }
             return self::repaymentComponents($result['allocations']);
+        }
+        if ($facts['type'] === 'savings_withdrawal' && Decimal::isPositive($facts['fee_amount'] ?? '0')) {
+            return [['event' => 'savings.withdrawal', 'amount' => $facts['amount']], ['event' => 'savings.withdrawal.fee', 'amount' => $facts['fee_amount']]];
         }
         return [['event' => $facts['event'], 'amount' => $facts['amount']]];
     }

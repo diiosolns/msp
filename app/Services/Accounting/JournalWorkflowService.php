@@ -324,5 +324,6 @@ final class JournalWorkflowService
         $posted=DB::table('acc_journal_entries')->where('tenant_id',$tenant)->where('id',$id)->first();
         if ($posted && $posted->source_module==='settlement') app(\App\Services\Settlement\SettlementService::class)->completeAfterPosting($posted);
         if ($posted && ($posted->source_module==='loans' || $posted->source_type==='reversal_draft')) \App\Services\Loans\LoanJournalHooks::afterPosting($posted);
+        if ($posted && ($posted->source_module==='savings' || $posted->source_type==='reversal_draft')) \App\Services\Savings\SavingsJournalHooks::afterPosting($posted);
     }
 }

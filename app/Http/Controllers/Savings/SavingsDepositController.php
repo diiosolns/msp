@@ -11,7 +11,7 @@ final class SavingsDepositController extends Controller
     public function create(Request $request)
     {
         $this->scope->authorize('savings.deposits.create');
-        return view('savings.transactions.create', ['type'=>'deposit', 'accounts'=>$this->scope->accounts()->where('status','active')->orderBy('account_number')->limit(500)->get(),
+        return view('savings.transactions.create', ['type'=>'deposit', 'accounts'=>$this->scope->accounts()->whereIn('status',['active','approved'])->orderBy('account_number')->limit(500)->get(),
             'selected'=>(int) $request->query('account_id')]);
     }
     public function store(Request $request)

@@ -19,6 +19,8 @@ class SavingsAccount extends Model
         'accrued_interest' => 'decimal:4',
         'opened_at' => 'immutable_datetime',
         'closed_at' => 'immutable_datetime',
+        'approved_at' => 'immutable_datetime',
+        'activated_at' => 'immutable_datetime',
     ]; }
 
     public function tenant(): BelongsTo { return $this->belongsTo(\App\Models\Tenancy\TenantInstitution::class, 'tenant_id'); }

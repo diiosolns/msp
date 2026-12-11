@@ -30,8 +30,16 @@ final class LoanJournalHooks
             if ($journal->source_module === 'loans' && $journal->source_type === 'loan_write_off') {
                 app(LoanWriteOffService::class)->finalizePosted((int) $journal->source_id, (int) $journal->id);
             }
-        } catch (HttpException|ValidationException $e) {
-            $reason = $e instanceof ValidationException ? implode(' ', collect($e->errors())->flatten()->all()) : $e->getMessage();
+        } catch (\Throwable $e) {
+            // Phase 7: any failure leaves the posted journal standing and is recorded; unexpected ones are also reported.
+            if (!$e instanceof HttpException && !$e instanceof ValidationException) {
+                report($e);
+            }
+            $reason = match (true) {
+                $e instanceof ValidationException => implode(' ', collect($e->errors())->flatten()->all()),
+                $e instanceof HttpException => $e->getMessage(),
+                default => 'The loan follow-up failed (' . class_basename($e) . '); apply it again from the loan screen.',
+            };
             app(\App\Support\TenantAccess::class)->record('loan.journal_follow_up.pending', 'acc_journal_entries', (int) $journal->id, null,
                 ['source' => $journal->source_module . ':' . $journal->source_type . '#' . $journal->source_id,
                     'reason' => $reason ?: 'not authorised for the loan record']);

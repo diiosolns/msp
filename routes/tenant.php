@@ -273,6 +273,11 @@ Route::middleware(['auth', 'tenant'])->group(function () {
     Route::get('savings/holds/create', [SavingsHoldController::class,'create'])->name('savings.holds.create');
     Route::post('savings/holds', [SavingsHoldController::class,'store'])->name('savings.holds.store');
     Route::post('savings/holds/{hold}/release', [SavingsHoldController::class,'release'])->whereNumber('hold')->name('savings.holds.release');
+    Route::post('savings/accounts/{account}/decide', [\App\Http\Controllers\Savings\SavingsAccountController::class,'decide'])->whereNumber('account')->middleware('throttle:20,1')->name('savings.accounts.decide');
+    Route::post('savings/accounts/{account}/close', [\App\Http\Controllers\Savings\SavingsAccountController::class,'close'])->whereNumber('account')->middleware('throttle:20,1')->name('savings.accounts.close');
+    Route::post('savings/accounts/{account}/interest/capitalise', [\App\Http\Controllers\Savings\SavingsAccountController::class,'capitalise'])->whereNumber('account')->middleware('throttle:20,1')->name('savings.interest.capitalise');
+    Route::post('savings/interest/accrue', [\App\Http\Controllers\Savings\SavingsInterestController::class,'accrue'])->middleware('throttle:10,1')->name('savings.interest.accrue');
+    Route::post('savings/transactions/{transaction}/reverse', [SavingsTransactionController::class,'reverse'])->whereNumber('transaction')->middleware('throttle:10,1')->name('savings.transactions.reverse');
     Route::resource('savings/products', \App\Http\Controllers\Savings\SavingsProductController::class)
         ->only(['index', 'show', 'create', 'store', 'edit', 'update'])->names('savings.products');
     Route::resource('savings/accounts', \App\Http\Controllers\Savings\SavingsAccountController::class)
