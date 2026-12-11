@@ -14,9 +14,9 @@ class PayReconciliationLine extends Model
     protected $table = 'pay_reconciliation_lines';
     protected $guarded = ['id'];
     protected function casts(): array { return [
-        'provider_amount' => 'decimal:2',
-        'internal_amount' => 'decimal:2',
-        'difference' => 'decimal:2',
+        'provider_amount' => 'decimal:4',
+        'internal_amount' => 'decimal:4',
+        'difference' => 'decimal:4',
     ]; }
 
     public function tenant(): BelongsTo { return $this->belongsTo(\App\Models\Tenancy\TenantInstitution::class, 'tenant_id'); }

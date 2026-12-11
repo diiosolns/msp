@@ -15,7 +15,7 @@ class ClientProfile extends Model
     protected $guarded = ['id'];
     protected function casts(): array { return [
         'date_of_birth' => 'immutable_date',
-        'monthly_income' => 'decimal:2',
+        'monthly_income' => 'decimal:4',
         'registered_at' => 'immutable_datetime',
         'kyc_submitted_at' => 'immutable_datetime',
         'kyc_decided_at' => 'immutable_datetime',

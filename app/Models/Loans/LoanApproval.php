@@ -15,7 +15,7 @@ class LoanApproval extends Model
     protected $guarded = ['id'];
     protected function casts(): array { return [
         'approval_level' => 'integer',
-        'approved_amount' => 'decimal:2',
+        'approved_amount' => 'decimal:4',
         'decided_at' => 'immutable_datetime',
     ]; }
 

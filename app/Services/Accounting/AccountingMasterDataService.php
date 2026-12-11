@@ -41,7 +41,7 @@ final class AccountingMasterDataService
     }
     private function requireTransactional(string $table): void
     {
-        if(DB::getDriverName()!=='mysql') return;
+        if(!\App\Support\Database\MySqlFamily::is()) return;
         $row=DB::selectOne('SELECT ENGINE AS engine FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?',[$table]);
         abort_unless($row && strtoupper($row->engine)==='INNODB',503,'Convert '.$table.' to InnoDB before writes.');
     }

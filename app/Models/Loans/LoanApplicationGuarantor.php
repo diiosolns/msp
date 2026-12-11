@@ -14,7 +14,7 @@ class LoanApplicationGuarantor extends Model
     protected $table = 'loan_application_guarantors';
     protected $guarded = ['id'];
     protected function casts(): array { return [
-        'guaranteed_amount' => 'decimal:2',
+        'guaranteed_amount' => 'decimal:4',
         'accepted_at' => 'immutable_datetime',
     ]; }
 

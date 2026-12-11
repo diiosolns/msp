@@ -1,6 +1,7 @@
 <?php
 namespace App\Services\Accounting;
 
+use App\Support\Money\Decimal;
 use App\Models\Accounting\AccCashboxe;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -53,7 +54,7 @@ final class CashboxService
     }
     private function requireInnoDB(): void
     {
-        if(DB::getDriverName()!=='mysql') return;
+        if(!\App\Support\Database\MySqlFamily::is()) return;
         $engine=DB::selectOne('SELECT ENGINE AS engine FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', ['acc_cashboxes']);
         abort_unless($engine && strtoupper($engine->engine)==='INNODB',503,'Convert acc_cashboxes to InnoDB before financial master-data writes.');
     }
@@ -76,7 +77,7 @@ final class CashboxService
             if($hasMovements){
                 foreach(['branch_id','code','gl_account_id','opening_balance'] as $field){
                     if((string)$box->{$field} !== (string)$data[$field] &&
-                        !($field==='opening_balance' && (float)$box->{$field}===(float)$data[$field])){
+                        !($field==='opening_balance' && Decimal::eq($box->{$field},$data[$field]))){
                         throw ValidationException::withMessages([$field=>'Cannot change this field after cash movements exist.']);
                     }
                 }

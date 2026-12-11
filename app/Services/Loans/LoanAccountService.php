@@ -2,6 +2,7 @@
 
 namespace App\Services\Loans;
 
+use App\Support\Money\Decimal;
 use App\Models\Loans\LoanAccount;
 use App\Models\Loans\LoanApplication;
 use App\Support\TenantAccess;
@@ -55,8 +56,8 @@ class LoanAccountService
             }
 
             $amount = (string) ($app->approved_amount ?? '0');
-            if (!is_numeric($amount) || (float) $amount <= 0 ||
-                (float) $amount > (float) $app->requested_amount) {
+            if (!is_numeric($amount) || !Decimal::isPositive($amount) ||
+                Decimal::cmp($amount, $app->requested_amount) > 0) {
                 throw ValidationException::withMessages([
                     'approved_amount' => 'The application must have a valid approved amount.',
                 ]);
@@ -153,7 +154,7 @@ class LoanAccountService
             }
             $disbursement = $disbursements->first();
             if ((string) $disbursement->currency_code !== (string) $locked->currency_code ||
-                abs((float) $disbursement->amount - (float) $locked->principal_amount) > 0.00005) {
+                !Decimal::eq($disbursement->amount, $locked->principal_amount)) {
                 throw ValidationException::withMessages([
                     'disbursement' => 'The completed disbursement must match the approved principal and currency.',
                 ]);
@@ -210,7 +211,7 @@ class LoanAccountService
                 throw ValidationException::withMessages(['status' => 'Only active loans can be closed.']);
             }
             foreach (['principal_outstanding', 'interest_outstanding', 'fees_outstanding', 'penalty_outstanding'] as $field) {
-                if (abs((float) $locked->{$field}) > 0.00005) {
+                if (!Decimal::isZero($locked->{$field})) {
                     throw ValidationException::withMessages([
                         'balance' => 'All principal, interest, fee and penalty balances must be zero.',
                     ]);

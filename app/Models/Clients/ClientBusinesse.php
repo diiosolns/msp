@@ -14,7 +14,7 @@ class ClientBusinesse extends Model
     protected $table = 'client_businesses';
     protected $guarded = ['id'];
     protected function casts(): array { return [
-        'estimated_monthly_revenue' => 'decimal:2',
+        'estimated_monthly_revenue' => 'decimal:4',
         'established_at' => 'immutable_date',
     ]; }
 

@@ -14,7 +14,7 @@ class LoanCollectionAction extends Model
     protected $table = 'loan_collection_actions';
     protected $guarded = ['id'];
     protected function casts(): array { return [
-        'promise_to_pay_amount' => 'decimal:2',
+        'promise_to_pay_amount' => 'decimal:4',
         'promise_to_pay_date' => 'immutable_date',
         'performed_at' => 'immutable_datetime',
         'next_follow_up_at' => 'immutable_datetime',

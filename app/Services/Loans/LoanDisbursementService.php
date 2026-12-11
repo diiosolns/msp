@@ -2,6 +2,7 @@
 
 namespace App\Services\Loans;
 
+use App\Support\Money\Decimal;
 use App\Models\Loans\LoanAccount;
 use App\Models\Loans\LoanApplication;
 use App\Models\Loans\LoanDisbursement;
@@ -55,7 +56,7 @@ class LoanDisbursementService
             $application = LoanApplication::query()->where('tenant_id', $tenantId)
                 ->whereKey($locked->application_id)->firstOrFail();
             if ($application->status !== 'approved' ||
-                abs((float) $application->approved_amount - (float) $locked->principal_amount) > 0.00005) {
+                !Decimal::eq($application->approved_amount, $locked->principal_amount)) {
                 throw ValidationException::withMessages(['loan_id' => 'The loan must match a finally approved application.']);
             }
             // Full single disbursement only. A unique index on (tenant_id, loan_id)
@@ -162,14 +163,14 @@ class LoanDisbursementService
             if (!$payment || $payment->status !== 'completed' || !$payment->completed_at ||
                 $payment->direction !== 'outbound' ||
                 (string) $payment->currency_code !== (string) $record->currency_code ||
-                abs((float) $payment->amount - (float) $record->amount) > 0.00005 ||
+                !Decimal::eq($payment->amount, $record->amount) ||
                 (int) $payment->client_id !== (int) $loan->client_id) {
                 throw ValidationException::withMessages(['payment' => 'Completed, matching outbound payment evidence is required.']);
             }
             if (!$journal || $journal->status !== 'posted' || !$journal->posted_at ||
                 (string) $journal->currency_code !== (string) $record->currency_code ||
-                abs((float) $journal->total_debit - (float) $journal->total_credit) > 0.00005 ||
-                (float) $journal->total_debit <= 0) {
+                !Decimal::eq($journal->total_debit, $journal->total_credit) ||
+                !Decimal::isPositive($journal->total_debit)) {
                 throw ValidationException::withMessages(['journal' => 'A balanced posted journal is required.']);
             }
             // Source links should be set by the payment/accounting integration.

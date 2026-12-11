@@ -14,13 +14,13 @@ class LoanProduct extends Model
     protected $table = 'loan_products';
     protected $guarded = ['id'];
     protected function casts(): array { return [
-        'min_principal' => 'decimal:2',
-        'max_principal' => 'decimal:2',
+        'min_principal' => 'decimal:4',
+        'max_principal' => 'decimal:4',
         'min_term' => 'integer',
         'max_term' => 'integer',
-        'annual_interest_rate' => 'decimal:2',
+        'annual_interest_rate' => 'decimal:8',
         'grace_period_days' => 'integer',
-        'penalty_rate' => 'decimal:2',
+        'penalty_rate' => 'decimal:8',
         'allow_early_repayment' => 'boolean',
         'allow_rescheduling' => 'boolean',
         'requires_guarantor' => 'boolean',

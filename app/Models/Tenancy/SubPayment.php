@@ -14,7 +14,7 @@ class SubPayment extends Model
     protected $table = 'sub_payments';
     protected $guarded = ['id'];
     protected function casts(): array { return [
-        'amount' => 'decimal:2',
+        'amount' => 'decimal:4',
         'paid_at' => 'immutable_datetime',
     ]; }
 

@@ -2,6 +2,7 @@
 
 namespace App\Services\Loans;
 
+use App\Support\Money\Decimal;
 use App\Models\Loans\LoanApplication;
 use App\Models\Loans\LoanAppraisal;
 use App\Support\TenantAccess;
@@ -92,13 +93,13 @@ class LoanAppraisalService
 
     private function assertAmounts(LoanApplication $application, array $data): void
     {
-        if ($data['recommendation'] === 'recommend_approval' && (float) $data['recommended_amount'] <= 0) {
+        if ($data['recommendation'] === 'recommend_approval' && !Decimal::isPositive($data['recommended_amount'])) {
             throw ValidationException::withMessages(['recommended_amount' => 'A positive recommended amount is required for approval recommendations.']);
         }
-        if ((float) $data['recommended_amount'] > (float) $application->requested_amount) {
+        if (Decimal::cmp($data['recommended_amount'], $application->requested_amount) > 0) {
             throw ValidationException::withMessages(['recommended_amount' => 'Recommended amount cannot exceed the requested amount.']);
         }
-        if ((float) $data['expenses'] + (float) $data['existing_debt'] > (float) $data['income'] && $data['recommendation'] === 'recommend_approval') {
+        if (Decimal::cmp(Decimal::add($data['expenses'], $data['existing_debt']), $data['income']) > 0 && $data['recommendation'] === 'recommend_approval') {
             throw ValidationException::withMessages(['recommendation' => 'Available income is insufficient for a positive recommendation.']);
         }
     }
@@ -106,9 +107,8 @@ class LoanAppraisalService
     /** Percentage of monthly income committed to existing monthly debt payments. */
     private function ratio(array $data): ?string
     {
-        $income = (float) $data['income'];
-        if ($income <= 0) return null; // Undefined denominator; do not invent 0%.
-        return number_format(((float) $data['existing_debt'] / $income) * 100, 8, '.', '');
+        if (!Decimal::isPositive($data['income'])) return null; // Undefined denominator; do not invent 0%.
+        return Decimal::fmt(Decimal::div(Decimal::mul($data['existing_debt'], '100', 12), $data['income'], Decimal::RATE), Decimal::RATE);
     }
 
     private function auditData(LoanAppraisal $record): array

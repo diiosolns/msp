@@ -1,6 +1,7 @@
 <?php
 namespace App\Services\Loans;
 
+use App\Support\Money\Decimal;
 use App\Models\Loans\{LoanAccount, LoanWriteOff};
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -73,15 +74,15 @@ final class LoanWriteOffService
                 ->where('id', $journalId)->where('status', 'posted')->whereNotNull('posted_at')
                 ->where('source_module', 'loans')->where('source_type', 'loan_write_off')
                 ->where('source_id', $record->id)->first();
-             $total = array_sum(array_map(fn ($c) => (float) $record->{$c.'_amount'}, ['principal','interest','fees','penalty']));
-            abort_unless($journal && abs((float) $journal->total_debit - $total) <= 0.00005
-                && abs((float) $journal->total_credit - $total) <= 0.00005, 422, 'A matching posted write-off journal is required.');
+            $total = Decimal::add(...array_map(fn ($c) => $record->{$c.'_amount'}, ['principal','interest','fees','penalty']));
+            abort_unless($journal && Decimal::eq($journal->total_debit, $total)
+                && Decimal::eq($journal->total_credit, $total), 422, 'A matching posted write-off journal is required.');
             abort_if(LoanWriteOff::query()->where('tenant_id', $this->scope->tenantId())
                 ->where('journal_entry_id', $journalId)->where('id', '!=', $record->id)->exists(), 422, 'Journal already linked.');
             foreach (['principal', 'interest', 'fees', 'penalty'] as $component) {
                 $balance = $component.'_outstanding';
                 $field = $component.'_amount';
-                abort_unless(abs((float) $loan->{$balance} - (float) $record->{$field}) <= 0.00005, 422,
+                abort_unless(Decimal::eq($loan->{$balance}, $record->{$field}), 422,
                     'Outstanding balance changed since the request; reassess the write-off.');
             }
             $before = $record->toArray();

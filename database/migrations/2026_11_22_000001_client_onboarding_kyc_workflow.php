@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
-        if (DB::getDriverName() !== 'mysql') {
+        if (!\App\Support\Database\MySqlFamily::is()) {
             throw new RuntimeException('This migration requires MySQL. Review engine conversion before deploying elsewhere.');
         }
         // ALTER TABLE implicitly commits. Take a full backup and pause writes before migrating.

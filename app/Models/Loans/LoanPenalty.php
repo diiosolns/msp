@@ -14,9 +14,9 @@ class LoanPenalty extends Model
     protected $table = 'loan_penalties';
     protected $guarded = ['id'];
     protected function casts(): array { return [
-        'assessed_amount' => 'decimal:2',
-        'waived_amount' => 'decimal:2',
-        'paid_amount' => 'decimal:2',
+        'assessed_amount' => 'decimal:4',
+        'waived_amount' => 'decimal:4',
+        'paid_amount' => 'decimal:4',
         'assessed_at' => 'immutable_datetime',
     ]; }
 

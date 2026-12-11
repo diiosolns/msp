@@ -14,11 +14,11 @@ class SavingsProduct extends Model
     protected $table = 'savings_products';
     protected $guarded = ['id'];
     protected function casts(): array { return [
-        'min_opening_balance' => 'decimal:2',
-        'min_balance' => 'decimal:2',
-        'annual_interest_rate' => 'decimal:2',
+        'min_opening_balance' => 'decimal:4',
+        'min_balance' => 'decimal:4',
+        'annual_interest_rate' => 'decimal:8',
         'withdrawal_limit' => 'integer',
-        'withdrawal_fee' => 'decimal:2',
+        'withdrawal_fee' => 'decimal:4',
     ]; }
 
     public function tenant(): BelongsTo { return $this->belongsTo(\App\Models\Tenancy\TenantInstitution::class, 'tenant_id'); }

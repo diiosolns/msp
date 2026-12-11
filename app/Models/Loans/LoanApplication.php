@@ -14,12 +14,12 @@ class LoanApplication extends Model
     protected $table = 'loan_applications';
     protected $guarded = ['id'];
     protected function casts(): array { return [
-        'requested_amount' => 'decimal:2',
-        'approved_amount' => 'decimal:2',
+        'requested_amount' => 'decimal:4',
+        'approved_amount' => 'decimal:4',
         'term' => 'integer',
-        'interest_rate' => 'decimal:2',
+        'interest_rate' => 'decimal:8',
         'submitted_at' => 'immutable_datetime',
-        'risk_score' => 'decimal:2',
+        'risk_score' => 'decimal:8',
         'metadata' => 'array',
     ]; }
 

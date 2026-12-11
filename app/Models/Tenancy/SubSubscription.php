@@ -18,7 +18,7 @@ class SubSubscription extends Model
         'ends_at' => 'immutable_datetime',
         'trial_ends_at' => 'immutable_datetime',
         'cancelled_at' => 'immutable_datetime',
-        'agreed_price' => 'decimal:2',
+        'agreed_price' => 'decimal:4',
         'metadata' => 'array',
     ]; }
 

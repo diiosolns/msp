@@ -14,7 +14,7 @@ class LoanRepaymentAllocation extends Model
     protected $table = 'loan_repayment_allocations';
     protected $guarded = ['id'];
     protected function casts(): array { return [
-        'amount' => 'decimal:2',
+        'amount' => 'decimal:4',
         'allocation_order' => 'integer',
     ]; }
 

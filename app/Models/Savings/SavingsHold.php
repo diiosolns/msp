@@ -14,7 +14,7 @@ class SavingsHold extends Model
     protected $table = 'savings_holds';
     protected $guarded = ['id'];
     protected function casts(): array { return [
-        'amount' => 'decimal:2',
+        'amount' => 'decimal:4',
         'placed_at' => 'immutable_datetime',
         'released_at' => 'immutable_datetime',
     ]; }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Dashboard;
 
+use App\Support\Money\Decimal;
 use App\Support\TenantAccess;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
@@ -244,10 +245,8 @@ final class TenantDashboardService
             if (!$this->column($table, 'principal_outstanding') || !$this->column($table, 'days_past_due')) return null;
             $base = (string) ((clone $q)->sum('principal_outstanding') ?? '0');
             $risk = (string) ((clone $q)->where('days_past_due', '>=', 30)->sum('principal_outstanding') ?? '0');
-            if ((float) $base <= 0) return '0.00';
-            return function_exists('bcdiv') && function_exists('bcmul')
-                ? bcmul(bcdiv($risk, $base, 8), '100', 2)
-                : number_format(((float) $risk / (float) $base) * 100, 2, '.', '');
+            if (!Decimal::isPositive($base)) return '0.00';
+            return Decimal::fmt(Decimal::div(Decimal::mul($risk, '100', 8), $base, 2), 2);
         }
         return null;
     }

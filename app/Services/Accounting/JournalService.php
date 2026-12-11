@@ -1,6 +1,7 @@
 <?php
 namespace App\Services\Accounting;
 
+use App\Support\Money\Decimal;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -12,7 +13,7 @@ final class JournalService
     public function __construct(private readonly BankingAccess $access,private readonly AccountingRegisterService $register,private readonly JournalWorkflowAccess $workflowAccess) {}
     private function requireInnoDB(): void
     {
-        if(DB::getDriverName()!=='mysql') return;
+        if(!\App\Support\Database\MySqlFamily::is()) return;
         foreach(['acc_journal_entries','acc_journal_lines'] as $table){
             $row=DB::selectOne('SELECT ENGINE AS engine FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?',[$table]);
             abort_unless($row && strtoupper($row->engine)==='INNODB',503,'Convert '.$table.' to InnoDB before journal writes.');
@@ -22,7 +23,9 @@ final class JournalService
     {
         $debit='0.0000';$credit='0.0000';$validated=[];
         foreach($lines as $i=>$line){
-            $d=bcadd((string)($line['debit']??'0'),'0',4);$c=bcadd((string)($line['credit']??'0'),'0',4);
+            // bcadd() would silently truncate a fifth decimal and throws on malformed input: validate first.
+            foreach(['debit','credit'] as $side){ $raw=trim((string)($line[$side]??'0')); if(!Decimal::isValid($raw===''?'0':$raw)) throw ValidationException::withMessages(['lines.'.$i.'.'.$side=>'Enter an amount with at most four decimal places.']); }
+            $d=bcadd(trim((string)($line['debit']??'0'))?:'0','0',4);$c=bcadd(trim((string)($line['credit']??'0'))?:'0','0',4);
             if(bccomp($d,'0',4)<0||bccomp($c,'0',4)<0||(bccomp($d,'0',4)>0&&bccomp($c,'0',4)>0)||(bccomp($d,'0',4)===0&&bccomp($c,'0',4)===0)) throw ValidationException::withMessages(['lines.'.$i.'.debit'=>'Each line must contain either a positive debit or a positive credit.']);
             $account=DB::table('acc_chart_of_accounts')->where('tenant_id',$tenant)->where('id',$line['account_id'])->where('status','active')->first();
             if(!$account) throw ValidationException::withMessages(['lines.'.$i.'.account_id'=>'Select an active GL account.']);

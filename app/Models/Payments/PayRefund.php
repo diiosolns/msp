@@ -14,7 +14,7 @@ class PayRefund extends Model
     protected $table = 'pay_refunds';
     protected $guarded = ['id'];
     protected function casts(): array { return [
-        'amount' => 'decimal:2',
+        'amount' => 'decimal:4',
         'processed_at' => 'immutable_datetime',
     ]; }
 

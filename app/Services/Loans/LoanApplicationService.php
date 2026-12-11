@@ -2,6 +2,7 @@
 
 namespace App\Services\Loans;
 
+use App\Support\Money\Decimal;
 use App\Models\Loans\LoanApplication;
 use App\Models\Loans\LoanProduct;
 use App\Support\TenantAccess;
@@ -163,7 +164,7 @@ class LoanApplicationService
                     'accepted_at' => null,
                     'status' => 'pending',
                 ]);
-            } elseif (round((float) $existing->guaranteed_amount, 2) !== round((float) $row['guaranteed_amount'], 2)) {
+            } elseif (!Decimal::eq($existing->guaranteed_amount, $row['guaranteed_amount'])) {
                 // A revised guarantee requires fresh acceptance.
                 $existing->update([
                     'guaranteed_amount' => $row['guaranteed_amount'],
@@ -218,8 +219,8 @@ class LoanApplicationService
             ($product->effective_to && $product->effective_to->lt(today()))) {
             throw ValidationException::withMessages(['loan_product_id' => 'This loan product is not currently available.']);
         }
-        if ((float) $data['requested_amount'] < (float) $product->min_principal ||
-            (float) $data['requested_amount'] > (float) $product->max_principal) {
+        if (Decimal::cmp($data['requested_amount'], $product->min_principal) < 0 ||
+            Decimal::cmp($data['requested_amount'], $product->max_principal) > 0) {
             throw ValidationException::withMessages(['requested_amount' => 'Requested amount is outside the product limits.']);
         }
         if ((int) $data['term'] < (int) $product->min_term || (int) $data['term'] > (int) $product->max_term) {

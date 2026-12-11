@@ -14,9 +14,9 @@ class SavingsAccount extends Model
     protected $table = 'savings_accounts';
     protected $guarded = ['id'];
     protected function casts(): array { return [
-        'ledger_balance' => 'decimal:2',
-        'available_balance' => 'decimal:2',
-        'accrued_interest' => 'decimal:2',
+        'ledger_balance' => 'decimal:4',
+        'available_balance' => 'decimal:4',
+        'accrued_interest' => 'decimal:4',
         'opened_at' => 'immutable_datetime',
         'closed_at' => 'immutable_datetime',
     ]; }

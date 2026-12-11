@@ -16,10 +16,10 @@ class SubInvoice extends Model
     protected function casts(): array { return [
         'period_start' => 'immutable_date',
         'period_end' => 'immutable_date',
-        'subtotal' => 'decimal:2',
-        'tax' => 'decimal:2',
-        'total' => 'decimal:2',
-        'amount_paid' => 'decimal:2',
+        'subtotal' => 'decimal:4',
+        'tax' => 'decimal:4',
+        'total' => 'decimal:4',
+        'amount_paid' => 'decimal:4',
         'issued_at' => 'immutable_datetime',
         'due_at' => 'immutable_datetime',
     ]; }

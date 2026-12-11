@@ -1,6 +1,7 @@
 <?php
 namespace App\Services\Platform;
 
+use App\Support\Money\Decimal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -67,20 +68,23 @@ class TenantAccountingOperationsService
             $period=DB::table('acc_fiscal_periods')->where('tenant_id',$tenant)->where('start_date','<=',$date)->where('end_date','>=',$date)->where('status','open')->first();
             if (!$period) $this->fail('posting_date','Posting date must fall within an open fiscal period.');
             if ($opening && DB::table('acc_journal_entries')->where('tenant_id',$tenant)->where('source_module','opening_balance')->exists()) $this->fail('opening','An opening balance journal already exists. Use adjustment journals for corrections.');
-            $debit=0; $credit=0; $lines=[];
+            $debit=Decimal::of('0'); $credit=Decimal::of('0'); $lines=[];
             foreach ($data['lines'] as $line) {
                 $a=$this->account($tenant,(int)$line['account_id'],true);
-                $d=(int)round((float)($line['debit']??0)*10000); $c=(int)round((float)($line['credit']??0)*10000);
-                if ($d<0 || $c<0 || ($d===0 && $c===0) || ($d>0 && $c>0)) $this->fail('lines','Each line must contain one positive debit or credit.');
+                $rawD=(string)($line['debit']??'0'); $rawC=(string)($line['credit']??'0');
+                $rawD=$rawD===''?'0':$rawD; $rawC=$rawC===''?'0':$rawC;
+                if (!Decimal::isValid($rawD) || !Decimal::isValid($rawC)) $this->fail('lines','Amounts must be positive with at most four decimal places.');
+                $d=Decimal::of($rawD); $c=Decimal::of($rawC);
+                if (($d->isZero() && $c->isZero()) || ($d->isPositive() && $c->isPositive())) $this->fail('lines','Each line must contain one positive debit or credit.');
                 if ($opening && $a->account_type==='income') $this->fail('lines','Opening balances should not post directly to income accounts.');
-                $debit+=$d; $credit+=$c; $lines[]=['account_id'=>$a->id,'debit'=>$d/10000,'credit'=>$c/10000];
+                $debit=$debit->plus($d); $credit=$credit->plus($c); $lines[]=['account_id'=>$a->id,'debit'=>Decimal::fmt($d),'credit'=>Decimal::fmt($c)];
             }
-            if ($debit!==$credit || $debit<=0) $this->fail('lines','Total debits and credits must be equal and greater than zero.');
+            if (!$debit->isEqualTo($credit) || !$debit->isPositive()) $this->fail('lines','Total debits and credits must be equal and greater than zero.');
             $currency=strtoupper($data['currency_code']);
             $tenantCurrency=DB::table('tenant_institutions')->where('id',$tenant)->value('currency_code');
             if ($currency!==strtoupper((string)$tenantCurrency)) $this->fail('currency_code','This workflow currently supports only the institution base currency.');
             $number=($opening?'OPEN':'PJE').'-'.$tenant.'-'.strtoupper((string)\Illuminate\Support\Str::ulid());
-            $id=DB::table('acc_journal_entries')->insertGetId(['tenant_id'=>$tenant,'branch_id'=>$data['branch_id'],'journal_number'=>$number,'posting_date'=>$date,'document_date'=>$data['document_date']??$date,'description'=>$data['description'],'source_module'=>$opening?'opening_balance':'platform_manual','source_type'=>null,'source_id'=>null,'currency_code'=>$currency,'exchange_rate'=>1,'total_debit'=>$debit/10000,'total_credit'=>$credit/10000,'status'=>'draft','created_at'=>now(),'updated_at'=>now()]);
+            $id=DB::table('acc_journal_entries')->insertGetId(['tenant_id'=>$tenant,'branch_id'=>$data['branch_id'],'journal_number'=>$number,'posting_date'=>$date,'document_date'=>$data['document_date']??$date,'description'=>$data['description'],'source_module'=>$opening?'opening_balance':'platform_manual','source_type'=>null,'source_id'=>null,'currency_code'=>$currency,'exchange_rate'=>1,'total_debit'=>Decimal::fmt($debit),'total_credit'=>Decimal::fmt($credit),'status'=>'draft','created_at'=>now(),'updated_at'=>now()]);
             foreach ($lines as $line) DB::table('acc_journal_lines')->insert(['tenant_id'=>$tenant,'journal_entry_id'=>$id,'account_id'=>$line['account_id'],'description'=>$data['description'],'debit'=>$line['debit'],'credit'=>$line['credit'],'currency_code'=>$currency,'base_debit'=>$line['debit'],'base_credit'=>$line['credit'],'created_at'=>now(),'updated_at'=>now()]);
             return $id;
         });
@@ -94,9 +98,9 @@ class TenantAccountingOperationsService
             if (!DB::table('acc_fiscal_periods')->where('tenant_id',$tenant)->where('start_date','<=',$entry->posting_date)->where('end_date','>=',$entry->posting_date)->where('status','open')->exists()) $this->fail('journal','Fiscal period is closed.');
             $lines=DB::table('acc_journal_lines')->where('tenant_id',$tenant)->where('journal_entry_id',$id)->get();
             if ($lines->count()<2) $this->fail('journal','Journal requires at least two lines.');
-            $d=0;$c=0;
-            foreach ($lines as $line) { $this->account($tenant,$line->account_id,true); $d+=(int)round($line->debit*10000); $c+=(int)round($line->credit*10000); }
-            if ($d!==$c || $d<=0 || $d!==(int)round($entry->total_debit*10000) || $c!==(int)round($entry->total_credit*10000)) $this->fail('journal','Journal totals are not balanced.');
+            $d=Decimal::of('0');$c=Decimal::of('0');
+            foreach ($lines as $line) { $this->account($tenant,$line->account_id,true); $d=$d->plus(Decimal::of($line->debit)); $c=$c->plus(Decimal::of($line->credit)); }
+            if (!$d->isEqualTo($c) || !$d->isPositive() || !Decimal::eq($d,$entry->total_debit) || !Decimal::eq($c,$entry->total_credit)) $this->fail('journal','Journal totals are not balanced.');
             DB::table('acc_journal_entries')->where('tenant_id',$tenant)->where('id',$id)->update(['status'=>'posted','posted_by'=>auth()->id(),'posted_at'=>now(),'updated_at'=>now()]);
         });
     }

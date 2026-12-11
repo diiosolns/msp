@@ -17,7 +17,7 @@ final class NotificationAccess
     { $this->access->record($event, $table, $id, $before, $after); }
     public function assertTransactional(array $tables): void
     {
-        if (DB::getDriverName() !== 'mysql') return;
+        if (!\App\Support\Database\MySqlFamily::is()) return;
         foreach (array_unique($tables) as $table) {
             $engine = DB::table('information_schema.TABLES')->where('TABLE_SCHEMA', DB::getDatabaseName())->where('TABLE_NAME', $table)->value('ENGINE');
             if (strtolower((string) $engine) !== 'innodb') throw new RuntimeException("Convert {$table} to InnoDB before managing communications.");

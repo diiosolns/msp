@@ -14,10 +14,10 @@ class LoanWriteOff extends Model
     protected $table = 'loan_write_offs';
     protected $guarded = ['id'];
     protected function casts(): array { return [
-        'principal_amount' => 'decimal:2',
-        'interest_amount' => 'decimal:2',
-        'fees_amount' => 'decimal:2',
-        'penalty_amount' => 'decimal:2',
+        'principal_amount' => 'decimal:4',
+        'interest_amount' => 'decimal:4',
+        'fees_amount' => 'decimal:4',
+        'penalty_amount' => 'decimal:4',
         'posted_at' => 'immutable_datetime',
     ]; }
 

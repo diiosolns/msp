@@ -14,11 +14,11 @@ class LoanAppraisal extends Model
     protected $table = 'loan_appraisals';
     protected $guarded = ['id'];
     protected function casts(): array { return [
-        'income' => 'decimal:2',
-        'expenses' => 'decimal:2',
-        'existing_debt' => 'decimal:2',
-        'debt_service_ratio' => 'decimal:2',
-        'recommended_amount' => 'decimal:2',
+        'income' => 'decimal:4',
+        'expenses' => 'decimal:4',
+        'existing_debt' => 'decimal:4',
+        'debt_service_ratio' => 'decimal:8',
+        'recommended_amount' => 'decimal:4',
         'appraised_at' => 'immutable_datetime',
     ]; }
 

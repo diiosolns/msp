@@ -1,15 +1,46 @@
 <?php
 namespace App\Services\Loans;
+
+use App\Support\Money\Decimal;
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 use Carbon\CarbonImmutable;
+
+/**
+ * Reducing-balance (annuity) schedule, computed exactly with decimals.
+ * Installment components are rounded half-up to whole cents (the existing policy) and the
+ * last installment absorbs the remainder, so principal always sums exactly to the loan.
+ * Values are returned as DECIMAL(20,4) strings.
+ */
 final class ScheduleGenerator {
-    public function reducingBalance(float $principal,float $annualRate,int $termMonths,string $firstDueDate): array {
-        if($principal<=0 || $termMonths<=0) throw new \InvalidArgumentException('Principal and term must be positive.');
-        $r=($annualRate/100)/12; $payment=$r>0 ? $principal*$r/(1-pow(1+$r,-$termMonths)) : $principal/$termMonths;
-        $balance=$principal; $date=CarbonImmutable::parse($firstDueDate); $rows=[];
-        for($i=1;$i<=$termMonths;$i++){
-            $interest=round($balance*$r,2); $principalDue=$i===$termMonths ? round($balance,2) : round($payment-$interest,2);
-            $balance=max(0,round($balance-$principalDue,2));
-            $rows[]=['installment_no'=>$i,'due_date'=>$date->addMonths($i-1)->toDateString(),'principal_due'=>$principalDue,'interest_due'=>$interest,'fees_due'=>0,'penalty_due'=>0,'total_due'=>round($principalDue+$interest,2),'principal_paid'=>0,'interest_paid'=>0,'fees_paid'=>0,'penalty_paid'=>0,'status'=>'pending'];
-        } return $rows;
+    private const WORK_SCALE = 30;
+
+    public function reducingBalance(string|int|float $principal, string|int|float $annualRate, int $termMonths, string $firstDueDate): array {
+        $principal = Decimal::of($principal);
+        if (!$principal->isPositive() || $termMonths <= 0) throw new \InvalidArgumentException('Principal and term must be positive.');
+        $r = Decimal::of($annualRate)->dividedBy(1200, self::WORK_SCALE, RoundingMode::HalfUp);
+        if ($r->isPositive()) {
+            $growth = BigDecimal::one();
+            for ($i = 0; $i < $termMonths; $i++) {
+                $growth = $growth->multipliedBy($r->plus(1))->toScale(self::WORK_SCALE, RoundingMode::HalfUp);
+            }
+            // payment = P·r·(1+r)^n / ((1+r)^n − 1)
+            $payment = $principal->multipliedBy($r)->multipliedBy($growth)
+                ->dividedBy($growth->minus(1), self::WORK_SCALE, RoundingMode::HalfUp);
+        } else {
+            $payment = $principal->dividedBy($termMonths, self::WORK_SCALE, RoundingMode::HalfUp);
+        }
+        $cents = fn (BigDecimal $v) => $v->toScale(2, RoundingMode::HalfUp);
+        $balance = $principal; $date = CarbonImmutable::parse($firstDueDate); $rows = [];
+        for ($i = 1; $i <= $termMonths; $i++) {
+            $interest = $cents($balance->multipliedBy($r));
+            $principalDue = $i === $termMonths ? $balance : BigDecimal::min($balance, $cents($payment->minus($interest)));
+            $balance = $balance->minus($principalDue);
+            $rows[] = ['installment_no' => $i, 'due_date' => $date->addMonths($i - 1)->toDateString(),
+                'principal_due' => Decimal::fmt($principalDue), 'interest_due' => Decimal::fmt($interest),
+                'fees_due' => '0.0000', 'penalty_due' => '0.0000', 'total_due' => Decimal::fmt($principalDue->plus($interest)),
+                'principal_paid' => '0.0000', 'interest_paid' => '0.0000', 'fees_paid' => '0.0000', 'penalty_paid' => '0.0000', 'status' => 'pending'];
+        }
+        return $rows;
     }
 }

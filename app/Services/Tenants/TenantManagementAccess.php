@@ -39,7 +39,7 @@ final class TenantManagementAccess
 
     public function transactional(array $tables): void
     {
-        if (DB::getDriverName() !== 'mysql') return;
+        if (!\App\Support\Database\MySqlFamily::is()) return;
         foreach (array_unique($tables) as $table) {
             $engine = DB::table('information_schema.TABLES')
                 ->where('TABLE_SCHEMA', DB::getDatabaseName())
