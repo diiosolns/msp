@@ -134,6 +134,14 @@ Each row: user action → route → tenant/branch resolution → permission actu
 | Collections / write-off / recovery | `loans/collections*`, `loans/write-offs*`, `loans/recoveries` | `LoanCollectionsAccess` (catalogue codes `loans.collections.*`, `loans.write_offs.*`) + `loans.update`/`loans.approve` on create/decide | cases, actions, write-offs (maker-checker on decide), audit | GL write-off posting not wired | Partially usable by Collections Officer (list 200, create 403). |
 | Overdue / penalties | `LoanOverdueService`, `LoanPenaltyService` | — | `loan_penalties`, schedules | not scheduled | No runner (V1‑D15). |
 
+**Phase 6 status.** The lifecycle above is connected end to end; see [`V1_LOAN_LIFECYCLE.md`](V1_LOAN_LIFECYCLE.md) §1:
+- final approval opens the account, and an approved legacy application resumes through `loans.accounts.open`;
+- the payout is settled net of upfront fees, and the loan activates with an initial schedule generated from the sanctioned terms;
+- receipts are split into principal and income in the GL, and posted, reversed (maker/checker) and closed exactly once;
+- overdue refresh, penalty assessment and waiver, rescheduling, write-off and recovery each have a route, permission and GL path where one applies.
+
+Overdue and penalty runs are manual buttons; there is still no scheduler (V1‑D15).
+
 ### 4.5 Savings
 
 Open account (`savings.create`, owner-only), deposit/withdrawal (`savings.transact`, owner-only) → `SavingsTransactionService::initiate` (pending, branch-scoped, row-locked, audit) → `approve` (`savings.approve`, maker ≠ checker) → `postConfirmed()` **no caller**; balances never move through the UI. Holds (`savings.holds.manage`, owner-only). Interest accrual `recordCalculated()` / `postConfirmed()` no caller, not scheduled.
@@ -195,14 +203,14 @@ Probe on a disposable copy of the masked dump (`msp_probe`), GET only, in-proces
 
 ---
 
-## 7. Defect register (Phase 1, updated in Phases 2–5)
+## 7. Defect register (Phase 1, updated in Phases 2–6)
 
 Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = broken screen/feature, **L** = hygiene. Tests in `tests/Feature/V1/*Baseline*` pin each confirmed defect and are inverted by the fixing phase.
 
 | ID | Sev | Defect | Evidence | Proposed phase |
 |---|---|---|---|---|
 | V1‑D01 | M | `AuthServiceProvider` not registered: policies, `Gate::before` inert; policies would also fail (type-hint `SysUser` vs auth model `App\Models\User`; `ChecksTenantAccess::permitted()` queries non-existent `sys_permissions.name` / `sys_user_permissions.is_allowed`) | `ReleaseDefectBaselineTest::test_defect_V1_D01…` | 3 ✔ (registered; `codes()` method, resolver-backed) |
-| V1‑D02 | M | `POST loans/repayments/{repayment}/reverse` → `LoanRepaymentEntryController@reverse` does not exist | test D02 | 3 ✔ (`reverse` handler; requires confirmed journal reversal, else validation error) |
+| V1‑D02 | M | `POST loans/repayments/{repayment}/reverse` → `LoanRepaymentEntryController@reverse` does not exist | test D02 | 3 ✔ (`reverse` handler); 6 ✔ two-step: the maker drafts a linked compensating journal, an independent checker posts it, and posting applies the reversal once |
 | V1‑D03 | M | Literal routes captured by earlier `{param}` routes → 500: `loans/approvals/history`, `loans/reschedules/create`, `users/role-assignments`, `users/direct-permissions` (approvals literals compensated in controller) | `TenantAccessBaselineTest::test_defect_V1_D03…`, probe | 3 ✔ (literals ordered first, numeric constraints) |
 | V1‑D04 | B | 62 duplicate registrations; `POST loans/applications/{application}/approval` bound to two controllers (later wins); 61 route names overwritten, incl. `loans.approvals.decide` still used by a view | test D04, matrix flags `X`/`N` | 3 ✔ (0 duplicates; `loans.approvals.decide` single handler) |
 | V1‑D05 | **B** | 23 uncatalogued permission codes checked by 207 registrations → staff roles cannot create applications, record repayments/deposits, use accounting, payments, notifications, access screens; only owners can operate | test D05 (×2), probe | 3 ✔ (0 non-catalogue route codes; persona matrix) |
@@ -214,8 +222,8 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | V1‑D11 | M | 500s: `users/{user}` with null `last_login_at`; `accounting/bank-reconciliations/{id}` (`BankingDateFilter::apply()` given `HasMany`) | probe | 3/5 (bank-reconciliation show: 5 ✔) |
 | V1‑D12 | M | Views reference 16 missing route names (client KYC store/update, group member CRUD, disbursement create/store/approve, `verification.send`, …) | blade_forms.json | 3 partly (disbursement create/store/approve, `verification.send`, reset/confirm routes added; KYC create/edit views and group members remain → 4) |
 | V1‑D13 | L | `ScopedRecords::tenantId()` reads request attribute `tenant_id` never set by `ResolveTenant`; the 10 controllers using it are unrouted dead code and would always 403 if routed | source, matrix (no route) | documented (dead code, not routed) |
-| V1‑D14 | **B** | Settlement/posting paths have no caller: `LoanDisbursementService::finalizeConfirmedSettlement`, `LoanRepaymentService::postConfirmed|reverseConfirmed`, `SavingsTransactionService::postConfirmed`, `SavingsInterestService::recordCalculated|postConfirmed`, `PaymentTransactionService::confirmFromProvider|markFailedFromProvider`, `PaymentWebhookService::ingestVerified`; no provider callback route | grep: 0 callers | 5 ✔ for repayment, savings, refund and expense through the settlement handoff (`SettlementService`); disbursement waits for D46; real provider waits for D‑1 |
-| V1‑D15 | M | No scheduler: notification dispatch, overdue, penalties, interest never run | `routes/console.php`, no `withSchedule` | 5 |
+| V1‑D14 | **B** | Settlement/posting paths have no caller: `LoanDisbursementService::finalizeConfirmedSettlement`, `LoanRepaymentService::postConfirmed|reverseConfirmed`, `SavingsTransactionService::postConfirmed`, `SavingsInterestService::recordCalculated|postConfirmed`, `PaymentTransactionService::confirmFromProvider|markFailedFromProvider`, `PaymentWebhookService::ingestVerified`; no provider callback route | grep: 0 callers | 5 ✔ for repayment, savings, refund and expense through the settlement handoff (`SettlementService`); disbursement waits for D46; real provider waits for D‑1. 6 ✔ disbursement (`finalize` from the settlement) and recovery; real provider still waits for D‑1 |
+| V1‑D15 | M | No scheduler: notification dispatch, overdue, penalties, interest never run | `routes/console.php`, no `withSchedule` | 5; 6: overdue refresh and penalty assessment are manual buttons (`loans.overdue.refresh`, `loans.penalties.assess`). A scheduler needs host cron and decision D‑28 |
 | V1‑D16 | M | Driver checks hard-code `mysql`; `mariadb` driver breaks a migration and skips engine safeguards (11 checks, incl. journal/cashbox InnoDB guards) | migrate under `mariadb` | 2 ✔ (`MySqlFamily`) |
 | V1‑D17 | **B** | 62 production tables MyISAM (all loan/savings/payment), 0 FKs; schema drift (9 indexes, `report_exports.tenant_id`) | §6 | 2 ✔ (`2026_12_11_000001`, rehearsed; deploy pending approval) |
 | V1‑D18 | M | No supported way to create the first platform administrator on an empty install | empty install | 3 ✔ (`v1:platform-admin`) |
@@ -246,7 +254,7 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | V1‑D43 | M | The appraiser of an application could approve it (maker-checker gap) | `test_appraisal_and_maker_checker_rules` | 4 ✔ |
 | V1‑D44 | **B** | KYC lifecycle gaps:<br>- no stale-decision check;<br>- documents could change while under review;<br>- profile and document changes invalidated KYC inconsistently;<br>- configured KYC requirements were not enforced at approval;<br>- the page's "can decide" logic differed from the server's | `test_full_kyc_lifecycle…`, `test_self_approval…` | 4 ✔ (`kyc_version`, `KycRequirements`, `ClientKycWorkflowService::invalidate`) |
 | V1‑D45 | M | Next-of-kin add/edit lacked the branch-level `clients.update` check; KYC submit/decide/verify/reassign validated input before authorizing | persona matrix | 4 ✔ |
-| V1‑D46 | M | `LoanAccountService::openFromApprovedApplication` has no route or caller: an approved application cannot become a loan account from the UI, so disbursement cannot start | grep, route matrix | 5 (with D14 / D‑1) |
+| V1‑D46 | M | `LoanAccountService::openFromApprovedApplication` has no route or caller: an approved application cannot become a loan account from the UI, so disbursement cannot start | grep, route matrix | 6 ✔ (final approval opens the account; `loans.accounts.open` resumes legacy approvals) |
 | V1‑D47 | L | Production configuration residue blocks lending for tenant 1: an active fee with method `cash` / event `Charge Event 1`, and KYC requirement "Document Type 1" | `V1_CLIENTS_KYC_LENDING.md` §7 | data fix by institution (no automatic change) |
 | V1‑D48 | **B** | Direction vocabulary differed between services (`in` in repayment verification, `outbound` in disbursement), so no repayment evidence could ever verify; repayment and savings verification did not bind the payment and journal to the record (`source_type`/`source_id`) | `SettlementHandoffTest` | 5 ✔ (`inbound`/`outbound` everywhere; source binding) |
 | V1‑D49 | **B** | `SavingsTransactionService::assertConfirmedEvidence` always threw: savings could never be posted | `test_savings_deposit_posts_only_from_its_own_verified_settlement` | 5 ✔ (real verification) |
@@ -257,6 +265,15 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | V1‑D54 | M | Expenses had no approve or pay flow, although `accounting.expenses.approve` exists | `test_expense_approval_and_bank_settlement` | 5 ✔ (approve by non-requester; paid only through settlement) |
 | V1‑D55 | L | Refund decisions did not record `decided_at` | `test_partial_refused_and_over_refunds…` | 5 ✔ |
 | V1‑D56 | M | Late or conflicting provider events after a confirmed settlement had no state: a journal could still be drafted and posted | `test_provider_callbacks_…` | 5 ✔ (`disputed` blocks drafting and posting; independent resolve) |
+| V1‑D57 | **B** | No initial schedule generator: `LoanDisbursementService` refused to finalise without existing schedules, and nothing created them from the product terms. A disbursed loan could never become active | release code, `LoanLifecycleTest` | 6 ✔ (`ScheduleGenerator::generate` from the sanctioned terms at activation; separate from rescheduling) |
+| V1‑D58 | **B** | Repayment journals were single-mapping (principal) while the allocation pays interest, fees and penalty first, so the GL portfolio disagreed with the loan and income was never recognised | `test_partial_late_…` | 6 ✔ (split journal from the allocation preview, re-checked at posting; `domain_lines`) |
+| V1‑D59 | **B** | Upfront fees were not handled: the payout was the full principal and no fee income was posted | `test_disbursement_settles_once…` | 6 ✔ (`fee_amount`, `net_amount`; 3-line disbursement journal) |
+| V1‑D60 | **B** | `createPending` accepted any amount: overpayment was found only at posting, after the cash was taken | `test_partial_late_…`, `ConcurrentLoanReceiptTest` | 6 ✔ (denied at entry against unpaid schedule less receipts in flight; again at journal and posting) |
+| V1‑D61 | **B** | `LoanScheduleService::replaceUnpaidSchedule` checked new principal against the whole outstanding principal, ignoring the unpaid principal of kept (partly paid) installments. It also deleted the schedule rows that penalties pointed to | `test_waiver_reschedule_…` | 6 ✔ (protected rows counted; penalties re-pointed) |
+| V1‑D62 | M | The reschedule form offered `annually`, but the service expected `yearly`, so yearly requests failed validation | code review | 6 ✔ (`yearly`; aliases normalised) |
+| V1‑D63 | **B** | Write-off required a journal for principal + interest + fees + penalty (memo receivables, not on the books), and no path could draft it (`loans` was not a domain journal module). Recovery had no caller | release code | 6 ✔ (principal-only journal, hook or finalize, recovery through settlement) |
+| V1‑D64 | **B** | Penalty assessment and waiver depended on pre-posted journals, had no route and no maker/checker | release code | 6 ✔ (product rule, one per installment, waiver request/decide) |
+| V1‑D65 | **B** | The implicit FK indexes lost to InnoDB left no uniqueness on one disbursement per loan or one penalty per installment rule, so a race could duplicate them | migration, `test_disbursement_settles_once…` | 6 ✔ (unique indexes added when existing rows are clean) |
 
 ---
 
@@ -287,6 +304,12 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | D‑21 | Domain journals are base-currency only. Is multi-currency settlement needed for V1, and from which exchange-rate source? | Other currencies are refused |
 | D‑22 | Expense tax: post with the expense to the category account (current), or to a separate tax account? | Needs a mapping decision |
 | D‑23 | Defaults: bank match window 7 days, timing items stale after 180 days, callback signature tolerance 300 s, provider cut-off grace per reconciliation | Confirm (`config/settlement.php`) |
+| D‑24 | **Phase 6 default implemented:** cash-basis income. Only principal is on the books; interest, fees and penalties are recognised when received. Write-off is principal only and recoveries are income | Confirm, or specify accrual accounting (needs accrual and suspense mappings) |
+| D‑25 | **Phase 6 default implemented:** upfront fees withheld from the payout; repayment fees spread evenly over installments; closure fees on the last installment; legacy applications without a fee snapshot use the product's current fees | Confirm the fee policy |
+| D‑26 | **Phase 6 default implemented:** Collections Officer may view and assess penalties, Branch Manager may waive. Disbursement approval, reschedule and write-off decisions stay explicit grants or owner | Confirm role defaults |
+| D‑27 | A term that is not a whole number of repayment periods (e.g. 30 days repaid monthly) is refused | Business rule for a short final period, if wanted |
+| D‑28 | Automatic overdue refresh and penalty assessment (scheduler, run time, which tenants) | Needs host cron and an agreed run policy; manual buttons work meanwhile |
+| D‑29 | Products 1–3 in production use `declining_balance`, term unit `Term Unit n` and penalty method `cash` (seed values) | They cannot be scheduled or penalised until corrected; data correction is the owner's decision (D‑7) |
 
 ---
 
@@ -311,6 +334,10 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | After Phase 5, MariaDB | 93 tests: 93 passed, 1 incomplete, 0 failed (2 795 assertions) |
 | After Phase 5, MariaDB with `route:cache` + `config:cache` | same result |
 | Phase 5 migration on a copy of `msp_upgrade` | additive only: original columns of the 10 touched tables identical (per-row MD5), 4 new tables, rerun no-op, rollback/re-migrate OK (`V1_PAYMENTS_LEDGER_RECONCILIATION.md` §7) |
+| After Phase 6, SQLite | 98 tests: 25 passed, 73 skipped (MariaDB-only), 1 incomplete, 0 failed |
+| After Phase 6, MariaDB | 98 tests: 98 passed, 1 incomplete, 0 failed (3 367 assertions), incl. the receipt/closure concurrency test |
+| After Phase 6, MariaDB with `route:cache` + `config:cache` | same result |
+| Phase 6 migration on a copy of `msp_upgrade` | additive only: original columns of 8 loan and journal tables identical (per-row MD5), 1 new table, 3 unique indexes added, rerun no-op, rollback/re-migrate OK; legacy application 4 opens one account (`V1_LOAN_LIFECYCLE.md` §4) |
 
 New tests (`tests/Feature/V1`): `FreshInstallTest` (migrations on production driver, all InnoDB, catalogue seeded, no financial rows), `RouteInventoryTest` (every runtime route present; shadowed registrations detected; committed matrix current), `TenantAccessBaselineTest` (guest redirect, own vs. foreign client, session tenant spoof, suspended membership, suspended institution, platform guard, role grant, defects D03/D05), `ReleaseDefectBaselineTest` (D01, D02, D04, D06, D07, D08). `MariaDbTestCase` refuses any database not named `msp_*test*`.
 
@@ -319,6 +346,27 @@ Missing services in this environment: none required for Phase 1 (mail = array, q
 ---
 
 ## 10. Next phase handoff
+
+### After Phase 6
+
+Phase 6 (loan lifecycle) is described in [`V1_LOAN_LIFECYCLE.md`](V1_LOAN_LIFECYCLE.md):
+- final approval opens the account once, and legacy approved applications resume;
+- the initial schedule is generated from the sanctioned terms;
+- disbursement settles net of fees and activates the loan;
+- receipts are split into principal and income in the GL; reversal is maker/checker; closure happens exactly once;
+- overdue refresh, penalties and waivers, rescheduling, write-off and recovery are connected;
+- a per-loan ledger reconciliation shows on the loan screen.
+
+Defects V1‑D57…D65 (and D02, D14, D46; D15 in part); decisions D‑24…D‑29.
+New tests: `LoanLifecycleTest`, `ConcurrentLoanReceiptTest` (worker `tools/v1/concurrent_receipt.php`); `MoneyRollbackTest`, `LoanDecisionWorkflowTest` and `SchemaUpgradeTest` updated.
+New migration: `2026_12_15_000001_v1_loan_lifecycle`.
+
+Phase 7 inputs:
+- D‑1: provider contract and sandbox credentials (still the only gap for provider-settled disbursements and receipts);
+- D‑24…D‑29, notably accounting basis and the scheduler (D15 / D‑28);
+- per-currency reports (D30) and display formatting (D29);
+- savings lifecycle on the same settlement pattern;
+- tenant 1 residue (D47) and D‑15.
 
 ### After Phase 5
 

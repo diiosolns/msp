@@ -11,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /** Only creates a pending entry; settlement posting is a trusted backend operation. */
 class LoanRepaymentEntryController extends Controller
@@ -52,26 +53,54 @@ class LoanRepaymentEntryController extends Controller
     }
 
     /**
-     * POST loans/repayments/{repayment}/reverse (V1-D02).
-     * A posted repayment is reversed only after its journal has been reversed and the reversal
-     * journal has been approved and posted through the accounting maker-checker workflow. The
-     * handler never creates or posts journals itself; LoanRepaymentService::reverseConfirmed
-     * verifies the link, balance and currency and rolls the allocations back atomically.
+     * POST loans/repayments/{repayment}/reverse (V1-D02, Phase 6).
+     * Two steps, one action, driven by the state of the repayment's journal:
+     *  1. maker: no reversal yet -> a compensating reversal draft of the repayment's journal is prepared through the
+     *     accounting workflow (needs loans.repayments.reverse and accounting journal creation). Only the latest
+     *     posted receipt of the loan can be reversed, so allocations unwind in order.
+     *  2. checker: another user posts that reversal journal in Accounting; the posting hook then restores the
+     *     schedule, balances, penalties and the loan status exactly once. If the poster could not apply it (no loan
+     *     permission), this action applies it against the posted reversal journal.
+     * The handler never posts journals itself and never accepts journal ids from the browser.
      */
     public function reverse(Request $request, int $repayment): RedirectResponse
     {
         $this->access->manage('loans.repayments.reverse');
-        $data = $request->validate(['reason' => ['required', 'string', 'min:10', 'max:1000']]);
         $record = $this->service->accessibleRepayment($repayment);
         $this->access->manage('loans.repayments.reverse', (int) $record->branch_id);
-        $reversalJournalId = \Illuminate\Support\Facades\DB::table('acc_journal_entries')
-            ->where('tenant_id', $this->access->id())->where('id', $record->journal_entry_id)->value('reversed_by_id');
-        if (!$reversalJournalId) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['reason' =>
-                'Reverse the repayment journal in Accounting first; the repayment can be reversed once that reversal journal is approved and posted.']);
+        $journal = $record->journal_entry_id ? \Illuminate\Support\Facades\DB::table('acc_journal_entries')
+            ->where('tenant_id', $this->access->id())->where('id', $record->journal_entry_id)->first() : null;
+        if ($record->status === 'reversed') {
+            return redirect()->route('loans.repayments.show', $record->reversed_by_repayment_id ?: $record->id)
+                ->with('success', 'This repayment is already reversed.');
         }
-        $reversal = $this->service->reverseConfirmed($repayment, (int) $reversalJournalId, $data['reason']);
-        return redirect()->route('loans.repayments.show', $reversal->id)
-            ->with('success', 'Repayment reversed against the posted reversal journal.');
+        if ($record->status !== 'posted' || !$journal) {
+            throw ValidationException::withMessages(['reason' => 'Only a posted repayment with its journal can be reversed.']);
+        }
+        if ($journal->reversed_by_id) {
+            $reversal = $this->service->reverseConfirmed($repayment, (int) $journal->reversed_by_id,
+                (string) (\Illuminate\Support\Facades\DB::table('acc_journal_entries')->where('id', $journal->reversed_by_id)->value('reversal_reason')
+                    ?: $request->input('reason', 'Repayment journal reversed in Accounting')));
+            return redirect()->route('loans.repayments.show', $reversal->id)
+                ->with('success', 'Repayment reversed against the posted reversal journal.');
+        }
+        $draft = \Illuminate\Support\Facades\DB::table('acc_journal_entries')->where('tenant_id', $this->access->id())
+            ->where('source_module', 'accounting')->where('source_type', 'reversal_draft')->where('source_id', $journal->id)->first();
+        if ($draft) {
+            throw ValidationException::withMessages(['reason' => 'A reversal journal (' . $draft->journal_number . ', ' . $draft->status
+                . ') already awaits an independent checker in Accounting.']);
+        }
+        $data = $request->validate(['reason' => ['required', 'string', 'min:10', 'max:1000']]);
+        if (\App\Models\Loans\LoanRepayment::query()->where('tenant_id', $this->access->id())->where('loan_id', $record->loan_id)
+            ->where('status', 'posted')->where('id', '>', $record->id)->exists()) {
+            throw ValidationException::withMessages(['reason' => 'Reverse newer repayments of this loan first to preserve allocation integrity.']);
+        }
+        $draftId = app(\App\Services\Accounting\JournalService::class)->prepareReversal((int) $journal->id,
+            Request::create('', 'POST', ['reason' => 'Loan repayment ' . $record->receipt_number . ': ' . $data['reason'],
+                'posting_date' => now()->toDateString()]));
+        $this->access->record('loan.repayment.reversal_requested', 'loan_repayments', $record->id, null,
+            ['reversal_journal_id' => $draftId, 'reason' => $data['reason']]);
+        return redirect()->route('accounting.journals.show', $draftId)
+            ->with('success', 'Reversal journal drafted. Submit it to an independent checker; the repayment is reversed when it is posted.');
     }
 }

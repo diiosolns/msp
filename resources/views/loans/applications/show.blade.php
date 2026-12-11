@@ -33,6 +33,15 @@
     <div class="col-lg-4"><div class="card h-100"><div class="card-header"><h3 class="card-title">Workflow</h3></div><div class="card-body"><p class="text-secondary">New applications start as drafts. Only draft or returned applications can be edited.</p>
         @if(in_array($record->status, ['draft', 'returned'], true) && Route::has('loans.applications.submit'))
             <form method="POST" action="{{ route('loans.applications.submit', $record->id) }}" onsubmit="return confirm('Submit this application for review? You will no longer be able to edit it.');">@csrf<button type="submit" class="btn btn-success w-100">Submit for Review</button></form>
+        @elseif($record->status === 'approved')
+            @php($account = \App\Models\Loans\LoanAccount::query()->where('tenant_id', $record->tenant_id)->where('application_id', $record->id)->first())
+            @if($account)
+                <div class="alert alert-success mb-2">Loan account {{ $account->loan_number }} ({{ str_replace('_', ' ', $account->status) }}).</div>
+                @if(Route::has('loans.accounts.show'))<a class="btn btn-outline-primary w-100" href="{{ route('loans.accounts.show', $account->id) }}">Open loan account</a>@endif
+            @elseif(app(\App\Support\TenantAccess::class)->canManage('loans.applications.disburse', (int) $record->branch_id))
+                <p class="text-secondary">Approved before account opening was tied to the final decision. Open the account from the sanctioned terms to start disbursement.</p>
+                <form method="POST" action="{{ route('loans.accounts.open', $record->id) }}" onsubmit="return confirm('Open the loan account from the approved terms?');">@csrf<button type="submit" class="btn btn-primary w-100">Open loan account</button></form>
+            @else <div class="alert alert-info mb-0">Approved; a user who may disburse loans opens the account.</div> @endif
         @else <div class="alert alert-info mb-0">{{ in_array($record->status, ['draft', 'returned'], true) ? 'Submission action has not been enabled in routes.' : 'Application is in the review/decision workflow.' }}</div> @endif
     </div></div></div></div>
     <div class="row row-cards mb-3"><div class="col-lg-6"><div class="card h-100"><div class="card-header"><h3 class="card-title">Pledged Collateral</h3></div><div class="table-responsive"><table class="table card-table"><thead><tr><th>Collateral</th><th class="text-end">Pledged Value</th><th>Status</th></tr></thead><tbody>

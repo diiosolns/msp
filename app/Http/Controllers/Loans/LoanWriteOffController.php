@@ -44,6 +44,21 @@ final class LoanWriteOffController extends Controller
     {
         $data = $request->validate(['decision'=>['required',Rule::in(['approved','rejected'])]]);
         $this->service->decide($write_off, $data['decision']);
-        return redirect()->route('loans.write-offs.show',$write_off)->with('success','Decision recorded; accounting posting is a separate step.');
+        return redirect()->route('loans.write-offs.show',$write_off)->with('success','Decision recorded; the write-off journal is drafted and posted in Accounting next.');
+    }
+
+    /** POST loans/write-offs/{write_off}/journal: accounting maker drafts the write-off journal from the GL mapping. */
+    public function journal(Request $request, int $write_off): RedirectResponse
+    {
+        $data = $request->validate(['posting_date'=>['required','date_format:Y-m-d','before_or_equal:today']]);
+        $id = $this->service->prepareJournal($write_off, $data['posting_date']);
+        return redirect()->route('accounting.journals.show', $id)->with('success', 'Write-off journal drafted. Submit it to an independent checker; posting applies the write-off.');
+    }
+
+    /** POST loans/write-offs/{write_off}/finalize: apply a write-off whose journal is posted. */
+    public function finalize(int $write_off): RedirectResponse
+    {
+        $this->service->finalize($write_off);
+        return redirect()->route('loans.write-offs.show', $write_off)->with('success', 'Write-off applied against the posted journal.');
     }
 }

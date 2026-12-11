@@ -23,7 +23,7 @@ use Illuminate\Validation\ValidationException;
 final class DomainJournalService
 {
     /** source_module values the posting engine accepts besides manual journals and reversal drafts. */
-    public const MODULES = ['settlement', 'bank_reconciliation', 'payment_reconciliation'];
+    public const MODULES = ['settlement', 'bank_reconciliation', 'payment_reconciliation', 'loans'];
 
     public function __construct(
         private readonly BankingAccess $access,
@@ -34,7 +34,13 @@ final class DomainJournalService
     /**
      * @param array{source_module:string, source_type:string, source_id:int, event:string, branch_id:int,
      *   amount:string, currency:string, posting_date:string, description:string, product_type?:?string,
-     *   product_id?:?int, overrides?:array<string,int>, client_id?:?int, loan_id?:?int, prefix?:string} $spec
+     *   product_id?:?int, overrides?:array<string,int>, client_id?:?int, loan_id?:?int, prefix?:string,
+     *   components?:list<array{event:string,amount:string}>} $spec
+     *
+     * components (Phase 6): one record can need several mappings, e.g. a loan repayment split into principal, interest,
+     * fees and penalty, or a disbursement with withheld fees. Each component resolves its own mapping; lines on the
+     * same account and side are combined. The journal total is the sum of the components and must equal 'amount'.
+     * The resolved line set is stored in domain_lines and re-checked when the journal is posted.
      */
     public function draft(array $spec): int
     {
@@ -54,7 +60,19 @@ final class DomainJournalService
         }
         $this->journals->assertOpenPeriod($tenant, $spec['posting_date']);
 
-        return DB::transaction(function () use ($spec, $tenant, $amount, $currency) {
+        $components = $spec['components'] ?? [['event' => $spec['event'], 'amount' => $amount]];
+        $sum = '0';
+        foreach ($components as $c) {
+            if (!Decimal::isValid((string) $c['amount']) || !Decimal::isPositive((string) $c['amount'])) {
+                throw ValidationException::withMessages(['amount' => 'Every journal component needs a positive amount.']);
+            }
+            $sum = Decimal::fmt(Decimal::add($sum, (string) $c['amount']));
+        }
+        if (!Decimal::eq($sum, $amount)) {
+            throw ValidationException::withMessages(['amount' => "Journal components ({$sum}) do not add up to the journal amount ({$amount})."]);
+        }
+
+        return DB::transaction(function () use ($spec, $tenant, $amount, $currency, $components) {
             $existing = DB::table('acc_journal_entries')->where('tenant_id', $tenant)
                 ->where('source_module', $spec['source_module'])->where('source_type', $spec['source_type'])
                 ->where('source_id', $spec['source_id'])->whereNull('reversed_by_id')
@@ -62,32 +80,80 @@ final class DomainJournalService
             if ($existing) {
                 return (int) $existing->id; // Retry-safe: one live journal per source record.
             }
-            $mapping = $this->mapping($tenant, $spec['event'], $spec['product_type'] ?? null, $spec['product_id'] ?? null);
-            [$debit, $credit] = $this->accounts($tenant, $mapping, $spec['overrides'] ?? [], $currency);
+            $resolved = [];
+            $sums = [];
+            foreach ($components as $c) {
+                $mapping = $this->mapping($tenant, $c['event'], $spec['product_type'] ?? null, $spec['product_id'] ?? null);
+                [$debit, $credit] = $this->accounts($tenant, $mapping, $spec['overrides'] ?? [], $currency);
+                $config = $this->config($mapping);
+                $value = Decimal::fmt($c['amount']);
+                $resolved[] = ['event' => $c['event'], 'mapping_id' => (int) $mapping->id, 'amount' => $value,
+                    'debit_account_id' => $debit, 'credit_account_id' => $credit,
+                    'debit_source' => $config['debit'] ?? 'mapped', 'credit_source' => $config['credit'] ?? 'mapped'];
+                foreach (['debit' => $debit, 'credit' => $credit] as $side => $account) {
+                    $key = $side . ':' . $account;
+                    $sums[$key] = Decimal::fmt(Decimal::add($sums[$key] ?? '0', $value));
+                }
+            }
+            $lineSet = [];
+            foreach ($sums as $key => $value) {
+                [$side, $account] = explode(':', $key);
+                $lineSet[] = ['side' => $side, 'account_id' => (int) $account, 'amount' => $value];
+            }
             $number = ($spec['prefix'] ?? 'DOM') . '-' . $spec['source_id'] . '-' . strtoupper(Str::random(6));
             $id = DB::table('acc_journal_entries')->insertGetId([
                 'tenant_id' => $tenant, 'branch_id' => (int) $spec['branch_id'], 'journal_number' => $number,
                 'posting_date' => $spec['posting_date'], 'document_date' => $spec['posting_date'],
                 'description' => mb_substr($spec['description'], 0, 5000),
                 'source_module' => $spec['source_module'], 'source_type' => $spec['source_type'], 'source_id' => (int) $spec['source_id'],
-                'gl_mapping_id' => (int) $mapping->id, 'currency_code' => $currency, 'exchange_rate' => '1.00000000',
+                'gl_mapping_id' => $resolved[0]['mapping_id'], 'currency_code' => $currency, 'exchange_rate' => '1.00000000',
                 'total_debit' => $amount, 'total_credit' => $amount, 'status' => 'draft',
+                'domain_lines' => json_encode(['components' => $resolved, 'lines' => $lineSet], JSON_THROW_ON_ERROR),
                 'created_by' => (int) auth()->id(), 'created_at' => now(), 'updated_at' => now(),
             ]);
-            $lines = [
-                ['account_id' => $debit, 'description' => $spec['description'], 'debit' => $amount, 'credit' => '0.0000'],
-                ['account_id' => $credit, 'description' => $spec['description'], 'debit' => '0.0000', 'credit' => $amount],
-            ];
-            foreach ($lines as &$line) {
-                $line['client_id'] = $spec['client_id'] ?? null;
-                $line['loan_id'] = $spec['loan_id'] ?? null;
-            }
-            unset($line);
+            $lines = array_map(fn (array $l) => ['account_id' => $l['account_id'], 'description' => $spec['description'],
+                'debit' => $l['side'] === 'debit' ? $l['amount'] : '0.0000', 'credit' => $l['side'] === 'credit' ? $l['amount'] : '0.0000',
+                'client_id' => $spec['client_id'] ?? null, 'loan_id' => $spec['loan_id'] ?? null], $lineSet);
             $this->journals->insertLines($id, $tenant, $lines, $currency, '1.00000000');
             $this->workflow->event($id, 'domain_draft_created', null, null,
-                $spec['source_module'] . ':' . $spec['source_type'] . '#' . $spec['source_id'] . ' via mapping ' . $mapping->id . ' (' . $spec['event'] . ')');
+                $spec['source_module'] . ':' . $spec['source_type'] . '#' . $spec['source_id'] . ' via mapping(s) '
+                . implode(', ', array_map(fn ($r) => $r['mapping_id'] . ' (' . $r['event'] . ' ' . $r['amount'] . ')', $resolved)));
             return $id;
         }, 3);
+    }
+
+    /** @return array{components:list<array>,lines:list<array>}|null the stored composition of a domain journal */
+    public static function composition(object $journal): ?array
+    {
+        $raw = $journal->domain_lines ?? null;
+        $data = is_string($raw) && $raw !== '' ? json_decode($raw, true) : null;
+        return is_array($data) && isset($data['components'], $data['lines']) ? $data : null;
+    }
+
+    /** Amount per component event of a stored composition (e.g. loan.repayment.interest => 12.0000). */
+    public static function componentAmounts(object $journal): array
+    {
+        $out = [];
+        foreach (self::composition($journal)['components'] ?? [] as $c) {
+            $out[$c['event']] = Decimal::fmt(Decimal::add($out[$c['event']] ?? '0', $c['amount']));
+        }
+        return $out;
+    }
+
+    /** Total of the lines on accounts substituted from the record's channel (what the payment moved). */
+    public static function channelAmount(object $journal): ?string
+    {
+        $data = self::composition($journal);
+        if (!$data) {
+            return null;
+        }
+        $total = null;
+        foreach ($data['components'] as $c) {
+            if (($c['debit_source'] ?? null) === 'channel' || ($c['credit_source'] ?? null) === 'channel') {
+                $total = Decimal::fmt(Decimal::add($total ?? '0', $c['amount']));
+            }
+        }
+        return $total;
     }
 
     /** Most specific active mapping for the event. */
@@ -159,13 +225,49 @@ final class DomainJournalService
     }
 
     /**
-     * Posting-time control for a domain journal (called by JournalWorkflowService inside its lock):
-     * an active tenant mapping for the recorded mapping id, exactly two lines (one debit, one credit), and every
-     * non-substituted side on the mapped account.
+     * Posting-time control for a domain journal (called by JournalWorkflowService inside its lock). Every component
+     * mapping must still be active for this tenant and every non-substituted side must still be the mapped account;
+     * the journal's lines must equal the stored line set exactly. Journals drafted before Phase 6 (no stored
+     * composition) keep the original rule: exactly one debit and one credit line on the recorded mapping.
      */
     public function assertPostable(object $journal, $lines, int $tenant): void
     {
         abort_unless($journal->gl_mapping_id, 422, 'A domain journal must reference the GL mapping it was built from.');
+        $data = self::composition($journal);
+        if ($data) {
+            foreach ($data['components'] as $c) {
+                $mapping = DB::table('acc_gl_mappings')->where('tenant_id', $tenant)->where('id', (int) $c['mapping_id'])->first();
+                abort_unless($mapping && $mapping->active && $mapping->source_event === $c['event'], 422,
+                    "The GL mapping for {$c['event']} is missing, inactive or changed.");
+                $config = $this->config($mapping);
+                abort_if(in_array('invalid', $config, true), 422, 'The GL mapping configuration is invalid.');
+                foreach (['debit', 'credit'] as $side) {
+                    abort_unless(($config[$side] ?? 'mapped') === ($c[$side . '_source'] ?? 'mapped'), 422,
+                        "The {$side} side of mapping {$c['event']} changed since the journal was drafted.");
+                    if (($config[$side] ?? 'mapped') === 'mapped') {
+                        abort_unless((int) $c[$side . '_account_id'] === (int) $mapping->{$side . '_account_id'}, 422,
+                            "The {$side} account of mapping {$c['event']} changed since the journal was drafted; redraft it.");
+                    }
+                }
+            }
+            $actual = [];
+            foreach ($lines as $l) {
+                foreach (['debit', 'credit'] as $side) {
+                    if (Decimal::isPositive((string) $l->{$side})) {
+                        $key = $side . ':' . (int) $l->account_id;
+                        $actual[$key] = Decimal::fmt(Decimal::add($actual[$key] ?? '0', (string) $l->{$side}));
+                    }
+                }
+            }
+            $expected = [];
+            foreach ($data['lines'] as $l) {
+                $expected[$l['side'] . ':' . (int) $l['account_id']] = Decimal::fmt($l['amount']);
+            }
+            ksort($actual);
+            ksort($expected);
+            abort_unless($actual === $expected, 422, 'The journal lines differ from the lines built from the GL mappings.');
+            return;
+        }
         $mapping = DB::table('acc_gl_mappings')->where('tenant_id', $tenant)->where('id', $journal->gl_mapping_id)->first();
         abort_unless($mapping && $mapping->active, 422, 'The GL mapping for this domain journal is missing or inactive.');
         abort_unless($lines->count() === 2, 422, 'A domain journal has exactly one debit and one credit line.');

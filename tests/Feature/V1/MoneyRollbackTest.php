@@ -97,22 +97,31 @@ final class MoneyRollbackTest extends MariaDbTestCase
         [$t, $accounts] = $this->ledger('PEN');
         $loan = $this->loan($t);
         $schedule = $this->schedule($t, $loan);
-        $assessJournal = $this->postedJournal($t, $accounts, '1500.0001', 'loan_penalty_assessment', $loan);
-        $assess = fn () => app(LoanPenaltyService::class)->assessAfterPostedJournal($loan, $schedule, 'LATE', '1500.0001', $assessJournal);
+        // Phase 6: the product rule assesses (fixed 1500.0001 per late installment); penalties are memo balances.
+        DB::table('loan_products')->where('id', DB::table('loan_accounts')->where('id', $loan)->value('loan_product_id'))
+            ->update(['penalty_method' => 'fixed', 'penalty_rate' => '1500.0001', 'grace_period_days' => 0]);
+        DB::table('loan_schedules')->where('id', $schedule)->update(['due_date' => now()->subDays(3)->toDateString()]);
+        $assess = fn () => app(LoanPenaltyService::class)->assessDue($loan);
 
         $this->assertRollsBack('/^update `loan_accounts`/', 1, $assess);
         $this->assertRollsBack('/^update `loan_schedules`/', 1, $assess);
         $this->assertRollsBack('/^insert into `audit_logs`/', 1, $assess);
-        $penalty = $assess();
+        $penalty = $assess()[0];
+        $this->assertSame([], $assess(), 'an installment is penalised once');
         $this->assertSame('1500.0001', DB::table('loan_accounts')->where('id', $loan)->value('penalty_outstanding'));
         $this->assertSame('1500.0001', DB::table('loan_schedules')->where('id', $schedule)->value('penalty_due'));
 
-        $waiverJournal = $this->postedJournal($t, $accounts, '0.0001', 'loan_penalty_waiver', $penalty->id);
-        $waive = fn () => app(LoanPenaltyService::class)->waiveAfterPostedJournal($penalty->id, '0.0001', 'Rehearsal waiver', $waiverJournal);
+        $waiver = app(LoanPenaltyService::class)->requestWaiver($penalty->id, '0.0001', 'Rehearsal waiver request');
+        $this->seedAccessCatalogue();
+        $this->actingAs($checker = $this->staff($t, 'pen-checker', 'Branch Manager'));
+        app(\App\Services\Access\PermissionResolver::class)->forget();
+        $waive = fn () => app(LoanPenaltyService::class)->decideWaiver($waiver, 'approved');
         $this->assertRollsBack('/^update `loan_schedules`/', 1, $waive);
+        $this->assertRollsBack('/^update `loan_penalty_waivers`/', 1, $waive);
         $waive();
         $this->assertSame('1500.0000', DB::table('loan_accounts')->where('id', $loan)->value('penalty_outstanding'));
         $this->assertSame('0.0001', DB::table('loan_penalties')->where('id', $penalty->id)->value('waived_amount'));
+        $this->assertSame($checker->id, (int) DB::table('loan_penalty_waivers')->where('id', $waiver)->value('decided_by'));
     }
 
     public function test_repayment_capture_and_posting_roll_back_allocations_schedule_and_loan(): void

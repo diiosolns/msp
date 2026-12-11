@@ -122,12 +122,20 @@ class LoanRescheduleService
     }
 
     /**
-     * Integrate with a trusted repayment calculation engine after checker approval.
-     * The $installments argument must be fully computed and independently validated.
-     * This method never runs from a public route.
-     * @param array<int,array<string,mixed>> $installments
+     * Make an approved request effective. Unpaid installments after the last one with payment activity are replaced
+     * (paid and partly paid installments, their allocations and history are never touched). Without $installments
+     * the replacement is generated here from the approved terms (LoanTerms / ScheduleGenerator):
+     *  - principal: outstanding principal less principal still due on protected installments;
+     *  - interest: the loan's rate and method on that principal over the new term, with the last installment on the
+     *    approved maturity date; interest already due (installments past due) is carried to the first new installment;
+     *  - fees: unpaid fees of replaced installments are spread over the new installments;
+     *  - penalties: unpaid penalties of replaced installments move to the first new installment with their records.
+     * The loan's interest, fee and penalty balances are then re-derived from the schedule; principal must reconcile.
+     * $installments (a trusted external engine's plan) keeps the earlier contract. Never runs from a public form
+     * without the checker's approval recorded on the request.
+     * @param array<int,array<string,mixed>>|null $installments
      */
-    public function applyApproved(int $id, array $installments): void
+    public function applyApproved(int $id, ?array $installments = null): void
     {
         $this->access->manage('loans.reschedules.decide');
         $tenantId = (int) $this->access->id();
@@ -146,22 +154,86 @@ class LoanRescheduleService
                 throw ValidationException::withMessages(['reschedule' => 'Loan maturity changed since the request was made.']);
             }
             $newTerms = json_decode((string) $request->new_terms, true, 512, JSON_THROW_ON_ERROR);
+            $installments ??= $this->generated($loan, $request, $newTerms);
             $this->schedules->replaceUnpaidSchedule($loan, $installments);
             $finalDue = end($installments)['due_date'] ?? null;
             if (CarbonImmutable::parse($finalDue)->toDateString() !== CarbonImmutable::parse($request->new_maturity_date)->toDateString()) {
                 throw ValidationException::withMessages(['schedule' => 'Last installment must equal the approved maturity date.']);
             }
-            $loan->update([
+            $before = $loan->only(['interest_outstanding', 'fees_outstanding', 'penalty_outstanding', 'maturity_date']);
+            $update = [
                 'term' => (int) $newTerms['term'], 'term_unit' => $newTerms['term_unit'],
                 'repayment_frequency' => $newTerms['repayment_frequency'],
                 'maturity_date' => $request->new_maturity_date,
                 'version' => (int) $loan->version + 1,
-            ]);
+            ];
+            foreach (['interest', 'fees', 'penalty'] as $c) {
+                $update[$c . '_outstanding'] = LoanDelinquency::unpaid($tenantId, (int) $loan->id, $c);
+            }
+            if (!\App\Support\Money\Decimal::eq(LoanDelinquency::unpaid($tenantId, (int) $loan->id, 'principal'), $loan->principal_outstanding)) {
+                throw ValidationException::withMessages(['schedule' => 'Scheduled principal does not reconcile with the outstanding principal.']);
+            }
+            $loan->fill($update);
+            LoanDelinquency::apply($loan);
+            $loan->save();
             DB::table('loan_reschedules')->where('tenant_id', $tenantId)->where('id', $id)->update([
                 'status' => 'effective', 'effective_at' => now(), 'updated_at' => now(),
             ]);
-            $this->access->record('loan.reschedule.effective', 'loan_reschedules', $id, ['status' => 'approved'], ['status' => 'effective']);
+            $this->access->record('loan.reschedule.effective', 'loan_reschedules', $id, ['status' => 'approved'] + $before,
+                ['status' => 'effective', 'installments' => count($installments)] + $loan->only(['interest_outstanding', 'fees_outstanding', 'penalty_outstanding', 'maturity_date']));
         }, 3);
+    }
+
+    /** @return list<array<string,mixed>> the replacement installments for an approved request */
+    private function generated(LoanAccount $loan, object $request, array $newTerms): array
+    {
+        $D = \App\Support\Money\Decimal::class;
+        $existing = DB::table('loan_schedules')->where('tenant_id', $loan->tenant_id)->where('loan_id', $loan->id)
+            ->orderBy('installment_number')->get();
+        $protected = LoanScheduleService::protectedRows($existing);
+        $maxProtected = (int) ($protected->max('installment_number') ?? 0);
+        $replaced = $existing->filter(fn ($r) => (int) $r->installment_number > $maxProtected);
+        $today = CarbonImmutable::today()->toDateString();
+        $principal = $D::of($loan->principal_outstanding);
+        foreach ($protected as $r) {
+            $principal = $principal->minus($D::sub($r->principal_due, $r->principal_paid));
+        }
+        $interestArrears = $D::of('0');
+        $fees = $D::of('0');
+        $penalty = $D::of('0');
+        foreach ($replaced as $r) {
+            if ((string) $r->due_date < $today) {
+                $interestArrears = $interestArrears->plus($D::sub($r->interest_due, $r->interest_paid));
+            }
+            $fees = $fees->plus($D::sub($r->fees_due, $r->fees_paid));
+            $penalty = $penalty->plus($D::sub($r->penalty_due, $r->penalty_paid));
+        }
+        if (!$principal->isPositive()) {
+            throw ValidationException::withMessages(['reschedule' => 'No unpaid principal is left on replaceable installments.']);
+        }
+        $lastProtected = $protected->isNotEmpty() ? (string) $protected->last()->due_date : null;
+        try {
+            $rows = app(ScheduleGenerator::class)->generate($D::fmt($principal), (string) $loan->annual_interest_rate,
+                (string) $loan->interest_method, (int) $newTerms['term'], (string) $newTerms['term_unit'],
+                (string) $newTerms['repayment_frequency'], $today, $D::fmt($fees), '0', LoanTerms::scale((string) $loan->currency_code),
+                (string) $request->new_maturity_date);
+        } catch (\InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['reschedule' => $e->getMessage()]);
+        }
+        $first = $rows[0]['due_date'];
+        if ($first <= $today || ($lastProtected && $first <= $lastProtected)) {
+            throw ValidationException::withMessages(['reschedule' => "The approved maturity and term put the first new installment on {$first}, "
+                . 'which is not after today and the last installment with payments. Request a later maturity or a shorter term.']);
+        }
+        foreach ($rows as $i => &$row) {
+            $row['installment_number'] = $maxProtected + $i + 1;
+            if ($i === 0) {
+                $row['interest_due'] = $D::fmt($D::add($row['interest_due'], $interestArrears));
+                $row['penalty_due'] = $D::fmt($penalty);
+            }
+        }
+        unset($row);
+        return $rows;
     }
 
     private function assertEligible(LoanAccount $loan): void

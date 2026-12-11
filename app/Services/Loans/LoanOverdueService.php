@@ -24,25 +24,32 @@ final class LoanOverdueService
             'loanCollectionCases'])->findOrFail($id);
     }
 
-    /** Recompute DPD from the earliest unpaid past-due installment; no journal entries are touched. */
+    /** Recompute DPD and active/overdue from the schedule for one loan; no journal entries are touched. */
     public function refreshDaysPastDue(int $loanId): LoanAccount
     {
         $this->scope->authorize('loans.collections.manage');
         return DB::transaction(function () use ($loanId) {
             $loan = $this->scope->loans()->whereKey($loanId)->lockForUpdate()->firstOrFail();
-            if (!in_array($loan->status, ['active', 'overdue', 'in_arrears'], true)) return $loan;
-            $first = LoanSchedule::query()->where('tenant_id', $this->scope->tenantId())
-                ->where('loan_id', $loan->id)->whereDate('due_date', '<', today())
-                ->whereRaw('(principal_due + interest_due + fees_due + penalty_due) > (principal_paid + interest_paid + fees_paid + penalty_paid) + 0.00005')
-                ->orderBy('due_date')->lockForUpdate()->first();
-            $dpd = $first ? max(0, \Carbon\Carbon::parse($first->due_date)->startOfDay()->diffInDays(today(), false)) : 0;
             $before = $loan->only(['days_past_due', 'status']);
-            $loan->days_past_due = $dpd;
-            $loan->status = $dpd > 0 ? 'overdue' : 'active';
-            $loan->version = (int) $loan->version + 1;
-            $loan->save();
-            $this->scope->audit('loan.overdue.refreshed', 'loan_accounts', $loan->id, $before, $loan->only(['days_past_due', 'status']));
+            if (LoanDelinquency::apply($loan)) {
+                $loan->version = (int) $loan->version + 1;
+                $loan->save();
+                $this->scope->audit('loan.overdue.refreshed', 'loan_accounts', $loan->id, $before, $loan->only(['days_past_due', 'status']));
+            }
             return $loan;
-        });
+        }, 3);
+    }
+
+    /** Refresh every open loan in the user's branches (the overdue screen's "refresh" action). Returns the changed count. */
+    public function refreshAll(): int
+    {
+        $this->scope->authorize('loans.collections.manage');
+        $changed = 0;
+        foreach ($this->scope->loans()->whereIn('status', LoanDelinquency::OPEN)->orderBy('id')->pluck('id') as $id) {
+            $before = $this->scope->loans()->whereKey($id)->first(['days_past_due', 'status']);
+            $after = $this->refreshDaysPastDue((int) $id);
+            $changed += (int) ($before->status !== $after->status || (int) $before->days_past_due !== (int) $after->days_past_due);
+        }
+        return $changed;
     }
 }

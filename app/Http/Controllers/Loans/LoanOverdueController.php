@@ -28,4 +28,18 @@ final class LoanOverdueController extends Controller
     {
         return view('loans.overdue.show', ['record' => $this->service->find($id)]);
     }
+
+    /** POST loans/overdue/refresh: recompute days past due for every open loan in the user's branches. */
+    public function refreshAll(): \Illuminate\Http\RedirectResponse
+    {
+        $changed = $this->service->refreshAll();
+        return redirect()->route('loans.overdue.index')->with('success', "Days past due recomputed from the schedules; {$changed} loan(s) changed.");
+    }
+
+    /** POST loans/overdue/{id}/refresh */
+    public function refresh(int $id): \Illuminate\Http\RedirectResponse
+    {
+        $loan = $this->service->refreshDaysPastDue($id);
+        return back()->with('success', "Days past due: {$loan->days_past_due}; status {$loan->status}.");
+    }
 }

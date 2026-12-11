@@ -23,4 +23,18 @@ final class LoanRecoveryController extends Controller
     {
         return view('loans.recoveries.show',['record'=>$this->service->find($recovery)]);
     }
+
+    public function create(): View
+    {
+        return view('loans.recoveries.create', ['writeOffs' => $this->service->recoverable()]);
+    }
+
+    /** POST loans/recoveries: records an expected receipt; it is settled through Payments > Settlements. */
+    public function store(Request $request): \Illuminate\Http\RedirectResponse
+    {
+        $data = $request->validate(['write_off_id'=>['required','integer'], 'amount'=>['required','numeric','gt:0','decimal:0,4']]);
+        $record = $this->service->request((int) $data['write_off_id'], (string) $data['amount']);
+        return redirect()->route('loans.recoveries.show', $record->id)
+            ->with('success', 'Recovery recorded as pending. Open its settlement to record the receipt evidence.');
+    }
 }

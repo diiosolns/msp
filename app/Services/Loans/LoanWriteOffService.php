@@ -28,6 +28,9 @@ final class LoanWriteOffService
         return DB::transaction(function () use ($loanId, $reason) {
             $loan = $this->scope->loans()->whereKey($loanId)->lockForUpdate()->firstOrFail();
             abort_unless(in_array($loan->status, ['active', 'overdue', 'in_arrears'], true), 422, 'Loan is not eligible.');
+            // Only principal is on the books (interest, fees and penalties are recognised when received), so a
+            // write-off needs principal to write off; other balances are waived or collected instead.
+            abort_unless(Decimal::isPositive($loan->principal_outstanding), 422, 'The loan has no outstanding principal to write off.');
             abort_if(LoanWriteOff::query()->where('tenant_id', $this->scope->tenantId())->where('loan_id', $loan->id)
                 ->whereIn('status', ['pending', 'approved', 'posted'])->exists(), 422, 'Existing active write-off request.');
             $record = LoanWriteOff::query()->create([
@@ -60,6 +63,40 @@ final class LoanWriteOffService
         });
     }
 
+    /**
+     * Accounting maker drafts the write-off journal from the GL mapping loan.write_off (Dr loan-loss expense or
+     * allowance / Cr loan portfolio) for the principal only; it then goes through the journal workflow. Posting
+     * finalises the write-off (LoanJournalHooks) or, if the poster lacks the loan permission, finalize() does.
+     */
+    public function prepareJournal(int $id, string $postingDate): int
+    {
+        $this->scope->authorize('loans.write_offs.view');
+        $record = $this->query()->whereKey($id)->firstOrFail();
+        abort_unless($record->status === 'approved', 422, 'Only an approved write-off can be journalised.');
+        $loan = $this->scope->loans()->whereKey($record->loan_id)->firstOrFail();
+        abort_unless(Decimal::eq($loan->principal_outstanding, $record->principal_amount), 422,
+            'Outstanding principal changed since the request; reject it and request again.');
+        return app(\App\Services\Accounting\DomainJournalService::class)->draft([
+            'source_module' => 'loans', 'source_type' => 'loan_write_off', 'source_id' => (int) $record->id,
+            'event' => 'loan.write_off', 'branch_id' => (int) $loan->branch_id, 'amount' => Decimal::fmt($record->principal_amount),
+            'currency' => (string) $loan->currency_code, 'posting_date' => $postingDate,
+            'description' => 'Write-off of loan ' . $loan->loan_number . ' principal (request #' . $record->id . ')',
+            'product_type' => 'loan', 'product_id' => (int) $loan->loan_product_id, 'client_id' => (int) $loan->client_id,
+            'loan_id' => (int) $loan->id, 'prefix' => 'WOF',
+        ]);
+    }
+
+    /** Applies a write-off whose journal is posted (for a user holding the decide permission). */
+    public function finalize(int $id): LoanWriteOff
+    {
+        $this->scope->authorize('loans.write_offs.decide');
+        $journal = DB::table('acc_journal_entries')->where('tenant_id', $this->scope->tenantId())->where('source_module', 'loans')
+            ->where('source_type', 'loan_write_off')->where('source_id', $id)->where('status', 'posted')->whereNull('reversed_by_id')
+            ->orderByDesc('id')->first();
+        abort_unless($journal, 422, 'The write-off journal has not been posted.');
+        return $this->finalizePosted($id, (int) $journal->id);
+    }
+
     /** Call only from a trusted accounting posting callback, not from a web form. */
     public function finalizePosted(int $id, int $journalId): LoanWriteOff
     {
@@ -74,8 +111,9 @@ final class LoanWriteOffService
                 ->where('id', $journalId)->where('status', 'posted')->whereNotNull('posted_at')
                 ->where('source_module', 'loans')->where('source_type', 'loan_write_off')
                 ->where('source_id', $record->id)->first();
-            $total = Decimal::add(...array_map(fn ($c) => $record->{$c.'_amount'}, ['principal','interest','fees','penalty']));
-            abort_unless($journal && Decimal::eq($journal->total_debit, $total)
+            // The journal carries the principal only; the other components are memo balances (decision D-24).
+            $total = Decimal::fmt($record->principal_amount);
+            abort_unless($journal && $journal->reversed_by_id === null && Decimal::eq($journal->total_debit, $total)
                 && Decimal::eq($journal->total_credit, $total), 422, 'A matching posted write-off journal is required.');
             abort_if(LoanWriteOff::query()->where('tenant_id', $this->scope->tenantId())
                 ->where('journal_entry_id', $journalId)->where('id', '!=', $record->id)->exists(), 422, 'Journal already linked.');
@@ -85,6 +123,10 @@ final class LoanWriteOffService
                 abort_unless(Decimal::eq($loan->{$balance}, $record->{$field}), 422,
                     'Outstanding balance changed since the request; reassess the write-off.');
             }
+            abort_if(DB::table('pay_transactions')->where('tenant_id', $this->scope->tenantId())->where('source_type', 'loan_repayment')
+                ->whereIn('settlement_status', ['settled', 'journal_pending', 'journal_posted'])
+                ->whereIn('source_id', DB::table('loan_repayments')->where('tenant_id', $this->scope->tenantId())->where('loan_id', $loan->id)->select('id'))
+                ->exists(), 422, 'A confirmed receipt for this loan is still being posted; complete it, then reassess the write-off.');
             $before = $record->toArray();
             $record->update(['status' => 'posted', 'journal_entry_id' => $journalId, 'posted_at' => now()]);
             foreach (['principal', 'interest', 'fees', 'penalty'] as $component) {
@@ -92,8 +134,12 @@ final class LoanWriteOffService
             }
             $loan->status = 'written_off';
             $loan->written_off_at = now();
+            $loan->days_past_due = 0;
             $loan->version = (int) $loan->version + 1;
             $loan->save();
+            // Pending receipts can no longer be applied to a written-off loan; receipts go through recovery.
+            DB::table('loan_repayments')->where('tenant_id', $this->scope->tenantId())->where('loan_id', $loan->id)
+                ->where('status', 'pending')->update(['status' => 'cancelled', 'reversal_reason' => 'Loan written off before settlement', 'updated_at' => now()]);
             $this->scope->audit('loan.write_off.posted', 'loan_write_offs', $record->id, $before, $record->toArray());
             return $record;
         });

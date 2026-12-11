@@ -40,9 +40,11 @@ final class SettlementSources
                 $r = $q('loan_disbursements')->where('id', $id)->first();
                 abort_unless($r, 404);
                 $loan = DB::table('loan_accounts')->where('tenant_id', $tenant)->where('id', $r->loan_id)->first();
+                // The payment moves the net payout (principal less withheld upfront fees); the journal carries the principal.
                 return ['client_id' => $loan ? (int) $loan->client_id : null, 'product_type' => 'loan',
                     'product_id' => $loan ? (int) $loan->loan_product_id : null, 'loan_id' => (int) $r->loan_id] + $base + [
-                    'branch_id' => (int) $r->branch_id, 'amount' => Decimal::fmt($r->amount), 'currency' => strtoupper($r->currency_code),
+                    'branch_id' => (int) $r->branch_id, 'amount' => Decimal::fmt($r->net_amount ?? $r->amount),
+                    'journal_amount' => Decimal::fmt($r->amount), 'currency' => strtoupper($r->currency_code),
                     'initiated_by' => $r->initiated_by ? (int) $r->initiated_by : null,
                     'description' => 'Loan disbursement ' . $r->disbursement_number, 'status' => (string) $r->status,
                     'settleable' => $r->status === 'approved' && $r->approved_by && $loan && $loan->status === 'pending_disbursement'];
@@ -55,6 +57,18 @@ final class SettlementSources
                     'branch_id' => (int) $r->branch_id, 'amount' => Decimal::fmt($r->amount),
                     'currency' => strtoupper($r->currency_code), 'initiated_by' => $r->received_by ? (int) $r->received_by : null,
                     'description' => 'Loan repayment ' . $r->receipt_number, 'status' => (string) $r->status, 'settleable' => $r->status === 'pending'];
+            case 'loan_recovery':
+                $r = $q('loan_recoveries')->where('id', $id)->first();
+                abort_unless($r, 404);
+                $loan = DB::table('loan_accounts')->where('tenant_id', $tenant)->where('id', $r->loan_id)->first();
+                $writeOff = DB::table('loan_write_offs')->where('tenant_id', $tenant)->where('id', $r->write_off_id)->first();
+                return ['client_id' => $loan ? (int) $loan->client_id : null, 'product_type' => 'loan',
+                    'product_id' => $loan ? (int) $loan->loan_product_id : null, 'loan_id' => (int) $r->loan_id] + $base + [
+                    'branch_id' => (int) ($r->branch_id ?? $loan?->branch_id), 'amount' => Decimal::fmt($r->amount),
+                    'currency' => strtoupper((string) ($r->currency_code ?? $loan?->currency_code)),
+                    'initiated_by' => $r->requested_by ? (int) $r->requested_by : null,
+                    'description' => 'Recovery on written-off loan ' . ($loan->loan_number ?? '#' . $r->loan_id), 'status' => (string) ($r->status ?? 'legacy'),
+                    'settleable' => $r->status === 'pending' && $writeOff && $writeOff->status === 'posted'];
             case 'savings_deposit':
             case 'savings_withdrawal':
                 $r = $q('savings_transactions')->where('id', $id)->first();
@@ -91,6 +105,65 @@ final class SettlementSources
         abort(422, 'This record type cannot be settled.');
     }
 
+    /**
+     * The journal components for a settlement: one GL mapping event per economic component.
+     *  - loan_disbursement: loan.disbursement (Dr portfolio / Cr channel) for the payout, plus loan.disbursement.fees
+     *    (Dr portfolio / Cr fee income) for upfront fees withheld from it;
+     *  - loan_repayment: the allocation the repayment will receive, by component: loan.repayment (principal,
+     *    Dr channel / Cr portfolio), loan.repayment.interest, loan.repayment.fees and loan.repayment.penalty
+     *    (Dr channel / Cr income). Interest, fees and penalties are recognised when received (decision D-24).
+     *    LoanRepaymentService::postConfirmed re-allocates under the loan lock and refuses a difference.
+     *  - anything else: the source's single event.
+     *
+     * @return list<array{event:string,amount:string}>
+     */
+    public function journalComponents(array $facts): array
+    {
+        $tenant = $this->access->id();
+        if ($facts['type'] === 'loan_disbursement') {
+            $fee = (string) (DB::table('loan_disbursements')->where('tenant_id', $tenant)->where('id', $facts['id'])->value('fee_amount') ?? '0');
+            return Decimal::isPositive($fee)
+                ? [['event' => 'loan.disbursement', 'amount' => $facts['amount']], ['event' => 'loan.disbursement.fees', 'amount' => Decimal::fmt($fee)]]
+                : [['event' => 'loan.disbursement', 'amount' => $facts['amount']]];
+        }
+        if ($facts['type'] === 'loan_repayment') {
+            $loan = \App\Models\Loans\LoanAccount::query()->where('tenant_id', $tenant)->whereKey($facts['loan_id'])->lockForUpdate()->firstOrFail();
+            if (!in_array($loan->status, ['active', 'overdue', 'in_arrears'], true)) {
+                throw ValidationException::withMessages(['loan' => 'The loan is ' . $loan->status . '; this receipt cannot be applied. Refund it or apply it elsewhere.']);
+            }
+            // One repayment journal in flight per loan: a second preview would allocate the same unpaid components.
+            $inFlight = DB::table('pay_transactions')->where('tenant_id', $tenant)->where('source_type', 'loan_repayment')
+                ->where('source_id', '<>', $facts['id'])->whereIn('settlement_status', ['journal_pending', 'journal_posted'])
+                ->whereIn('source_id', DB::table('loan_repayments')->where('tenant_id', $tenant)->where('loan_id', $loan->id)->select('id'))->exists();
+            if ($inFlight) {
+                throw ValidationException::withMessages(['loan' => 'Another repayment of this loan is being journalised; complete it first.']);
+            }
+            $result = app(\App\Services\Loans\RepaymentAllocator::class)->allocate($loan, $facts['amount']);
+            if (\App\Services\Loans\RepaymentAllocator::units($result['unallocated']) > 0) {
+                throw ValidationException::withMessages(['amount' => 'The receipt exceeds the unpaid scheduled amounts by ' . $result['unallocated'] . '; overpayment is not accepted. Refund the difference.']);
+            }
+            return self::repaymentComponents($result['allocations']);
+        }
+        return [['event' => $facts['event'], 'amount' => $facts['amount']]];
+    }
+
+    /** @return list<array{event:string,amount:string}> */
+    public static function repaymentComponents(array $allocations): array
+    {
+        $events = ['principal' => 'loan.repayment', 'interest' => 'loan.repayment.interest', 'fees' => 'loan.repayment.fees', 'penalty' => 'loan.repayment.penalty'];
+        $units = array_fill_keys(array_keys($events), 0);
+        foreach ($allocations as $a) {
+            $units[$a['component']] += \App\Services\Loans\RepaymentAllocator::units($a['amount']);
+        }
+        $out = [];
+        foreach ($events as $component => $event) {
+            if ($units[$component] > 0) {
+                $out[] = ['event' => $event, 'amount' => \App\Services\Loans\RepaymentAllocator::decimal($units[$component])];
+            }
+        }
+        return $out;
+    }
+
     /** Hands the settlement back to the record's trusted entry point. Each target re-verifies the evidence itself. */
     public function finalize(string $type, int $id, int $paymentId, int $journalId, string $externalReference): void
     {
@@ -102,6 +175,9 @@ final class SettlementSources
                 return;
             case 'loan_repayment':
                 app(\App\Services\Loans\LoanRepaymentService::class)->postConfirmed($id, $paymentId, $journalId);
+                return;
+            case 'loan_recovery':
+                app(\App\Services\Loans\LoanRecoveryService::class)->postConfirmed($id, $paymentId, $journalId);
                 return;
             case 'savings_deposit':
             case 'savings_withdrawal':
@@ -165,7 +241,9 @@ final class SettlementSources
         }
         $ok = $journal && $journal->status === 'posted' && $journal->posted_at && $journal->reversed_by_id === null
             && (int) $journal->branch_id === $facts['branch_id'] && strtoupper($journal->currency_code) === $facts['currency']
-            && Decimal::eq($journal->total_debit, $journal->total_credit) && Decimal::eq($journal->total_debit, $facts['amount'])
+            && Decimal::eq($journal->total_debit, $journal->total_credit) && Decimal::eq($journal->total_debit, $facts['journal_amount'] ?? $facts['amount'])
+            && (\App\Services\Accounting\DomainJournalService::channelAmount($journal) === null
+                || Decimal::eq(\App\Services\Accounting\DomainJournalService::channelAmount($journal), $facts['amount']))
             && $journal->source_type === $facts['type'] && (int) $journal->source_id === $facts['id'];
         if (!$ok) {
             throw ValidationException::withMessages(['journal' => 'A posted, balanced journal for exactly this record and amount is required.']);

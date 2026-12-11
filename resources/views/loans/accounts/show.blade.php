@@ -161,5 +161,10 @@
         </table></div>
         @if($repayments->hasPages())<div class="card-footer">{{ $repayments->fragment('repayments')->links() }}</div>@endif
     </div>
+    <div class="card mt-3" id="reconciliation"><div class="card-header"><h3 class="card-title">Schedule, balances and ledger</h3></div>
+        <div class="table-responsive"><table class="table card-table"><thead><tr><th>Check</th><th>Result</th><th>Detail</th></tr></thead><tbody>
+        @foreach($reconciliation as $c)<tr><td>{{ $c['check'] }}</td><td><span class="badge {{ $c['ok'] ? 'bg-green-lt' : 'bg-danger-lt' }}">{{ $c['ok'] ? 'Agrees' : 'Differs' }}</span></td><td class="text-secondary">{{ $c['detail'] }}</td></tr>@endforeach
+        </tbody></table></div>
+    </div>
 </div></div>
 @endsection

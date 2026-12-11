@@ -1,7 +1,7 @@
 @extends('layouts.tenant')
 @section('title', 'Overdue Loans')
 @section('content')
-<div class="page-header d-print-none"><div class="container-xl"><div class="row align-items-center g-2"><div class="col"><div class="page-pretitle">Loans / Collections &amp; Recovery</div><h2 class="page-title">Overdue Loans</h2><div class="text-secondary mt-1">Loans with unpaid installments past their due dates.</div></div><div class="col-auto ms-auto"></div></div></div></div>
+<div class="page-header d-print-none"><div class="container-xl"><div class="row align-items-center g-2"><div class="col"><div class="page-pretitle">Loans / Collections &amp; Recovery</div><h2 class="page-title">Overdue Loans</h2><div class="text-secondary mt-1">Loans with unpaid installments past their due dates.</div></div><div class="col-auto ms-auto">@if(app(\App\Support\TenantAccess::class)->canManage('loans.collections.manage'))<form method="POST" action="{{ route('loans.overdue.refresh') }}">@csrf<button class="btn btn-outline-primary">Recompute days past due</button></form>@endif</div></div></div></div>
 <div class="page-body"><div class="container-xl">
     @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
     <div class="card">

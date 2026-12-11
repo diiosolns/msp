@@ -1,7 +1,10 @@
 @extends('layouts.tenant')
 @section('title', 'Overdue Loan')
 @section('content')
-<div class="page-header d-print-none"><div class="container-xl"><div class="row align-items-center"><div class="col"><div class="page-pretitle">Loans / Collections &amp; Recovery</div><h2 class="page-title">Overdue Loan #{{ $record->id }}</h2></div><div class="col-auto ms-auto"><a href="{{ route('loans.overdue.index') }}" class="btn btn-outline-secondary">Back to Register</a></div></div></div></div>
+<div class="page-header d-print-none"><div class="container-xl"><div class="row align-items-center"><div class="col"><div class="page-pretitle">Loans / Collections &amp; Recovery</div><h2 class="page-title">Overdue Loan #{{ $record->id }}</h2></div><div class="col-auto ms-auto d-flex gap-2">
+@if(app(\App\Support\TenantAccess::class)->canManage('loans.collections.manage', (int) $record->branch_id))<form method="POST" action="{{ route('loans.overdue.refresh-one', $record->id) }}">@csrf<button class="btn btn-outline-primary">Recompute days past due</button></form>@endif
+@if(app(\App\Support\TenantAccess::class)->canManage('loans.penalties.assess', (int) $record->branch_id))<form method="POST" action="{{ route('loans.penalties.assess', $record->id) }}" onsubmit="return confirm('Assess the product late-payment penalty on late installments?');">@csrf<button class="btn btn-outline-warning">Assess penalties</button></form>@endif
+<a href="{{ route('loans.overdue.index') }}" class="btn btn-outline-secondary">Back to Register</a></div></div></div></div>
 <div class="page-body"><div class="container-xl">
     @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
     @if($errors->any())<div class="alert alert-danger"><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif

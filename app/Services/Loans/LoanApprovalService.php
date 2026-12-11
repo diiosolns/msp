@@ -193,6 +193,10 @@ class LoanApprovalService
                 'decision' => $decision, 'approved_amount' => $amount, 'application_status' => $nextStatus,
                 'entry_point' => $permission,
             ]);
+            if ($isFinal) {
+                // V1-D46: the final approval opens the undisbursed account exactly once, in the same transaction.
+                app(LoanAccountService::class)->openOnFinalApproval($app->fresh());
+            }
             return $approval->fresh();
         }, 3);
     }

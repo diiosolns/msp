@@ -24,6 +24,12 @@
                 </form>
             </div></div>
         @endif
+        @if($record->status === 'approved' && !$record->effective_at && app(\App\Support\TenantAccess::class)->canManage('loans.reschedules.decide', (int) $loan->branch_id))
+            <div class="card mt-3"><div class="card-header"><h3 class="card-title">Make effective</h3></div><div class="card-body">
+                <p class="text-secondary">Replaces the unpaid installments with a schedule generated from the approved terms and maturity. Installments with payments are kept; overdue interest, unpaid fees and penalties are carried forward.</p>
+                <form method="POST" action="{{ route('loans.reschedules.apply', $record->id) }}" onsubmit="return confirm('Generate and apply the new schedule?');">@csrf<button class="btn btn-primary" type="submit">Apply rescheduling</button></form>
+            </div></div>
+        @endif
         </div>
         <div class="col-lg-7"><div class="card"><div class="card-header"><h3 class="card-title">Old vs proposed terms</h3></div><div class="table-responsive"><table class="table card-table"><thead><tr><th>Field</th><th>Previous</th><th>Proposed</th></tr></thead><tbody>
             @foreach(['term'=>'Term','term_unit'=>'Term unit','repayment_frequency'=>'Repayment frequency','annual_interest_rate'=>'Annual interest rate','maturity_date'=>'Maturity date'] as $key=>$label)

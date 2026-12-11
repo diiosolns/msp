@@ -95,7 +95,7 @@ class LoanRescheduleController extends Controller
             'new_maturity_date' => ['required', 'date', 'after:today'],
             'new_term' => ['required', 'integer', 'min:1', 'max:600'],
             'new_term_unit' => ['required', Rule::in(['days', 'weeks', 'months', 'years'])],
-            'new_repayment_frequency' => ['required', Rule::in(['daily', 'weekly', 'biweekly', 'monthly', 'quarterly', 'annually'])],
+            'new_repayment_frequency' => ['required', Rule::in(['daily', 'weekly', 'biweekly', 'monthly', 'quarterly', 'yearly'])],
         ]);
         $id = $this->service->request($data);
         return redirect()->route('loans.reschedules.show', $id)
@@ -110,5 +110,15 @@ class LoanRescheduleController extends Controller
         $this->service->decide($id, $data['decision']);
         return redirect()->route('loans.reschedules.show', $id)
             ->with('success', 'Rescheduling decision recorded.');
+    }
+
+    /** POST loans/reschedules/{id}/apply: generate the replacement schedule from the approved terms and make it effective. */
+    public function apply(Request $request, int $id): RedirectResponse
+    {
+        $this->access->manage('loans.reschedules.decide');
+        $this->service->accessibleReschedule($id);
+        $this->service->applyApproved($id);
+        return redirect()->route('loans.reschedules.show', $id)
+            ->with('success', 'Rescheduling is effective: unpaid installments were replaced from the approved terms; paid installments are unchanged.');
     }
 }

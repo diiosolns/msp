@@ -119,8 +119,23 @@ class LoanAccountController extends Controller
             ->orderByDesc('id')->paginate(10, ['*'], 'repayments_page')
             ->withQueryString();
 
+        $reconciliation = app(\App\Services\Loans\LoanLedgerReconciliation::class)->check($record);
         return view('loans.accounts.show', compact(
-            'record', 'schedules', 'disbursements', 'repayments'
+            'record', 'schedules', 'disbursements', 'repayments', 'reconciliation'
         ));
+    }
+
+    /**
+     * POST loans/applications/{application}/open-account: authorised resumption for an application that was finally
+     * approved before account opening was connected to the decision (V1-D46). Retry-safe.
+     */
+    public function openFromApplication(int $application): \Illuminate\Http\RedirectResponse
+    {
+        $this->access->manage('loans.applications.disburse');
+        $app = \App\Models\Loans\LoanApplication::query()->where('tenant_id', $this->access->id())
+            ->whereIn('branch_id', $this->service->accessibleBranchIds())->findOrFail($application);
+        $account = $this->service->openFromApprovedApplication($app);
+        return redirect()->route('loans.accounts.show', $account->id)
+            ->with('success', 'Loan account ' . $account->loan_number . ' opened from the approved application; it awaits disbursement.');
     }
 }
