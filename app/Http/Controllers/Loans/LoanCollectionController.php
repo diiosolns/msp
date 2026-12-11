@@ -31,7 +31,7 @@ final class LoanCollectionController extends Controller
     }
     public function create(): View
     {
-        $this->scope->authorize('loans.update');
+        $this->scope->authorize('loans.collections.create');
         return view('loans.collections.create', [
             'loans' => $this->scope->loans()->whereIn('status', ['active','overdue','in_arrears','written_off'])
                 ->orderByDesc('id')->limit(500)->get(['id','loan_number','currency_code','days_past_due']),

@@ -21,7 +21,7 @@ class GuarantorController extends Controller
     /** GET /clients/guarantors */
     public function index(Request $request): View
     {
-        $this->access->manage('clients.view');
+        $this->authorizeCode('clients.guarantors.view');
 
         $query = $this->accessibleGuarantors()->with('client');
 
@@ -56,7 +56,7 @@ class GuarantorController extends Controller
     /** GET /clients/guarantors/create */
     public function create(Request $request): View
     {
-        $this->access->manage('clients.create');
+        $this->authorizeCode('clients.guarantors.create');
 
         return view('clients.guarantors.create', [
             'clients' => $this->selectableClients(),
@@ -67,7 +67,7 @@ class GuarantorController extends Controller
     /** POST /clients/guarantors */
     public function store(Request $request): RedirectResponse
     {
-        $this->access->manage('clients.create');
+        $this->authorizeCode('clients.guarantors.create');
         $data = $this->validatedData($request);
         $data['tenant_id'] = $this->access->id();
 
@@ -80,7 +80,7 @@ class GuarantorController extends Controller
     /** GET /clients/guarantors/{guarantor} */
     public function show(Request $request, int $guarantor): View
     {
-        $this->access->manage('clients.view');
+        $this->authorizeCode('clients.guarantors.view');
 
         return view('clients.guarantors.show', [
             'record' => $this->findAccessibleGuarantor($guarantor)->load('client'),
@@ -90,7 +90,7 @@ class GuarantorController extends Controller
     /** GET /clients/guarantors/{guarantor}/edit */
     public function edit(Request $request, int $guarantor): View
     {
-        $this->access->manage('clients.update');
+        $this->authorizeCode('clients.guarantors.update');
 
         $record = $this->findAccessibleGuarantor($guarantor);
 
@@ -104,7 +104,7 @@ class GuarantorController extends Controller
     /** PUT/PATCH /clients/guarantors/{guarantor} */
     public function update(Request $request, int $guarantor): RedirectResponse
     {
-        $this->access->manage('clients.update');
+        $this->authorizeCode('clients.guarantors.update');
         $record = $this->findAccessibleGuarantor($guarantor);
         $data = $this->validatedData($request, $record);
 
@@ -205,38 +205,25 @@ class GuarantorController extends Controller
         return $clients;
     }
 
-    private function hasAllBranchAccess(): bool
+    /** Permission exercised by the current action: record scope follows it (PermissionResolver). */
+    private string $code = 'clients.guarantors.view';
+
+    private function authorizeCode(string $code): void
     {
-        $tenantId = $this->access->id();
-        $userId = auth()->id();
-        $membership = DB::table('tenant_users')
-            ->where('tenant_id', $tenantId)->where('user_id', $userId)
-            ->where('status', 'active')->first(['is_owner']);
-
-        abort_unless($membership, 403, 'Active institution membership is required.');
-        if ((bool) $membership->is_owner) return true;
-
-        return DB::table('sys_user_roles as ur')
-            ->join('sys_roles as r', function ($join) {
-                $join->on('r.id', '=', 'ur.role_id')
-                    ->on('r.tenant_id', '=', 'ur.tenant_id');
-            })
-            ->where('ur.tenant_id', $tenantId)
-            ->where('ur.user_id', $userId)
-            ->where('r.name', 'tenant_admin')->exists();
+        $this->code = $code;
+        $this->access->manage($code);
     }
 
+    private function hasAllBranchAccess(): bool
+    {
+        $user = auth()->user();
+        return $user !== null && app(\App\Services\Access\PermissionResolver::class)
+            ->allowsInstitutionWide($this->access->id(), (int) $user->getAuthIdentifier(), $this->code);
+    }
+
+    /** Branches where the current action's permission is held; ended/future assignments excluded. */
     private function accessibleBranchIds(): array
     {
-        return DB::table('branch_user_assignments as bua')
-            ->join('branch_offices as b', function ($join) {
-                $join->on('b.id', '=', 'bua.branch_id')
-                    ->on('b.tenant_id', '=', 'bua.tenant_id');
-            })
-            ->where('bua.tenant_id', $this->access->id())
-            ->where('bua.user_id', auth()->id())
-            ->whereNull('bua.ended_at')
-            ->distinct()->pluck('bua.branch_id')
-            ->map(fn ($id) => (int) $id)->all();
+        return $this->access->branchIdsFor($this->code);
     }
 }

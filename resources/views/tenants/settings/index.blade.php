@@ -15,7 +15,7 @@
         @endforeach
         </div></div></div>
     @endforeach
-    <div class="text-end"><button class="btn btn-primary">Save settings</button></div>
+    <div class="text-end">@if(app(\App\Services\Tenants\TenantManagementAccess::class)->can('settings', 'update'))<button class="btn btn-primary">Save settings</button>@else<span class="text-secondary">Read-only: you may view but not change these settings.</span>@endif</div>
     </form>
 </div></div>
 @endsection

@@ -28,7 +28,7 @@ final class AuditController extends Controller
 
     public function export(Request $request)
     {
-        $this->access->viewAudit();
+        $this->access->exportAudit();
         return $this->logs->export('audit', $this->logs->filters($request));
     }
 }

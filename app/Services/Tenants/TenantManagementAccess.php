@@ -18,17 +18,20 @@ final class TenantManagementAccess
 
     public function view(string $area): void
     {
-        abort_unless($this->can($area, false) || $this->can($area, true), 403);
+        abort_unless($this->can($area, 'view'), 403);
     }
 
-    public function manage(string $area): void
+    /** @param 'create'|'update' $action */
+    public function manage(string $area, string $action = 'update'): void
     {
-        abort_unless($this->can($area, true), 403);
+        abort_unless($this->can($area, $action), 403);
     }
 
-    public function can(string $area, bool $write = false): bool
+    /** $action: 'view' | 'create' | 'update'; bool kept for older callers (true = update). */
+    public function can(string $area, bool|string $action = 'view'): bool
     {
-        $permission = config('tenant_management.permissions.' . $area . ($write ? '.manage' : '.view'));
+        $action = $action === true ? 'update' : ($action === false ? 'view' : $action);
+        $permission = config('tenant_management.permissions.' . $area . '.' . $action);
         return is_string($permission) && $permission !== '' && $this->access->canManage($permission);
     }
 

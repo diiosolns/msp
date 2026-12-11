@@ -16,20 +16,9 @@ final class NextOfKinController extends Controller
 
     private function client(int $id): ClientProfile
     {
-        $tenant=$this->access->id(); $user=auth()->id();
-        $membership=DB::table('tenant_users')->where('tenant_id',$tenant)->where('user_id',$user)->where('status','active')->first();
-        abort_unless($membership,403);
-        $q=ClientProfile::query()->where('tenant_id',$tenant);
-        $isAdmin=DB::table('sys_user_roles as ur')->join('sys_roles as r',function($join){
-            $join->on('r.id','=','ur.role_id')->on('r.tenant_id','=','ur.tenant_id');
-        })->where('ur.tenant_id',$tenant)->where('ur.user_id',$user)
-          ->where('r.name','tenant_admin')->where('r.scope','tenant')->exists();
-        if (!$membership->is_owner && !$isAdmin) {
-            $ids=DB::table('branch_user_assignments')->where('tenant_id',$tenant)->where('user_id',$user)->whereNull('ended_at')->pluck('branch_id');
-            $managed=DB::table('branch_offices')->where('tenant_id',$tenant)->where('manager_user_id',$user)->pluck('id');
-            $q->whereIn('branch_id',$ids->merge($managed)->unique()->all());
-        }
-        return $q->findOrFail($id);
+        $tenant=$this->access->id();
+        $ids=$this->access->accessibleBranchIds();
+        return ClientProfile::query()->where('tenant_id',$tenant)->whereIn('branch_id',$ids)->findOrFail($id);
     }
 
     private function validated(Request $request): array

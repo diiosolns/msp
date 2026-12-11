@@ -23,7 +23,7 @@ class ClientGroupController extends Controller
      */
     public function index(Request $request): View
     {
-        $this->access->manage('clients.view');
+        $this->access->manage('clients.groups.view');
 
         $tenantId = $this->access->id();
 
@@ -70,7 +70,7 @@ class ClientGroupController extends Controller
      */
     public function show(Request $request, int $id): View
     {
-        $this->access->manage('clients.view');
+        $this->access->manage('clients.groups.view');
 
         $record = $this->findAccessibleGroup($id);
 
@@ -86,7 +86,7 @@ class ClientGroupController extends Controller
      */
     public function create(Request $request): View
     {
-        $this->access->manage('clients.create');
+        $this->access->manage('clients.groups.create');
 
         return view('clients.groups.create', [
             'branches' => $this->accessibleBranches(),
@@ -98,7 +98,7 @@ class ClientGroupController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
-        $this->access->manage('clients.create');
+        $this->access->manage('clients.groups.create');
 
         $data = $this->validateGroup($request);
 
@@ -121,7 +121,7 @@ class ClientGroupController extends Controller
      */
     public function edit(Request $request, int $id): View
     {
-        $this->access->manage('clients.update');
+        $this->access->manage('clients.groups.update');
 
         $record = $this->findAccessibleGroup($id);
 
@@ -138,7 +138,7 @@ class ClientGroupController extends Controller
         Request $request,
         int $id
     ): RedirectResponse {
-        $this->access->manage('clients.update');
+        $this->access->manage('clients.groups.update');
 
         $record = $this->findAccessibleGroup($id);
 
@@ -274,57 +274,7 @@ class ClientGroupController extends Controller
      */
     private function accessibleBranchIds(): array
     {
-        $tenantId = $this->access->id();
-        $userId = auth()->id();
-
-        $membership = DB::table('tenant_users')
-            ->where('tenant_id', $tenantId)
-            ->where('user_id', $userId)
-            ->where('status', 'active')
-            ->first(['is_owner']);
-
-        abort_unless(
-            $membership !== null,
-            403,
-            'Active institution membership is required.'
-        );
-
-        $isOwner = (bool) $membership->is_owner;
-
-        $isTenantAdmin = DB::table('sys_user_roles as ur')
-            ->join(
-                'sys_roles as r',
-                'r.id',
-                '=',
-                'ur.role_id'
-            )
-            ->where('ur.tenant_id', $tenantId)
-            ->where('ur.user_id', $userId)
-            ->where('r.name', 'tenant_admin')
-            ->exists();
-
-        if ($isOwner || $isTenantAdmin) {
-            return BranchOffice::query()
-                ->where('tenant_id', $tenantId)
-                ->pluck('id')
-                ->map(fn ($id) => (int) $id)
-                ->all();
-        }
-
-        return DB::table('branch_user_assignments as bua')
-            ->join(
-                'branch_offices as b',
-                'b.id',
-                '=',
-                'bua.branch_id'
-            )
-            ->where('bua.tenant_id', $tenantId)
-            ->where('b.tenant_id', $tenantId)
-            ->where('bua.user_id', $userId)
-            ->distinct()
-            ->pluck('bua.branch_id')
-            ->map(fn ($id) => (int) $id)
-            ->all();
+        return app(\App\Support\TenantAccess::class)->accessibleBranchIds();
     }
 
     /**

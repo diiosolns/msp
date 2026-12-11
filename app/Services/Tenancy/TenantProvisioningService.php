@@ -11,6 +11,7 @@ class TenantProvisioningService {
             foreach(['currency'=>'TZS','timezone'=>'Africa/Dar_es_Salaam','locale'=>'en'] as $key=>$value)
                 TenantSetting::query()->create(['tenant_id'=>$tenant->id,'setting_key'=>$key,'setting_value'=>$value]);
             if(!empty($data['plan_id'])) SubSubscription::query()->create(['tenant_id'=>$tenant->id,'plan_id'=>$data['plan_id'],'status'=>'active','starts_at'=>now()]);
+            app(\App\Services\Access\TenantRoleProvisioner::class)->provision((int) $tenant->id);
             return $tenant->fresh();
         });
     }

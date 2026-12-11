@@ -5,7 +5,7 @@
     <div class="container-xl">
         <div class="row align-items-center mb-3 g-2">
             <div class="col"><div class="page-pretitle">Loans</div><h2 class="page-title">Disbursement Register</h2></div>
-            @if (Route::has('loans.disbursements.create'))
+            @if (Route::has('loans.disbursements.create') && app(\App\Support\TenantAccess::class)->canManage('loans.disbursements.create'))
                 <div class="col-auto"><a class="btn btn-primary" href="{{ route('loans.disbursements.create') }}"><i class="ti ti-plus me-1"></i> New instruction</a></div>
             @endif
         </div>

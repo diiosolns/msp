@@ -12,7 +12,7 @@ final class SavingsAccountService
     public function __construct(private readonly SavingsAccess $scope) {}
     public function open(array $data): SavingsAccount
     {
-        $this->scope->authorize('savings.create');
+        $this->scope->authorize('savings.accounts.create');
         $this->scope->assertBranch((int) $data['branch_id']);
         $tenant = $this->scope->tenantId();
         return DB::transaction(function () use ($data, $tenant) {
@@ -34,7 +34,7 @@ final class SavingsAccountService
     }
     public function close(int $id): SavingsAccount
     {
-        $this->scope->authorize('savings.update');
+        $this->scope->authorize('savings.accounts.close');
         return DB::transaction(function () use ($id) {
             $account = $this->scope->accounts()->lockForUpdate()->findOrFail($id);
             abort_unless($account->status === 'active', 422, 'Account is not active.');

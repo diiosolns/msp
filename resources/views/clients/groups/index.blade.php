@@ -12,10 +12,10 @@
                 <div class="text-secondary mt-1">Manage registered client groups across accessible branches.</div>
             </div>
             <div class="col-auto ms-auto d-print-none">
-                <a href="{{ route('clients.groups.create') }}" class="btn btn-primary">
+                @if(app(\App\Support\TenantAccess::class)->canManage('clients.groups.create'))<a href="{{ route('clients.groups.create') }}" class="btn btn-primary">
                     <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14" /></svg>
                     New Group
-                </a>
+                </a>@endif
             </div>
         </div>
     </div>
@@ -112,7 +112,7 @@
                                 <td class="text-end">
                                     <div class="btn-list flex-nowrap justify-content-end">
                                         <a href="{{ route('clients.groups.show', $record->id) }}" class="btn btn-sm btn-outline-primary">View</a>
-                                        <a href="{{ route('clients.groups.edit', $record->id) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
+                                        @if(app(\App\Support\TenantAccess::class)->canManage('clients.groups.update', $record->branch_id === null ? null : (int) $record->branch_id))<a href="{{ route('clients.groups.edit', $record->id) }}" class="btn btn-sm btn-outline-secondary">Edit</a>@endif
                                     </div>
                                 </td>
                             </tr>
@@ -120,7 +120,7 @@
                             <tr>
                                 <td colspan="6" class="text-center py-5">
                                     <div class="text-secondary mb-2">No client groups found.</div>
-                                    <a href="{{ route('clients.groups.create') }}" class="btn btn-outline-primary btn-sm">Create a Group</a>
+                                    @if(app(\App\Support\TenantAccess::class)->canManage('clients.groups.create'))<a href="{{ route('clients.groups.create') }}" class="btn btn-outline-primary btn-sm">Create a Group</a>@endif
                                 </td>
                             </tr>
                         @endforelse

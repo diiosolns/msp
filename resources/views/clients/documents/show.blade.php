@@ -5,7 +5,7 @@
     <div class="col"><div class="page-pretitle">Clients / Documents</div><h2 class="page-title">Document #{{ $record->id }}</h2><div class="text-secondary mt-1">{{ $record->document_type }}</div></div>
     <div class="col-auto ms-auto d-flex gap-2">
         <a class="btn btn-outline-secondary" href="{{ route('clients.documents.index') }}">Back</a>
-        <a class="btn btn-primary" href="{{ route('clients.documents.edit', $record->id) }}">Edit Document</a>
+        @if(app(\App\Support\TenantAccess::class)->canManage('clients.documents.update', ($record->client?->branch_id) === null ? null : (int) $record->client->branch_id))<a class="btn btn-primary" href="{{ route('clients.documents.edit', $record->id) }}">Edit Document</a>@endif
     </div>
 </div></div></div>
 <div class="page-body"><div class="container-xl">

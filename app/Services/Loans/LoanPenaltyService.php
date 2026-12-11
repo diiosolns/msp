@@ -13,7 +13,7 @@ final class LoanPenaltyService
     public function __construct(private readonly LoanCollectionsAccess $scope) {}
     public function query(): Builder
     {
-        $this->scope->authorize();
+        $this->scope->authorize('loans.penalties.view');
         return $this->scope->scoped(LoanPenalty::class);
     }
     public function find(int $id): LoanPenalty
@@ -24,7 +24,7 @@ final class LoanPenaltyService
     /** Caller must have already posted a balanced penalty-assessment journal. */
     public function assessAfterPostedJournal(int $loanId, ?int $scheduleId, string $ruleCode, string $amount, int $journalId): LoanPenalty
     {
-        $this->scope->authorize('loans.update');
+        $this->scope->authorize('loans.collections.manage');
         $this->assertAmount($amount);
         return DB::transaction(function () use ($loanId, $scheduleId, $ruleCode, $amount, $journalId) {
             $loan = $this->scope->loans()->whereKey($loanId)->lockForUpdate()->firstOrFail();
@@ -64,7 +64,7 @@ final class LoanPenaltyService
     /** Waiver journal must be posted externally. The audit log stores its ID. */
     public function waiveAfterPostedJournal(int $id, string $amount, string $reason, int $waiverJournalId): LoanPenalty
     {
-        $this->scope->authorize('loans.update');
+        $this->scope->authorize('loans.collections.manage');
         $this->assertAmount($amount);
         abort_unless(trim($reason) !== '', 422, 'Waiver reason is required.');
         return DB::transaction(function () use ($id, $amount, $reason, $waiverJournalId) {

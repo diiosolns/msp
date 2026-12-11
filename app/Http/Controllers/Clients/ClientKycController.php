@@ -17,27 +17,15 @@ final class ClientKycController extends Controller
 
     private function clients(): \Illuminate\Database\Eloquent\Builder
     {
-        $tenant=$this->access->id(); $user=auth()->id();
-        $member=DB::table('tenant_users')->where('tenant_id',$tenant)->where('user_id',$user)->where('status','active')->first();
-        abort_unless($member,403);
-        $query=ClientProfile::query()->where('tenant_id',$tenant);
-        $isAdmin=DB::table('sys_user_roles as ur')->join('sys_roles as r',function($join){
-            $join->on('r.id','=','ur.role_id')->on('r.tenant_id','=','ur.tenant_id');
-        })->where('ur.tenant_id',$tenant)->where('ur.user_id',$user)
-          ->where('r.name','tenant_admin')->where('r.scope','tenant')->exists();
-        if (!$member->is_owner && !$isAdmin) {
-            $ids=DB::table('branch_user_assignments')->where('tenant_id',$tenant)->where('user_id',$user)->whereNull('ended_at')->pluck('branch_id');
-            $managed=DB::table('branch_offices')->where('tenant_id',$tenant)->where('manager_user_id',$user)->pluck('id');
-            $query->whereIn('branch_id',$ids->merge($managed)->unique()->all());
-        }
-        return $query;
+        $ids=$this->access->accessibleBranchIds();
+        return ClientProfile::query()->where('tenant_id',$this->access->id())->whereIn('branch_id',$ids);
     }
 
     private function client(int $id): ClientProfile { return $this->clients()->findOrFail($id); }
 
     public function index(Request $request)
     {
-        $this->access->manage('clients.view');
+        $this->access->manage('clients.kyc.view');
         $filters=$request->validate([
             'search'=>['nullable','string','max:150'],'kyc_status'=>['nullable',Rule::in(['pending','submitted','approved','verified','rejected','needs_review'])],
             'branch_id'=>['nullable','integer'],'assigned_to'=>['nullable','integer'],'review_type'=>['nullable',Rule::in(['initial','periodic','enhanced','event_driven'])],
@@ -54,7 +42,7 @@ final class ClientKycController extends Controller
 
     public function show(int $kyc)
     {
-        $this->access->manage('clients.view');
+        $this->access->manage('clients.kyc.view');
         $record=ClientKycReview::query()->where('tenant_id',$this->access->id())->findOrFail($kyc);
         $record->setRelation('client',$this->client((int)$record->client_id));
         return view('clients.kyc.show',compact('record'));

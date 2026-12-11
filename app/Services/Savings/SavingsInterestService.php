@@ -12,7 +12,7 @@ final class SavingsInterestService
     public function __construct(private readonly SavingsAccess $scope) {}
     public function recordCalculated(int $accountId, string $date, string $openingBalance, string $amount, string $annualRate): SavingsInterestAccrual
     {
-        $this->scope->authorize('savings.interest.manage');
+        $this->scope->authorize('savings.interest.post');
         $units = SavingsMoney::units($amount);
         abort_unless($units >= 0, 422);
         return DB::transaction(function () use ($accountId, $date, $openingBalance, $amount, $annualRate, $units) {

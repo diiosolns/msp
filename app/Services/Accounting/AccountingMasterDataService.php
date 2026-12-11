@@ -47,7 +47,7 @@ final class AccountingMasterDataService
     }
     public function save(Request $request,string $key,?int $id=null): object
     {
-        $this->access->update();$spec=AccountingModuleSchema::get($key);
+        $this->access->update(BankingAccess::code($key,$id?'update':'create'));$spec=AccountingModuleSchema::get($key);
         abort_unless(!empty($spec['write']) && $key!=='journals',405);
         $this->requireTransactional($spec['table']);
         return DB::transaction(function() use($request,$key,$id,$spec){

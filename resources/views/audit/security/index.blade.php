@@ -2,7 +2,7 @@
 @section('title','Security Events')
 @section('content')
 <div class="page-body"><div class="container-xl">
-<div class="page-header"><div class="row align-items-center"><div class="col"><h2 class="page-title">Security event logs</h2><div class="text-secondary mt-1">Monitor authentication, authorization and other security events</div></div><div class="col-auto ms-auto"><div class="btn-list"><button type="button" class="btn" data-bs-toggle="modal" data-bs-target="#logFilters">Filters</button><a class="btn btn-primary" href="{{ route('audit.security.export',request()->query()) }}">Export CSV</a></div></div></div></div>
+<div class="page-header"><div class="row align-items-center"><div class="col"><h2 class="page-title">Security event logs</h2><div class="text-secondary mt-1">Monitor authentication, authorization and other security events</div></div><div class="col-auto ms-auto"><div class="btn-list"><button type="button" class="btn" data-bs-toggle="modal" data-bs-target="#logFilters">Filters</button>@if(app(\App\Support\TenantAccess::class)->canManage('audit.security.export'))<a class="btn btn-primary" href="{{ route('audit.security.export',request()->query()) }}">Export CSV</a>@endif</div></div></div></div>
 @include('audit.partials.nav')
 @include('audit.partials.stats')
 <div class="card"><div class="card-header"><h3 class="card-title">Security events</h3><div class="card-actions text-secondary">{{ $records->total() }} matching entries</div></div><div class="table-responsive"><table class="table table-vcenter table-striped card-table"><thead><tr><th>Time</th><th>Severity</th><th>Event type</th><th>User</th><th>IP address</th><th></th></tr></thead><tbody>

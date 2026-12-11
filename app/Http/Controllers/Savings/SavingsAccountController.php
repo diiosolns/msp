@@ -14,7 +14,7 @@ final class SavingsAccountController extends Controller
     public function __construct(private readonly SavingsAccess $scope, private readonly SavingsAccountService $service) {}
     public function index(Request $request)
     {
-        $this->scope->authorize(); $f=$this->filters($request, true);
+        $this->scope->authorize('savings.accounts.view'); $f=$this->filters($request, true);
         $q=$this->scope->accounts()->with(['client','savingsProduct']);
         if (!empty($f['search'])) $q->where(fn ($q) => $q->where('account_number','like','%'.$f['search'].'%')
             ->orWhereHas('client', fn ($c) => $c->where('client_number','like','%'.$f['search'].'%')));
@@ -22,11 +22,11 @@ final class SavingsAccountController extends Controller
         if (!empty($f['branch_id'])) $q->where('branch_id',$f['branch_id']);
         $this->dates($q,$f,'opened_at');
         return view('savings.accounts.index', ['records'=>$q->orderByDesc('opened_at')->paginate($this->pageSize($f))->withQueryString(),
-            'canCreate'=>$this->scope->can('savings.create'), 'branches'=>$this->branches()]);
+            'canCreate'=>$this->scope->can('savings.accounts.create'), 'branches'=>$this->branches()]);
     }
     public function show(int $account)
     {
-        $record=$this->scope->account($account)->load(['client','savingsProduct','branch']);
+        $record=$this->scope->account($account, 'savings.accounts.view')->load(['client','savingsProduct','branch']);
         return view('savings.accounts.show', ['record'=>$record,
             'transactions'=>$record->savingsTransactions()->orderByDesc('id')->limit(20)->get(),
             'holds'=>$record->savingsHolds()->orderByDesc('id')->limit(20)->get(),
@@ -34,7 +34,7 @@ final class SavingsAccountController extends Controller
     }
     public function create()
     {
-        $this->scope->authorize('savings.create');
+        $this->scope->authorize('savings.accounts.create');
         return view('savings.accounts.create', ['branches'=>$this->branches(),
             'products'=>SavingsProduct::query()->where('tenant_id',$this->scope->tenantId())->where('status','active')->orderBy('name')->get(),
             'clients'=>DB::table('client_profiles')->where('tenant_id',$this->scope->tenantId())
@@ -42,7 +42,7 @@ final class SavingsAccountController extends Controller
     }
     public function store(Request $request)
     {
-        $this->scope->authorize('savings.create');
+        $this->scope->authorize('savings.accounts.create');
         $data=$request->validate(['branch_id'=>['required','integer'],'client_id'=>['required','integer'],
             'savings_product_id'=>['required','integer']]);
         $record=$this->service->open($data);

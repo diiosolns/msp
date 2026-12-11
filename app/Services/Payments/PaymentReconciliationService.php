@@ -9,7 +9,7 @@ final class PaymentReconciliationService
     /** Provider statement is externally verified; never assume internal transactions prove settlement. */
     public function prepare(array $data,array $statementLines): PayReconciliation
     {
-        $this->a->write();$this->a->transactionalTables(['pay_reconciliations','pay_reconciliation_lines','pay_transactions']);
+        $this->a->write('payments.reconciliations.create');$this->a->transactionalTables(['pay_reconciliations','pay_reconciliation_lines','pay_transactions']);
         if(!$statementLines)throw ValidationException::withMessages(['statement'=>'At least one provider statement line is required.']);
         return DB::transaction(function()use($data,$statementLines){
             $tenant=$this->a->tenant();$expected=0;$settled=0;$rows=[];$seen=[];
@@ -34,7 +34,7 @@ final class PaymentReconciliationService
     }
     public function approve(PayReconciliation $rec): PayReconciliation
     {
-        $this->a->approve();$this->a->transactionalTables(['pay_reconciliations','pay_reconciliation_lines']);
+        $this->a->approve('payments.reconciliations.approve');$this->a->transactionalTables(['pay_reconciliations','pay_reconciliation_lines']);
         return DB::transaction(function()use($rec){
             $r=PayReconciliation::where('tenant_id',$this->a->tenant())->lockForUpdate()->findOrFail($rec->id);
             if($r->status!=='pending_review')throw ValidationException::withMessages(['status'=>'Reconciliation is not awaiting review.']);

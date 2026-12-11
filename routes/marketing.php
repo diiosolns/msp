@@ -4,8 +4,6 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Marketing\ContactController;
 
 // Public pages: include outside the auth middleware group.
- Route::view('/', 'marketing.hero')->name('home');
- 
 Route::name('marketing.')->group(function () {
     Route::view('/', 'marketing.hero')->name('home');
     Route::view('/about', 'marketing.about')->name('about');

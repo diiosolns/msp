@@ -23,25 +23,8 @@ class LoanApprovalController extends Controller
 
     public function store(ApproveLoanRequest $request, LoanApplication $application): RedirectResponse
     {
-        $this->access->manage('loans.approve');
         abort_unless((int) $application->tenant_id === $this->access->id(), 404);
-        $tenantId = $this->access->id();
-        $userId = (int) auth()->id();
-        $member = DB::table('tenant_users')->where('tenant_id', $tenantId)
-            ->where('user_id', $userId)->where('status', 'active')->first(['is_owner']);
-        abort_unless($member, 403);
-        $isAdmin = DB::table('sys_user_roles as ur')->join('sys_roles as r', function ($join) {
-            $join->on('r.id', '=', 'ur.role_id')->on('r.tenant_id', '=', 'ur.tenant_id');
-        })->where('ur.tenant_id', $tenantId)->where('ur.user_id', $userId)
-            ->where('r.name', 'tenant_admin')->exists();
-        if (!$member->is_owner && !$isAdmin) {
-            $assigned = DB::table('branch_user_assignments')
-                ->where('tenant_id', $tenantId)->where('user_id', $userId)
-                ->where('branch_id', $application->branch_id)
-                ->where(function ($q) { $q->whereNull('ended_at')->orWhere('ended_at', '>', now()); })
-                ->exists();
-            abort_unless($assigned, 403);
-        }
+        $this->access->manage('loans.approvals.decide', (int) $application->branch_id);
         $approval = $this->service->decide($application, $request->validated());
         return redirect()->route('loans.approvals.show', $approval->id)
             ->with('success', 'Loan approval decision recorded successfully.');

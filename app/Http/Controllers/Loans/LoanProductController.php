@@ -30,7 +30,7 @@ class LoanProductController extends Controller
 
     public function index(Request $request): View
     {
-        $this->access->manage('loans.view');
+        $this->access->manage('loans.products.view');
         $query = LoanProduct::query()
             ->where('tenant_id', $this->access->id())
             ->withCount('loanProductFees');
@@ -57,13 +57,13 @@ class LoanProductController extends Controller
 
     public function create(): View
     {
-        $this->access->manage('loans.create');
+        $this->access->manage('loans.products.create');
         return view('loans.products.create', $this->formData());
     }
 
     public function store(Request $request): RedirectResponse
     {
-        $this->access->manage('loans.create');
+        $this->access->manage('loans.products.create');
         [$productData, $feeRows] = $this->validatedInput($request);
         $productData['tenant_id'] = $this->access->id();
 
@@ -86,7 +86,7 @@ class LoanProductController extends Controller
 
     public function show(int $id): View
     {
-        $this->access->manage('loans.view');
+        $this->access->manage('loans.products.view');
         $record = $this->findProduct($id)->load(['loanProductFees' => fn ($q) => $q->orderBy('id')]);
         $accountIds = $record->loanProductFees->pluck('gl_account_id')->filter()->unique()->all();
         $accountsById = ChartOfAccount::query()
@@ -100,14 +100,14 @@ class LoanProductController extends Controller
 
     public function edit(int $id): View
     {
-        $this->access->manage('loans.update');
+        $this->access->manage('loans.products.update');
         $record = $this->findProduct($id)->load(['loanProductFees' => fn ($q) => $q->orderBy('id')]);
         return view('loans.products.edit', array_merge($this->formData(), compact('record')));
     }
 
     public function update(Request $request, int $id): RedirectResponse
     {
-        $this->access->manage('loans.update');
+        $this->access->manage('loans.products.update');
         $record = $this->findProduct($id);
         [$productData, $feeRows] = $this->validatedInput($request, $record);
 

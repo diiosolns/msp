@@ -6,11 +6,12 @@ return [
     'export_permission' => 'reports.export',
     // Optional per-report permissions. Null means the general reports.view permission suffices.
     'report_permissions' => [
-        'portfolio' => null, 'arrears' => null, 'savings' => null,
-        'accounting' => 'reports.accounting.view',
-        'regulatory' => 'reports.regulatory.view',
-        'clients' => 'reports.clients.view',
-        'branches' => null,
+        // Catalogue codes (config/microfinance_access.php 'reports' module), the same codes the sidebar uses.
+        'portfolio' => 'reports.portfolio', 'arrears' => 'reports.arrears', 'savings' => 'reports.savings',
+        'accounting' => 'reports.accounting',
+        'regulatory' => 'reports.regulatory',
+        'clients' => 'reports.clients',
+        'branches' => 'reports.branches',
     ],
     'max_csv_rows' => 100000,
     'max_xlsx_rows' => 20000,

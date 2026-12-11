@@ -10,7 +10,7 @@ final class SavingsProductService
     public function __construct(private readonly SavingsAccess $scope) {}
     public function create(array $data): SavingsProduct
     {
-        $this->scope->authorize('savings.create');
+        $this->scope->authorize('savings.products.create');
         return DB::transaction(function () use ($data) {
             $record = SavingsProduct::query()->create(array_merge($data, ['tenant_id' => $this->scope->tenantId()]));
             $this->scope->audit('savings.product.created', 'savings_products', $record->id, null, $record->toArray());
@@ -19,7 +19,7 @@ final class SavingsProductService
     }
     public function update(int $id, array $data): SavingsProduct
     {
-        $this->scope->authorize('savings.update');
+        $this->scope->authorize('savings.products.update');
         return DB::transaction(function () use ($id, $data) {
             $record = SavingsProduct::query()->where('tenant_id', $this->scope->tenantId())->lockForUpdate()->findOrFail($id);
             $hasAccounts = $record->savingsAccounts()->exists();

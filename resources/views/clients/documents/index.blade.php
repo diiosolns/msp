@@ -10,7 +10,7 @@
                 <div class="text-secondary mt-1">Manage client identification and supporting documents.</div>
             </div>
             <div class="col-auto ms-auto">
-                <a href="{{ route('clients.documents.create') }}" class="btn btn-primary">+ Upload Document</a>
+                @if(app(\App\Support\TenantAccess::class)->canManage('clients.documents.create'))<a href="{{ route('clients.documents.create') }}" class="btn btn-primary">+ Upload Document</a>@endif
             </div>
         </div>
     </div>
@@ -59,7 +59,7 @@
                         </td>
                         <td data-label="Actions"><div class="btn-list flex-nowrap">
                             <a class="btn btn-sm btn-outline-primary" href="{{ route('clients.documents.show', $record->id) }}">View</a>
-                            <a class="btn btn-sm btn-outline-secondary" href="{{ route('clients.documents.edit', $record->id) }}">Edit</a>
+                            @if(app(\App\Support\TenantAccess::class)->canManage('clients.documents.update', ($record->client?->branch_id) === null ? null : (int) $record->client->branch_id))<a class="btn btn-sm btn-outline-secondary" href="{{ route('clients.documents.edit', $record->id) }}">Edit</a>@endif
                         </div></td>
                     </tr>
                 @empty

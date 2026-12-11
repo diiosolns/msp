@@ -4,7 +4,7 @@
 <div class="container-xl py-3">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div><h2 class="page-title">{{ $spec['title'] }}</h2><div class="text-secondary">Accounting records for your authorized institution and branches.</div></div>
-        @if(!empty($spec['write']) && app(\App\Support\TenantAccess::class)->canManage('accounting.update'))
+        @if(!empty($spec['write']) && app(\App\Support\TenantAccess::class)->canManage(\App\Services\Accounting\BankingAccess::code($spec['route'],'create')))
             <a class="btn btn-primary" href="{{ route($spec['route'].'.create') }}"><i class="ti ti-plus me-1"></i> New {{ rtrim(strtolower($spec['title']),'s') }}</a>
         @endif
     </div>

@@ -34,7 +34,7 @@
             <div class="mb-3"><div class="subheader">Accounting journal</div><div>{{ $record->journalEntry?->journal_number ?? 'Not linked' }}</div></div>
             <div><div class="subheader">Journal status</div><div>{{ $record->journalEntry?->status ?? '—' }}</div></div>
         </div></div>
-        @if($record->status === 'pending_approval' && Route::has('loans.disbursements.approve'))
+        @if($record->status === 'pending_approval' && Route::has('loans.disbursements.approve') && app(\App\Support\TenantAccess::class)->canManage('loans.applications.disburse', (int) $record->branch_id))
         <div class="card"><div class="card-header"><h3 class="card-title">Maker-checker approval</h3></div><div class="card-body">
             <p class="text-secondary">Approval authorizes the instruction but does not transfer funds.</p>
             @if((int)$record->initiated_by === (int)auth()->id())

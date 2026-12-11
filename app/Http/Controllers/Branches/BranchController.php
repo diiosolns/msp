@@ -57,7 +57,7 @@ class BranchController extends Controller
     public function create(): View
     {
         $this->access->manage('branches.create');
-        $this->assertInstitutionWideAccess();
+        $this->assertInstitutionWideAccess('branches.create');
 
         return view('branches.create', [
             'formAction' => route('branches.store'),
@@ -71,7 +71,7 @@ class BranchController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $this->access->manage('branches.create');
-        $this->assertInstitutionWideAccess();
+        $this->assertInstitutionWideAccess('branches.create');
 
         $tenantId = $this->access->id();
 
@@ -116,7 +116,7 @@ class BranchController extends Controller
     public function edit(Request $request, int $id): View
     {
         $this->access->manage('branches.update');
-        $this->assertInstitutionWideAccess();
+        $this->assertInstitutionWideAccess('branches.update');
 
         $branch = $this->findAccessibleBranch($request, $id);
 
@@ -135,7 +135,7 @@ class BranchController extends Controller
         int $id
     ): RedirectResponse {
         $this->access->manage('branches.update');
-        $this->assertInstitutionWideAccess();
+        $this->assertInstitutionWideAccess('branches.update');
 
         $branch = $this->findAccessibleBranch($request, $id);
         $data = $this->validateBranch($request);
@@ -165,7 +165,7 @@ class BranchController extends Controller
         int $id
     ): RedirectResponse {
         $this->access->manage('branches.delete');
-        $this->assertInstitutionWideAccess();
+        $this->assertInstitutionWideAccess('branches.delete');
 
         $branch = $this->findAccessibleBranch($request, $id);
         $tenantId = $this->access->id();
@@ -244,51 +244,36 @@ class BranchController extends Controller
      */
     private function hasInstitutionWideAccess(Request $request): bool
     {
-        return DB::table('tenant_users')
-            ->where('tenant_id', $this->access->id())
-            ->where('user_id', $request->user()->getAuthIdentifier())
-            ->where('status', 'active')
-            ->where('is_owner', true)
-            ->exists();
+        return $this->allowsInstitutionWide('branches.view');
+    }
+
+    /** Owner or institution-wide role holding $code, not denied (PermissionResolver). */
+    private function allowsInstitutionWide(string $code): bool
+    {
+        $user = auth()->user();
+        return $user !== null && app(\App\Services\Access\PermissionResolver::class)
+            ->allowsInstitutionWide($this->access->id(), (int) $user->getAuthIdentifier(), $code);
     }
 
     /**
-     * Require institution-wide access for branch administration.
+     * Branch administration (create, update, delete) needs the permission institution-wide.
      */
-    private function assertInstitutionWideAccess(): void
+    private function assertInstitutionWideAccess(string $code): void
     {
         abort_unless(
-            $this->hasInstitutionWideAccess(request()),
+            $this->allowsInstitutionWide($code),
             403,
             'Institution-wide branch administration access is required.'
         );
     }
 
     /**
-     * Retrieve branches assigned to the current user.
+     * Branches where the member holds branches.view. Ended/future assignments and
+     * branch manager_user_id no longer grant access (Phase 3).
      */
     private function assignedBranchIds(Request $request): array
     {
-        $tenantId = $this->access->id();
-        $userId = $request->user()->getAuthIdentifier();
-
-        $assigned = DB::table('branch_user_assignments')
-            ->where('tenant_id', $tenantId)
-            ->where('user_id', $userId)
-            ->whereNull('ended_at')
-            ->pluck('branch_id');
-
-        $managed = DB::table(self::TABLE)
-            ->where('tenant_id', $tenantId)
-            ->where('manager_user_id', $userId)
-            ->pluck('id');
-
-        return $assigned
-            ->merge($managed)
-            ->unique()
-            ->map(fn ($id) => (int) $id)
-            ->values()
-            ->all();
+        return $this->access->branchIdsFor('branches.view');
     }
 
     /**

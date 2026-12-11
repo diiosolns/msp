@@ -9,8 +9,7 @@ use Illuminate\Support\Str;
 
 /**
  * Phase 1 baseline of tenant/branch access as the release behaves today.
- * Tests named *_defect_V1_Dnn pin a confirmed defect from docs/V1_WORKFLOW_MATRIX.md §7.
- * They are expected to be inverted by the phase that fixes the defect.
+ * Tests named *_fixed_V1_Dnn were Phase-1 defect pins (docs/V1_WORKFLOW_MATRIX.md §7) inverted in Phase 3.
  */
 final class TenantAccessBaselineTest extends MariaDbTestCase
 {
@@ -81,30 +80,34 @@ final class TenantAccessBaselineTest extends MariaDbTestCase
         $this->asMember($officer, $this->a->id)->get('/clients')->assertOk();
     }
 
-    /** V1-D05: controllers check codes absent from the catalogue (loans.create), so no role can open the form. */
-    public function test_defect_V1_D05_loan_officer_cannot_create_application_despite_role_grant(): void
+    /** V1-D05 fixed (phase 3): catalogue codes granted by the Loan Officer role open the application form. */
+    public function test_fixed_V1_D05_loan_officer_creates_application_through_role_grant(): void
     {
         $officer = $this->staff($this->a, 'officer-b', 'Loan Officer');
         $this->assertTrue(DB::table('sys_role_permissions as rp')->join('sys_permissions as p', 'p.id', '=', 'rp.permission_id')
             ->join('sys_roles as r', 'r.id', '=', 'rp.role_id')->where('r.tenant_id', $this->a->id)
             ->where('r.name', 'Loan Officer')->where('p.code', 'loans.applications.create')->exists());
-        $this->asMember($officer, $this->a->id)->get('/loans/applications/create')->assertForbidden();
+        $this->asMember($officer, $this->a->id)->get('/loans/applications/create')->assertOk();
         $this->asMember($this->a->owner, $this->a->id)->get('/loans/applications/create')->assertOk();
     }
 
-    /** V1-D05: same root cause for repayment entry (loans.update) and deposits (savings.transact). */
-    public function test_defect_V1_D05_cashier_cannot_open_repayment_or_deposit_entry(): void
+    /** V1-D05 fixed: Cashier opens repayment and deposit entry through loans.repayments.create / savings.deposits.create. */
+    public function test_fixed_V1_D05_cashier_opens_repayment_and_deposit_entry(): void
     {
         $cashier = $this->staff($this->a, 'cashier-a', 'Cashier');
-        $this->asMember($cashier, $this->a->id)->get('/loans/repayments/create')->assertForbidden();
-        $this->asMember($cashier, $this->a->id)->get('/savings/deposits/create')->assertForbidden();
+        $this->asMember($cashier, $this->a->id)->get('/loans/repayments/create')->assertOk();
+        $this->asMember($cashier, $this->a->id)->get('/savings/deposits/create')->assertOk();
+        // ...but not actions outside the role.
+        $this->asMember($cashier, $this->a->id)->get('/loans/applications/create')->assertForbidden();
     }
 
-    /** V1-D03: literal route registered after a {param} route of the resource is captured and 500s. */
-    public function test_defect_V1_D03_order_captured_routes_error(): void
+    /** V1-D03 fixed: literal routes are no longer captured by {param} routes. */
+    public function test_fixed_V1_D03_literal_routes_are_reachable(): void
     {
-        $this->asMember($this->a->owner, $this->a->id)->get('/loans/approvals/history')->assertStatus(500);
-        $this->asMember($this->a->owner, $this->a->id)->get('/loans/reschedules/create')->assertStatus(500);
-        $this->asMember($this->a->owner, $this->a->id)->get('/users/role-assignments')->assertStatus(500);
+        $this->asMember($this->a->owner, $this->a->id)->get('/loans/approvals/history')->assertOk();
+        $this->asMember($this->a->owner, $this->a->id)->get('/loans/reschedules/create')->assertOk();
+        $this->asMember($this->a->owner, $this->a->id)->get('/users/role-assignments')->assertOk();
+        $this->asMember($this->a->owner, $this->a->id)->get('/users/direct-permissions')->assertOk();
+        $this->asMember($this->a->owner, $this->a->id)->get('/approvals/history')->assertOk();
     }
 }

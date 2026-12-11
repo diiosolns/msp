@@ -3,7 +3,7 @@
 @section('title', 'Journal Entries')
 @section('content')
 @php
-    $writer = ($isOwner ?? false) || app(\App\Support\TenantAccess::class)->canManage('accounting.update');
+    $writer = ($isOwner ?? false) || app(\App\Support\TenantAccess::class)->canManage('accounting.journals.create');
     $statuses = [
         'draft' => 'Draft', 'pending_approval' => 'Pending approval',
         'approved' => 'Approved', 'posted' => 'Posted', 'rejected' => 'Rejected'

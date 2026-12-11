@@ -9,7 +9,7 @@ final class CashMovementService
     public function __construct(private readonly BankingAccess $access) {}
     public function query(Request $request)
     {
-        $this->access->view();
+        $this->access->view('accounting.cash_movements.view');
         $q=$this->access->scope(AccCashMovement::query())->with(['cashbox:id,code,name','branch:id,name','journalEntry:id,journal_number,status']);
         if($request->filled('q')){ $term=trim((string)$request->query('q'));
             $q->where(fn($x)=>$x->where('reference','like',"%{$term}%")
@@ -21,6 +21,6 @@ final class CashMovementService
         return BankingDateFilter::apply($q,'created_at',BankingDateFilter::resolve($request));
     }
     public function find(int $id): AccCashMovement
-    { $this->access->view();return $this->access->scope(AccCashMovement::query())
+    { $this->access->view('accounting.cash_movements.view');return $this->access->scope(AccCashMovement::query())
         ->with(['cashbox','branch','journalEntry','initiatedBy','approvedBy'])->findOrFail($id); }
 }

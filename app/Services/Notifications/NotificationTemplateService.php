@@ -10,8 +10,8 @@ final class NotificationTemplateService
 {
     public function __construct(private readonly NotificationAccess $access) {}
     public function tenantId(): int { return $this->access->tenantId(); }
-    public function view(): void { $this->access->view(); }
-    public function manage(): void { $this->access->manage(); }
+    public function view(): void { $this->access->view('notifications.templates.view'); }
+    public function manage(bool $existing): void { $this->access->manage($existing ? 'notifications.templates.update' : 'notifications.templates.create'); }
     public function find(int $id): object
     { return DB::table('notif_templates')->where('tenant_id', $this->tenantId())->where('id', $id)->first() ?? abort(404); }
     public function list(Request $request): array
@@ -45,7 +45,7 @@ final class NotificationTemplateService
     }
     public function save(array $data, ?int $id = null): int
     {
-        $this->access->manage(); $this->access->assertTransactional(['notif_templates']);
+        $this->manage($id !== null); $this->access->assertTransactional(['notif_templates']);
         return DB::transaction(function () use ($data,$id) {
             $before = $id ? (array)$this->find($id) : [];
             if ($id) DB::table('notif_templates')->where('tenant_id',$this->tenantId())->where('id',$id)->update($data+['updated_at'=>now()]);

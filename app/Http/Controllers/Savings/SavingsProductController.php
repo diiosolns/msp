@@ -14,20 +14,20 @@ final class SavingsProductController extends Controller
     public function __construct(private readonly SavingsAccess $scope, private readonly SavingsProductService $service) {}
     public function index(Request $request)
     {
-        $this->scope->authorize(); $f = $this->filters($request);
+        $this->scope->authorize('savings.products.view'); $f = $this->filters($request);
         $q = SavingsProduct::query()->where('tenant_id', $this->scope->tenantId())->withCount('savingsAccounts');
         if (!empty($f['search'])) $q->where(fn ($q) => $q->where('name','like','%'.$f['search'].'%')->orWhere('code','like','%'.$f['search'].'%'));
         if (!empty($f['status'])) $q->where('status', $f['status']);
-        return view('savings.products.index', ['records'=>$q->orderBy('name')->paginate($this->pageSize($f))->withQueryString(), 'canCreate'=>$this->scope->can('savings.create')]);
+        return view('savings.products.index', ['records'=>$q->orderBy('name')->paginate($this->pageSize($f))->withQueryString(), 'canCreate'=>$this->scope->can('savings.products.create')]);
     }
     public function show(int $product)
     {
-        $this->scope->authorize();
+        $this->scope->authorize('savings.products.view');
         return view('savings.products.show', ['record'=>SavingsProduct::query()->where('tenant_id',$this->scope->tenantId())->withCount('savingsAccounts')->findOrFail($product)]);
     }
     public function create()
     {
-        $this->scope->authorize('savings.create');
+        $this->scope->authorize('savings.products.create');
         return view('savings.products.create');
     }
     public function store(Request $request)
@@ -38,7 +38,7 @@ final class SavingsProductController extends Controller
     }
     public function edit(int $product)
     {
-        $this->scope->authorize('savings.update');
+        $this->scope->authorize('savings.products.update');
         return view('savings.products.edit', ['record'=>SavingsProduct::query()->where('tenant_id',$this->scope->tenantId())->findOrFail($product)]);
     }
     public function update(Request $request, int $product)
@@ -48,7 +48,7 @@ final class SavingsProductController extends Controller
     }
     private function validateProduct(Request $request, ?int $id = null): array
     {
-        $this->scope->authorize($id ? 'savings.update' : 'savings.create');
+        $this->scope->authorize($id ? 'savings.products.update' : 'savings.products.create');
         $codeRule = Rule::unique('savings_products', 'code')->where('tenant_id', $this->scope->tenantId());
         if ($id) $codeRule->ignore($id);
         return $request->validate([

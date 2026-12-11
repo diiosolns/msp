@@ -36,7 +36,7 @@ class IntegrationController extends Controller
 
     public function create(): View
     {
-        $this->access->manage('integrations');
+        $this->access->manage('integrations', 'create');
         $record = null;
         return view('tenants.integrations.form', compact('record'));
     }

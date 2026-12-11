@@ -9,7 +9,7 @@ final class BankReconciliationService
     public function __construct(private readonly BankingAccess $access) {}
     public function query(Request $request)
     {
-        $this->access->view();
+        $this->access->view('accounting.bank_reconciliations.view');
         $q=AccBankReconciliation::query()->where('tenant_id',$this->access->tenantId())
             ->whereHas('bankAccount',fn($b)=>$b->where('tenant_id',$this->access->tenantId())
                 ->whereIn('branch_id',$this->access->branchIds()))
@@ -24,7 +24,7 @@ final class BankReconciliationService
     }
     public function find(int $id): AccBankReconciliation
     {
-        $this->access->view();
+        $this->access->view('accounting.bank_reconciliations.view');
         return AccBankReconciliation::query()->where('tenant_id',$this->access->tenantId())
             ->whereHas('bankAccount',fn($b)=>$b->where('tenant_id',$this->access->tenantId())
                 ->whereIn('branch_id',$this->access->branchIds()))

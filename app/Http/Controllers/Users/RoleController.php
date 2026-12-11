@@ -9,16 +9,16 @@ use Illuminate\Validation\Rule;
 final class RoleController extends Controller
 {
     public function __construct(private readonly Access $access) {}
-    public function index(Request $request) { $this->access->viewRoles(); return view('access.roles.index',['roles'=>$this->access->roleList($request),'canManage'=>$this->access->canManage()]); }
+    public function index(Request $request) { $this->access->viewRoles(); return view('access.roles.index',['roles'=>$this->access->roleList($request),'canCreate'=>$this->access->canCreateRoles() && $this->access->canAssignPermissionsToRoles(),'canManage'=>$this->access->canManage() && $this->access->canAssignPermissionsToRoles()]); }
     public function show(int $role) {
         $this->access->viewRoles(); $item=$this->access->role($role);
         return view('access.roles.show',['role'=>$item,'permissionIds'=>$item->sysRolePermissions()->pluck('permission_id')->all(),
-            'permissions'=>$this->access->permissions(),'canManage'=>$this->access->canManage()]);
+            'permissions'=>$this->access->permissions(),'canManage'=>$this->access->canManage() && $this->access->canAssignPermissionsToRoles()]);
     }
     public function create() { $this->access->manageRoles(); return view('access.roles.form',['role'=>null,'permissions'=>$this->access->permissions(),'permissionIds'=>[]]); }
     public function store(Request $request) { $role=$this->access->saveRole($this->validated($request)); return redirect()->route('roles.show',$role->id)->with('success','Role created successfully.'); }
     public function edit(int $role) {
-        $this->access->manageRoles(); $item=$this->access->role($role); abort_if($item->is_system,403,'System roles are protected.');
+        $item=$this->access->role($role); $this->access->manageRoles($item); abort_if($item->is_system,403,'System roles are protected.');
         return view('access.roles.form',['role'=>$item,'permissions'=>$this->access->permissions(),
             'permissionIds'=>$item->sysRolePermissions()->pluck('permission_id')->all()]);
     }

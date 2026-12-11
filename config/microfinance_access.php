@@ -13,6 +13,15 @@ return [
     'branch_scope_value' => env('MF_ROLE_BRANCH_SCOPE', 'branch'),
     'seed_platform_spatie' => env('MF_SEED_PLATFORM_SPATIE', false),
     'seed_tenant_id' => env('MF_SEED_TENANT_ID'),
+    // DatabaseSeeder loads development sample data (incl. sample money) only when true AND env is local/testing.
+    'seed_development_data' => (bool) env('MF_SEED_DEVELOPMENT_DATA', false),
+    // Decision D-2: an explicit direct deny binds the institution owner too (set false to let owners override).
+    'owner_bound_by_denies' => (bool) env('MF_OWNER_BOUND_BY_DENIES', true),
+    // Named 'api' rate limiter (requests per minute per user, or per IP when signed out).
+    'api_rate_per_minute' => (int) env('MF_API_RATE_PER_MINUTE', 60),
+    // Decision D-4: self-registered institutions start 'pending' until a platform administrator activates
+    // them. 'active' restores the legacy behaviour; 'disabled' removes public registration (404).
+    'self_registration' => env('MF_SELF_REGISTRATION', 'pending'),
     'modules' => [
         'platform.dashboard' => ['view', 'export'],
         'platform.tenants' => ['view', 'create', 'update', 'change_status', 'manage_domains', 'onboard'],
@@ -58,13 +67,13 @@ return [
         'loans.recoveries' => ['view', 'create'],
         'savings.dashboard' => ['view'],
         'savings.products' => ['view', 'create', 'update'],
-        'savings.accounts' => ['view', 'create'],
-        'savings.transactions' => ['view', 'approve', 'cancel'],
+        'savings.accounts' => ['view', 'create', 'close'],
+        'savings.transactions' => ['view', 'approve', 'cancel', 'post'],
         'savings.deposits' => ['create'],
         'savings.withdrawals' => ['create'],
-        'savings.interest' => ['view'],
+        'savings.interest' => ['view', 'post'],
         'savings.holds' => ['view', 'create', 'release'],
-        'payments' => ['view'],
+        'payments' => ['view', 'create'],
         'payments.mobile_money' => ['view'],
         'payments.bank' => ['view'],
         'payments.methods' => ['view', 'create', 'update'],
@@ -72,7 +81,7 @@ return [
         'payments.reconciliations' => ['view', 'create', 'approve'],
         'payments.webhooks' => ['view'],
         'accounting.chart_of_accounts' => ['view', 'create', 'update'],
-        'accounting.journals' => ['view', 'create', 'reverse'],
+        'accounting.journals' => ['view', 'create', 'approve', 'reverse'],
         'accounting.balances' => ['view'],
         'accounting.mappings' => ['view', 'create', 'update'],
         'accounting.periods' => ['view', 'manage'],
@@ -108,6 +117,42 @@ return [
         'loans.approve' => 'Approve loan applications within configured limits',
         'branches.manage' => 'Manage institution branches',
         'users.manage' => 'Manage institution users',
+    ],
+    /*
+     * Retired codes that callers used to check but the catalogue never contained. The V1 phase-3
+     * migration copies explicit grants and denies on these to their catalogue equivalents (same tenant,
+     * user, branch and effect), never overriding an existing rule and never deleting the original.
+     * A retired code mapping to several codes is copied to each.
+     */
+    'legacy_code_map' => [
+        'access.roles.view' => ['roles.view'],
+        'access.roles.manage' => ['roles.create', 'roles.update', 'roles.assign_permissions'],
+        'access.permissions.view' => ['permissions.view'],
+        'access.grants.view' => ['permissions.view'],
+        'access.grants.manage' => ['users.assign_roles', 'users.grant_permissions'],
+        'settings.approval-limits.view' => ['approvals.view'],
+        'settings.approval-limits.manage' => ['approvals.manage_limits'],
+        'accounting.view' => ['accounting.chart_of_accounts.view', 'accounting.journals.view', 'accounting.balances.view', 'accounting.mappings.view', 'accounting.periods.view', 'accounting.expenses.view', 'accounting.expense_categories.view', 'accounting.vendors.view', 'accounting.bank_accounts.view', 'accounting.cashboxes.view', 'accounting.cash_movements.view', 'accounting.bank_reconciliations.view'],
+        'accounting.update' => ['accounting.chart_of_accounts.create', 'accounting.chart_of_accounts.update', 'accounting.journals.create', 'accounting.journals.approve', 'accounting.mappings.create', 'accounting.mappings.update', 'accounting.periods.manage', 'accounting.expenses.create', 'accounting.expenses.update', 'accounting.expense_categories.create', 'accounting.expense_categories.update', 'accounting.vendors.create', 'accounting.vendors.update', 'accounting.cashboxes.create', 'accounting.cashboxes.update'],
+        'savings.view' => ['savings.dashboard.view', 'savings.products.view', 'savings.accounts.view', 'savings.transactions.view', 'savings.interest.view', 'savings.holds.view'],
+        'savings.create' => ['savings.accounts.create', 'savings.products.create'],
+        'savings.update' => ['savings.products.update', 'savings.accounts.close'],
+        'savings.transact' => ['savings.deposits.create', 'savings.withdrawals.create', 'savings.transactions.cancel'],
+        'savings.approve' => ['savings.transactions.approve'],
+        'savings.post' => ['savings.transactions.post'],
+        'savings.holds.manage' => ['savings.holds.view', 'savings.holds.create', 'savings.holds.release'],
+        'savings.interest.manage' => ['savings.interest.post'],
+        'savings.interest.post' => ['savings.interest.post'],
+        'payments.update' => ['payments.methods.create', 'payments.methods.update', 'payments.refunds.create', 'payments.reconciliations.create'],
+        'payments.approve' => ['payments.refunds.decide', 'payments.reconciliations.approve'],
+        'communications.view' => ['notifications.view', 'notifications.templates.view', 'notifications.delivery.view'],
+        'communications.manage' => ['notifications.create', 'notifications.cancel', 'notifications.retry', 'notifications.templates.create', 'notifications.templates.update'],
+        'audit.manage' => ['audit.view', 'audit.security.view', 'compliance.view'],
+        'branches.assignments.view' => ['branches.view'],
+        'branches.assignments.manage' => ['branches.assign_users'],
+        'dashboard.export' => ['tenant.dashboard.export'],
+        'loans.update' => ['loans.applications.update'],
+        'loans.disburse' => ['loans.applications.disburse'],
     ],
     'roles' => [
         'Platform Super Administrator' => ['platform.*'],

@@ -27,7 +27,7 @@ class LoanAccountController extends Controller
 
     public function index(Request $request): View
     {
-        $this->access->manage('loans.view');
+        $this->access->manage('loans.accounts.view');
         $tenantId = (int) $this->access->id();
         $branchIds = $this->service->accessibleBranchIds();
 
@@ -100,7 +100,7 @@ class LoanAccountController extends Controller
 
     public function show(Request $request, int $id): View
     {
-        $this->access->manage('loans.view');
+        $this->access->manage('loans.accounts.view');
         $tenantId = (int) $this->access->id();
 
         $record = LoanAccount::query()

@@ -17,7 +17,7 @@ final class TenantIntegrationService
 
     public function save(array $data, ?int $id = null): TenantIntegration
     {
-        $this->access->manage('integrations');
+        $this->access->manage('integrations', $id ? 'update' : 'create');
         $this->access->transactional(['tenant_integrations']);
         return DB::transaction(function () use ($data, $id) {
             $record = $id ? TenantIntegration::query()->where('tenant_id', $this->access->id())

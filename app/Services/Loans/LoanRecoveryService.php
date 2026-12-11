@@ -11,7 +11,7 @@ final class LoanRecoveryService
     public function __construct(private readonly LoanCollectionsAccess $scope) {}
     public function query(): Builder
     {
-        $this->scope->authorize();
+        $this->scope->authorize('loans.recoveries.view');
         return $this->scope->scoped(LoanRecovery::class);
     }
     public function find(int $id): LoanRecovery
@@ -22,7 +22,7 @@ final class LoanRecoveryService
     /** Trusted settlement callback only: a confirmed receipt AND a posted journal. */
     public function recordConfirmed(int $writeOffId, string $amount, int $paymentId, int $journalId): LoanRecovery
     {
-        $this->scope->authorize('loans.update');
+        $this->scope->authorize('loans.recoveries.create');
         abort_unless(Decimal::isValid($amount) && Decimal::isPositive($amount), 422);
         return DB::transaction(function () use ($writeOffId, $amount, $paymentId, $journalId) {
             $writeOff = LoanWriteOff::query()->where('tenant_id', $this->scope->tenantId())

@@ -9,7 +9,7 @@ final class BankAccountService
     public function __construct(private readonly BankingAccess $access) {}
     public function query(Request $request)
     {
-        $this->access->view();
+        $this->access->view('accounting.bank_accounts.view');
         $q=$this->access->scope(AccBankAccount::query())->with(['branch:id,name','glAccount:id,account_code,account_name']);
         if($request->filled('q')){
             $term=trim((string)$request->query('q'));
@@ -21,5 +21,5 @@ final class BankAccountService
         return BankingDateFilter::apply($q,'created_at',BankingDateFilter::resolve($request));
     }
     public function find(int $id): AccBankAccount
-    { $this->access->view();return $this->access->scope(AccBankAccount::query())->with(['branch','glAccount'])->findOrFail($id); }
+    { $this->access->view('accounting.bank_accounts.view');return $this->access->scope(AccBankAccount::query())->with(['branch','glAccount'])->findOrFail($id); }
 }

@@ -22,7 +22,7 @@ abstract class AccountingCrudController extends Controller
     }
     public function create()
     {
-        $this->access->update();$spec=$this->register->schema($this->module);abort_unless(!empty($spec['write']),405);
+        $this->access->update(BankingAccess::code($this->module,'create'));$spec=$this->register->schema($this->module);abort_unless(!empty($spec['write']),405);
         $options=$this->register->options();$record=null;
         return view('accounting.'.$this->module.'.form',compact('record','spec','options'));
     }
@@ -33,7 +33,7 @@ abstract class AccountingCrudController extends Controller
     }
     public function edit(int $id)
     {
-        $this->access->update();$record=$this->register->find($this->module,$id);
+        $this->access->update(BankingAccess::code($this->module,'update'));$record=$this->register->find($this->module,$id);
         $spec=$this->register->schema($this->module);$options=$this->register->options();
         return view('accounting.'.$this->module.'.form',compact('record','spec','options'));
     }

@@ -14,7 +14,7 @@ final class CashboxService
     public function __construct(private readonly BankingAccess $access) {}
     public function query(Request $request)
     {
-        $this->access->view();
+        $this->access->view('accounting.cashboxes.view');
         $q=$this->access->scope(AccCashboxe::query())->with(['branch:id,name','glAccount:id,account_code,account_name','custodianUser:id,name']);
         if($request->filled('q')){ $term=trim((string)$request->query('q'));
             $q->where(fn($x)=>$x->where('code','like',"%{$term}%")->orWhere('name','like',"%{$term}%")); }
@@ -23,10 +23,10 @@ final class CashboxService
         return BankingDateFilter::apply($q,'created_at',BankingDateFilter::resolve($request));
     }
     public function find(int $id): AccCashboxe
-    { $this->access->view();return $this->access->scope(AccCashboxe::query())->with(['branch','glAccount','custodianUser'])->findOrFail($id); }
+    { $this->access->view('accounting.cashboxes.view');return $this->access->scope(AccCashboxe::query())->with(['branch','glAccount','custodianUser'])->findOrFail($id); }
     public function options(): array
     {
-        $this->access->update();$tenant=$this->access->tenantId();
+        abort_unless($this->access->can('accounting.cashboxes.create') || $this->access->can('accounting.cashboxes.update'),403);$tenant=$this->access->tenantId();
         return [
             'branches'=>$this->access->branches(),
             'glAccounts'=>DB::table('acc_chart_of_accounts')->where('tenant_id',$tenant)->where('status','active')
@@ -60,7 +60,7 @@ final class CashboxService
     }
     public function create(Request $request): AccCashboxe
     {
-        $this->access->update();$data=$this->validate($request);$this->requireInnoDB();
+        $this->access->update('accounting.cashboxes.create');$data=$this->validate($request);$this->requireInnoDB();
         return DB::transaction(function() use($data){
             $box=AccCashboxe::query()->create(array_merge($data,['tenant_id'=>$this->access->tenantId()]));
             $this->access->audit('accounting.cashbox.created','acc_cashboxes',$box->id,[], $box->getAttributes());
@@ -69,7 +69,7 @@ final class CashboxService
     }
     public function update(Request $request,int $id): AccCashboxe
     {
-        $this->access->update();$this->requireInnoDB();
+        $this->access->update('accounting.cashboxes.update');$this->requireInnoDB();
         return DB::transaction(function() use($request,$id){
             $box=$this->access->scope(AccCashboxe::query())->lockForUpdate()->findOrFail($id);
             $data=$this->validate($request,$box);

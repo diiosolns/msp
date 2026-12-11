@@ -20,8 +20,9 @@ class ResolveTenant
         Request $request,
         Closure $next
     ): Response {
-        // Prevent stale context between requests.
+        // Prevent stale context and permission snapshots between requests.
         $this->context->clear();
+        app(\App\Services\Access\PermissionResolver::class)->forget();
 
         $user = $request->user();
 
@@ -282,11 +283,14 @@ class ResolveTenant
             return null;
         }
 
-        abort_if(
-            $tenantIds->count() > 1,
-            409,
-            'You belong to multiple institutions. Please select an institution.'
-        );
+        if ($tenantIds->count() > 1) {
+            // Let browser users choose; API/JSON callers get an explicit conflict.
+            $request = request();
+            if (!$request->expectsJson() && $request->isMethod('GET')) {
+                throw new \Illuminate\Http\Exceptions\HttpResponseException(redirect()->route('tenant.select'));
+            }
+            abort(409, 'You belong to multiple institutions. Please select an institution.');
+        }
 
         return TenantInstitution::query()
             ->find($tenantIds->first());

@@ -9,7 +9,7 @@
                 <h2 class="page-title">Client Guarantors</h2>
                 <div class="text-secondary mt-1">Manage guarantor records for clients within your institution.</div>
             </div>
-            <div class="col-auto ms-auto d-print-none"><a href="{{ route('clients.guarantors.create') }}" class="btn btn-primary">+ New Guarantor</a></div>
+            <div class="col-auto ms-auto d-print-none">@if(app(\App\Support\TenantAccess::class)->canManage('clients.guarantors.create'))<a href="{{ route('clients.guarantors.create') }}" class="btn btn-primary">+ New Guarantor</a>@endif</div>
         </div>
     </div>
 </div>
@@ -62,11 +62,11 @@
                         <td data-label="Monthly Income">{{ $record->monthly_income !== null ? 'TZS '.number_format((float) $record->monthly_income, 2) : '—' }}</td>
                         <td data-label="Actions"><div class="btn-list flex-nowrap">
                             <a href="{{ route('clients.guarantors.show', $record->id) }}" class="btn btn-sm btn-outline-primary">View</a>
-                            <a href="{{ route('clients.guarantors.edit', $record->id) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
+                            @if(app(\App\Support\TenantAccess::class)->canManage('clients.guarantors.update', ($record->client?->branch_id) === null ? null : (int) $record->client->branch_id))<a href="{{ route('clients.guarantors.edit', $record->id) }}" class="btn btn-sm btn-outline-secondary">Edit</a>@endif
                         </div></td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="text-center text-secondary py-5">No guarantors found. <a href="{{ route('clients.guarantors.create') }}">Register a guarantor</a>.</td></tr>
+                    <tr><td colspan="7" class="text-center text-secondary py-5">No guarantors found. @if(app(\App\Support\TenantAccess::class)->canManage('clients.guarantors.create'))<a href="{{ route('clients.guarantors.create') }}">Register a guarantor</a>@endif.</td></tr>
                 @endforelse
             </tbody>
         </table>

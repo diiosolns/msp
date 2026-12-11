@@ -207,119 +207,12 @@
     ];
 
     /*
-     * Standalone permission-aware sidebar. All menu definitions, route mappings,
-     * role inheritance, direct grants/denials and HTML live in THIS Blade file.
-     * No sidebar_permissions.php or custom permission service required.
-     *
-     * This is navigation only. Controllers/policies MUST independently authorize
-     * every action using the same tenant, branch and deny-wins rules.
+     * Permission-aware navigation. Route -> catalogue code mapping lives in config/sidebar_permissions.php
+     * (unmapped routes are hidden). Tenant abilities come from App\Services\Access\PermissionResolver,
+     * the same resolver every controller, service, policy and Gate check uses, so a visible link is
+     * exactly an action the server allows. Navigation never replaces server-side authorization.
      */
-    $permissionMap = [
-
-    'accounting.balances.index' => 'accounting.balances.view',
-    'accounting.bank-accounts.index' => 'accounting.bank_accounts.view',
-    'accounting.bank-reconciliations.index' => 'accounting.bank_reconciliations.view',
-    'accounting.cash-movements.index' => 'accounting.cash_movements.view',
-    'accounting.cashboxes.index' => 'accounting.cashboxes.view',
-    'accounting.chart-of-accounts.index' => 'accounting.chart_of_accounts.view',
-    'accounting.expense-categories.index' => 'accounting.expense_categories.view',
-    'accounting.expenses.index' => 'accounting.expenses.view',
-    'accounting.journals.index' => 'accounting.journals.view',
-    'accounting.mappings.index' => 'accounting.mappings.view',
-    'accounting.periods.index' => 'accounting.periods.view',
-    'accounting.vendors.index' => 'accounting.vendors.view',
-    'approvals.index' => 'approvals.view',
-    'audit.index' => 'audit.view',
-    'audit.security.index' => 'audit.security.view',
-    'branches.assignments.index' => 'branches.assign_users',
-    'branches.index' => 'branches.view',
-    'clients.collaterals.index' => 'clients.collaterals.view',
-    'clients.create' => 'clients.create',
-    'clients.documents.index' => 'clients.documents.view',
-    'clients.groups.index' => 'clients.groups.view',
-    'clients.guarantors.index' => 'clients.guarantors.view',
-    'clients.index' => 'clients.view',
-    'clients.kyc.index' => 'clients.kyc.view',
-    'compliance.index' => 'compliance.view',
-    'loans.accounts.index' => 'loans.accounts.view',
-    'loans.allocations.index' => 'loans.allocations.view',
-    'loans.applications.create' => 'loans.applications.create',
-    'loans.applications.index' => 'loans.applications.view',
-    'loans.appraisals.index' => 'loans.appraisals.view',
-    'loans.approvals.index' => 'loans.approvals.view',
-    'loans.collections.index' => 'loans.collections.view',
-    'loans.disbursements.index' => 'loans.disbursements.view',
-    'loans.overdue.index' => 'loans.overdue.view',
-    'loans.penalties.index' => 'loans.penalties.view',
-    'loans.products.index' => 'loans.products.view',
-    'loans.recoveries.index' => 'loans.recoveries.view',
-    'loans.repayments.create' => 'loans.repayments.create',
-    'loans.repayments.index' => 'loans.repayments.view',
-    'loans.reschedules.index' => 'loans.reschedules.view',
-    'loans.schedules.index' => 'loans.schedules.view',
-    'loans.write-offs.index' => 'loans.write_offs.view',
-    'notifications.delivery.index' => 'notifications.delivery.view',
-    'notifications.index' => 'notifications.view',
-    'notifications.templates.index' => 'notifications.templates.view',
-    'payments.index' => 'payments.view',
-    'payments.methods.index' => 'payments.methods.view',
-    'payments.reconciliations.index' => 'payments.reconciliations.view',
-    'payments.refunds.index' => 'payments.refunds.view',
-    'payments.webhooks.index' => 'payments.webhooks.view',
-    'platform.access.index' => '@platform-owner',
-    'platform.api-clients.index' => 'platform.api_clients.view',
-    'platform.audit.index' => 'platform.audit.view',
-    'platform.billing.index' => 'platform.billing.view',
-    'platform.countries.index' => 'platform.countries.view',
-    'platform.currencies.index' => 'platform.currencies.view',
-    'platform.dashboard' => 'platform.dashboard.view',
-    'platform.domains.index' => 'platform.tenants.manage_domains',
-    'platform.feature-flags.index' => 'platform.feature_flags.view',
-    'platform.features.index' => 'platform.features.manage',
-    'platform.invoices.index' => 'platform.billing.view',
-    'platform.invoices.overdue' => 'platform.billing.view',
-    'platform.monitoring.failed-jobs' => 'platform.monitoring.view',
-    'platform.monitoring.health' => 'platform.monitoring.view',
-    'platform.monitoring.integrations' => 'platform.monitoring.view',
-    'platform.monitoring.jobs' => 'platform.monitoring.view',
-    'platform.onboarding.index' => 'platform.tenants.onboard',
-    'platform.payments.index' => 'platform.billing.view',
-    'platform.plans.create' => 'platform.plans.create',
-    'platform.plans.index' => 'platform.plans.view',
-    'platform.reports.index' => 'platform.reports.view',
-    'platform.security.index' => 'platform.security.view',
-    'platform.settings' => 'platform.settings.view',
-    'platform.subscriptions.create' => 'platform.subscriptions.manage',
-    'platform.subscriptions.expiring' => 'platform.subscriptions.view',
-    'platform.subscriptions.index' => 'platform.subscriptions.view',
-    'platform.tenants.create' => 'platform.tenants.create',
-    'platform.tenants.index' => 'platform.tenants.view',
-    'platform.tenants.status' => 'platform.tenants.view',
-    'platform.usage.index' => 'platform.usage.view',
-    'platform.users.index' => 'platform.users.view',
-    'platform.webhooks.index' => 'platform.webhooks.view',
-    'reports.accounting.index' => 'reports.accounting',
-    'reports.arrears.index' => 'reports.arrears',
-    'reports.exports.index' => 'reports.export',
-    'reports.index' => 'reports.view',
-    'reports.portfolio.index' => 'reports.portfolio',
-    'reports.regulatory.index' => 'reports.regulatory',
-    'reports.savings.index' => 'reports.savings',
-    'savings.accounts.index' => 'savings.accounts.view',
-    'savings.holds.index' => 'savings.holds.view',
-    'savings.interest.index' => 'savings.interest.view',
-    'savings.products.index' => 'savings.products.view',
-    'savings.transactions.index' => 'savings.transactions.view',
-    'settings.approval-limits.index' => 'approvals.manage_limits',
-    'tenant.dashboard' => 'tenant.dashboard.view',
-    'tenant.integrations.index' => 'tenant.integrations.view',
-    'tenant.kyc-requirements.index' => 'tenant.kyc_requirements.view',
-    'tenant.number-sequences.index' => 'tenant.number_sequences.view',
-    'tenant.settings.index' => 'tenant.settings.view',
-    'tenant.settings.profile' => 'tenant.settings.view',
-    'tenant.subscription.index' => 'tenant.subscription.view',
-    'users.index' => 'users.view',
-    ];
+    $permissionMap = (array) config('sidebar_permissions', []);
 
     $db = \Illuminate\Support\Facades\DB::class;
     $router = \Illuminate\Support\Facades\Route::class;
@@ -360,110 +253,23 @@
 
     if ($mode === 'tenant' && $viewer && $sidebarTenantId !== null) {
         $uid = (int) $viewer->getAuthIdentifier();
+        $resolver = app(\App\Services\Access\PermissionResolver::class);
         $sidebarMembership = $db::table('tenant_users')
-            ->where('tenant_id', $sidebarTenantId)
-            ->where('user_id', $uid)->first();
-        $active = $sidebarMembership !== null
-            && strtolower((string) ($sidebarMembership->status ?? 'active')) === 'active';
-        $isTenantOwner = $active && (bool) ($sidebarMembership->is_owner ?? false);
+            ->where('tenant_id', $sidebarTenantId)->where('user_id', $uid)->first();
         $sidebarStatus = !$sidebarMembership ? 'missing-membership'
-            : (!$active ? 'inactive-membership' : 'active');
-
-        if ($active) {
-            // Validate selected branch belongs to the resolved institution.
-            if ($sidebarBranchId !== null && !$db::table('branch_offices')
-                ->where('tenant_id', $sidebarTenantId)->where('id', $sidebarBranchId)->exists()) {
-                $sidebarBranchId = null;
-            }
-
-            // Branch assignments are relevant only for branch-scoped roles.
-            $assignedBranches = $db::table('branch_user_assignments')
-                ->where('tenant_id', $sidebarTenantId)->where('user_id', $uid)
-                ->whereNull('ended_at')->pluck('branch_id')
-                ->filter(static fn ($id): bool => is_numeric($id) && (int) $id > 0)
-                ->map(static fn ($id): int => (int) $id)->unique()->values()->all();
-
-            // One joined query for inherited permissions, without copying grants
-            // into sys_user_permissions. Role tenant IDs must match throughout.
-            $inherited = $db::table('sys_user_roles as ur')
-                ->join('sys_roles as r', function ($join): void {
-                    $join->on('r.id', '=', 'ur.role_id')
-                        ->on('r.tenant_id', '=', 'ur.tenant_id');
-                })
-                ->join('sys_role_permissions as rp', function ($join): void {
-                    $join->on('rp.role_id', '=', 'r.id')
-                        ->on('rp.tenant_id', '=', 'r.tenant_id');
-                })
-                ->join('sys_permissions as p', 'p.id', '=', 'rp.permission_id')
-                ->where('ur.tenant_id', $sidebarTenantId)->where('ur.user_id', $uid)
-                ->where('p.code', 'not like', 'platform.%')
-                ->get(['p.code', 'r.scope', 'ur.branch_id']);
+            : (!$resolver->isActiveMember($sidebarTenantId, $uid) ? 'inactive-membership' : 'active');
+        if ($sidebarStatus === 'active') {
             $sidebarRoleCount = $db::table('sys_user_roles')
                 ->where('tenant_id', $sidebarTenantId)->where('user_id', $uid)->count();
-
-            // Overrides: direct deny always beats direct allow and inherited role.
-            $overrides = $db::table('sys_user_permissions as up')
-                ->join('sys_permissions as p', 'p.id', '=', 'up.permission_id')
-                ->where('up.tenant_id', $sidebarTenantId)->where('up.user_id', $uid)
-                ->where('p.code', 'not like', 'platform.%')
-                ->get(['p.code', 'up.effect', 'up.branch_id']);
-
-            // If no branch selected, show abilities available in at least one
-            // authorized branch. Do not confuse this with access to every branch.
-            $contexts = $sidebarBranchId !== null
-                ? [$sidebarBranchId]
-                : array_merge([null], $assignedBranches);
-            $contexts = array_values(array_unique($contexts, SORT_REGULAR));
-
-            // Owners inherit the tenant catalogue; direct denies still apply.
-            $ownerCodes = $isTenantOwner
-                ? $db::table('sys_permissions')->where('code', 'not like', 'platform.%')
-                    ->pluck('code')->all()
-                : [];
-
-            $institutionScope = (string) config('microfinance_access.tenant_scope_value', 'institution');
-            $branchScope = (string) config('microfinance_access.branch_scope_value', 'branch');
-            $institutionScopes = array_unique(['institution', 'tenant', $institutionScope]);
-            $branchScopes = array_unique(['branch', $branchScope]);
-
-            foreach ($contexts as $contextBranchId) {
-                $contextAllowed = array_fill_keys($ownerCodes, true);
-                foreach ($inherited as $grant) {
-                    $scope = (string) $grant->scope;
-                    if (in_array($scope, $institutionScopes, true) && $grant->branch_id === null) {
-                        $contextAllowed[$grant->code] = true;
-                    } elseif (in_array($scope, $branchScopes, true)
-                        && $contextBranchId !== null
-                        && (int) $grant->branch_id === (int) $contextBranchId
-                        && in_array((int) $contextBranchId, $assignedBranches, true)) {
-                        $contextAllowed[$grant->code] = true;
+            if ($sidebarBranchId !== null) {
+                // A selected branch narrows navigation to what is allowed in that branch.
+                foreach (array_unique(array_values($permissionMap)) as $code) {
+                    if ($resolver->allows($sidebarTenantId, $uid, $code, $sidebarBranchId)) {
+                        $effectiveAbilities[$code] = true;
                     }
                 }
-
-                // Global overrides apply everywhere. Branch overrides apply only
-                // to their own branch; branch-specific grants require assignment,
-                // except for institution owners.
-                $denied = [];
-                foreach ($overrides as $override) {
-                    $branch = $override->branch_id;
-                    $applicable = $branch === null
-                        || ($contextBranchId !== null && (int) $branch === (int) $contextBranchId
-                            && ($isTenantOwner || in_array((int) $contextBranchId, $assignedBranches, true)));
-                    if (!$applicable) {
-                        continue;
-                    }
-                    if (strtolower((string) $override->effect) === 'deny') {
-                        $denied[$override->code] = true;
-                    } elseif (strtolower((string) $override->effect) === 'allow') {
-                        $contextAllowed[$override->code] = true;
-                    }
-                }
-                foreach ($denied as $code => $_) {
-                    unset($contextAllowed[$code]);
-                }
-                foreach ($contextAllowed as $code => $_) {
-                    $effectiveAbilities[$code] = true;
-                }
+            } else {
+                $effectiveAbilities = $resolver->abilities($sidebarTenantId, $uid);
             }
         }
     }
@@ -594,6 +400,11 @@
                     <div class="dropdown-menu">
                         @if(\Illuminate\Support\Facades\Route::has('profile.edit'))
                             <a class="dropdown-item" href="{{ route('profile.edit') }}">My Profile</a>
+                        @endif
+                        @if($mode === 'tenant' && \Illuminate\Support\Facades\Route::has('tenant.select') && $viewer
+                            && \Illuminate\Support\Facades\DB::table('tenant_users as tu')->join('tenant_institutions as ti', 'ti.id', '=', 'tu.tenant_id')
+                                ->where('tu.user_id', $viewer->getAuthIdentifier())->where('tu.status', 'active')->where('ti.status', 'active')->count() > 1)
+                            <a class="dropdown-item" href="{{ route('tenant.select') }}">Switch institution</a>
                         @endif
                         @if($isPlatformAdmin && $mode === 'tenant' && ($isPlatformOwner || $viewer->can('platform.dashboard.view')) && \Illuminate\Support\Facades\Route::has('platform.dashboard'))
                             <a class="dropdown-item" href="{{ route('platform.dashboard') }}">Platform Console</a>

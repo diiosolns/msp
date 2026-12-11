@@ -28,7 +28,7 @@ class LoanScheduleService
 
     public function accessibleLoan(int $loanId): LoanAccount
     {
-        $this->access->manage('loans.view');
+        $this->access->manage('loans.schedules.view');
         return LoanAccount::query()
             ->where('tenant_id', (int) $this->access->id())
             ->whereIn('branch_id', $this->accessibleBranchIds())

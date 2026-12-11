@@ -3,7 +3,7 @@
 @section('content')
 <div class="page-body"><div class="container-xl">
     <div class="page-header"><div class="row align-items-center"><div class="col"><h2 class="page-title">Audit logs</h2><div class="text-secondary mt-1">Immutable-by-policy activity history for this institution</div></div>
-    <div class="col-auto ms-auto"><div class="btn-list"><button class="btn" type="button" data-bs-toggle="modal" data-bs-target="#logFilters">Filters</button><a class="btn btn-primary" href="{{ route('audit.export', request()->query()) }}">Export CSV</a></div></div></div></div>
+    <div class="col-auto ms-auto"><div class="btn-list"><button class="btn" type="button" data-bs-toggle="modal" data-bs-target="#logFilters">Filters</button>@if(app(\App\Support\TenantAccess::class)->canManage('audit.export'))<a class="btn btn-primary" href="{{ route('audit.export', request()->query()) }}">Export CSV</a>@endif</div></div></div></div>
     @include('audit.partials.nav')
     @include('audit.partials.stats')
     <div class="card"><div class="card-header"><h3 class="card-title">Activity log</h3><div class="card-actions text-secondary">{{ $records->total() }} matching entries</div></div>

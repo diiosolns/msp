@@ -10,23 +10,12 @@ final class PaymentsAccess
 {
     public function __construct(public readonly TenantAccess $access) {}
     public function tenant(): int { return $this->access->id(); }
-    public function view(): void { $this->access->manage('payments.view'); }
-    public function write(): void { $this->access->manage('payments.update'); }
-    public function approve(): void { $this->access->manage('payments.approve'); }
+    public function view(string $code): void { $this->access->manage($code); }
+    public function write(string $code): void { $this->access->manage($code); }
+    public function approve(string $code): void { $this->access->manage($code); }
     public function branchIds(): array
     {
-        $tenant=$this->tenant(); $user=(int)auth()->id();
-        $member=DB::table('tenant_users')->where('tenant_id',$tenant)->where('user_id',$user)->where('status','active')->first(['is_owner']);
-        abort_unless($member,403,'Active tenant membership required.');
-        $admin=DB::table('sys_user_roles as ur')->join('sys_roles as r',function($j){
-            $j->on('r.id','=','ur.role_id')->on('r.tenant_id','=','ur.tenant_id');
-        })->where('ur.tenant_id',$tenant)->where('ur.user_id',$user)->where('r.name','tenant_admin')->exists();
-        if ($member->is_owner || $admin) return DB::table('branch_offices')->where('tenant_id',$tenant)->pluck('id')->map(fn($x)=>(int)$x)->all();
-        return DB::table('branch_user_assignments as a')->join('branch_offices as b',function($j){
-            $j->on('b.id','=','a.branch_id')->on('b.tenant_id','=','a.tenant_id');
-        })->where('a.tenant_id',$tenant)->where('a.user_id',$user)
-          ->where(fn($q)=>$q->whereNull('a.ended_at')->orWhere('a.ended_at','>',now()))
-          ->distinct()->pluck('a.branch_id')->map(fn($x)=>(int)$x)->all();
+        return app(\App\Support\TenantAccess::class)->accessibleBranchIds();
     }
     public function branch(int $branch): void { abort_unless(in_array($branch,$this->branchIds(),true),403,'Branch access denied.'); }
     public function transactions(Builder $q): Builder { return $q->where('tenant_id',$this->tenant())->whereIn('branch_id',$this->branchIds()); }

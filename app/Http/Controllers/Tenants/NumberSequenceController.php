@@ -32,7 +32,7 @@ class NumberSequenceController extends Controller
 
     public function create(): View
     {
-        $this->access->manage('sequences');
+        $this->access->manage('sequences', 'create');
         $record = null;
         return view('tenants.number-sequences.form', compact('record'));
     }

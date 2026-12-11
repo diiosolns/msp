@@ -3,7 +3,7 @@
 @section('content')
 @php
   $uid=(int)auth()->id();
-  $writer=($isOwner ?? false) || app(\App\Support\TenantAccess::class)->canManage('accounting.update');
+  $writer=($isOwner ?? false) || app(\App\Support\TenantAccess::class)->canManage('accounting.journals.create');
   $ownerOverride=$isOwner && $writer;
   $maker=(int)$record->created_by===$uid;
   $isChecker=$writer && ($ownerOverride || ((int)$record->assigned_to===$uid && !$maker));

@@ -1,6 +1,7 @@
 <?php
 namespace App\Support;
 
+use App\Services\Access\PermissionResolver;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -13,45 +14,54 @@ final class TenantAccess
         return (int) $id;
     }
 
-    public function canManage(?string $permission = null): bool
+    /**
+     * Whether the signed-in member may use $permission (anywhere in the institution, or in
+     * $branchId when given). Delegates to PermissionResolver; null asks for owner authority.
+     */
+    public function canManage(?string $permission = null, ?int $branchId = null): bool
     {
         $id = $this->id();
         $user = auth()->user();
         if (!$user) return false;
-
-        $member = DB::table('tenant_users')->where('tenant_id', $id)
-            ->where('user_id', $user->getAuthIdentifier())
-            ->where('status', 'active')->first(['is_owner']);
-        if (!$member) return false;
-        if ((bool) $member->is_owner) return true;
-//dd($user->getAuthIdentifier());
-        // Do not infer write authority merely from tenant membership.
-        if ($permission === null) return false;
-
-        $code = $permission;
-        $denied = DB::table('sys_user_permissions as up')
-            ->join('sys_permissions as p', 'p.id', '=', 'up.permission_id')
-            ->where('up.tenant_id', $id)->where('up.user_id', $user->getAuthIdentifier())
-            ->where('p.code', $code)->where('up.effect', 'deny')->exists();
-        if ($denied) return false;
-
-        $granted = DB::table('sys_user_permissions as up')
-            ->join('sys_permissions as p', 'p.id', '=', 'up.permission_id')
-            ->where('up.tenant_id', $id)->where('up.user_id', $user->getAuthIdentifier())
-            ->where('p.code', $code)->where('up.effect', 'allow')->exists();
-        if ($granted) return true;
-
-        return DB::table('sys_user_roles as ur')
-            ->join('sys_role_permissions as rp', function ($join) {
-                $join->on('rp.role_id', '=', 'ur.role_id')->on('rp.tenant_id', '=', 'ur.tenant_id');
-            })->join('sys_permissions as p', 'p.id', '=', 'rp.permission_id')
-            ->where('ur.tenant_id', $id)->where('ur.user_id', $user->getAuthIdentifier())
-            ->where('p.code', $code)->exists();
+        $resolver = app(PermissionResolver::class);
+        $userId = (int) $user->getAuthIdentifier();
+        // Do not infer authority merely from membership: no code means owner-only.
+        if ($permission === null) return $resolver->isOwner($id, $userId);
+        return $resolver->allows($id, $userId, $permission, $branchId);
     }
 
-    public function manage(string $permission): void
+    public function manage(string $permission, ?int $branchId = null): void
     {
-        abort_unless($this->canManage($permission), 403, 'Insufficient permission for this operation.');
+        abort_unless($this->canManage($permission, $branchId), 403, 'Insufficient permission for this operation.');
+    }
+
+    /** @return list<int> branches where the member holds $permission */
+    public function branchIdsFor(string $permission): array
+    {
+        $user = auth()->user();
+        return $user ? app(PermissionResolver::class)->branchIdsFor($this->id(), (int) $user->getAuthIdentifier(), $permission) : [];
+    }
+
+    /** @return list<int> branches the member works in (all for owners and institution-wide roles) */
+    public function accessibleBranchIds(): array
+    {
+        $user = auth()->user();
+        abort_unless($user && app(PermissionResolver::class)->isActiveMember($this->id(), (int) $user->getAuthIdentifier()), 403,
+            'Active institution membership is required.');
+        return app(PermissionResolver::class)->accessibleBranchIds($this->id(), (int) $user->getAuthIdentifier());
+    }
+
+    /** Owner or holder of an institution-wide role: sees every branch of the institution. */
+    public function hasInstitutionWideAccess(): bool
+    {
+        $user = auth()->user();
+        return $user !== null && app(PermissionResolver::class)->hasInstitutionWideAccess($this->id(), (int) $user->getAuthIdentifier());
+    }
+
+    public function isOwner(): bool
+    {
+        $user = auth()->user();
+        return $user !== null && app(PermissionResolver::class)->isOwner($this->id(), (int) $user->getAuthIdentifier());
     }
 
     public function record(string $event, string $table, int $id, ?array $before = null, ?array $after = null): void

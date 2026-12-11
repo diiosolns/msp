@@ -28,7 +28,7 @@ final class SecurityEventController extends Controller
 
     public function export(Request $request)
     {
-        $this->access->viewSecurity();
+        $this->access->exportSecurity();
         return $this->logs->export('security', $this->logs->filters($request));
     }
 }

@@ -35,7 +35,7 @@ class LoanRescheduleService
 
     public function request(array $data): int
     {
-        $this->access->manage('loans.update');
+        $this->access->manage('loans.reschedules.create');
         $tenantId = (int) $this->access->id();
         return DB::transaction(function () use ($data, $tenantId) {
             $loan = LoanAccount::query()->where('tenant_id', $tenantId)
@@ -90,7 +90,7 @@ class LoanRescheduleService
 
     public function decide(int $id, string $decision): void
     {
-        $this->access->manage('loans.approve');
+        $this->access->manage('loans.reschedules.decide');
         if (!in_array($decision, ['approved', 'rejected'], true)) {
             throw ValidationException::withMessages(['decision' => 'Invalid decision.']);
         }
@@ -129,7 +129,7 @@ class LoanRescheduleService
      */
     public function applyApproved(int $id, array $installments): void
     {
-        $this->access->manage('loans.approve');
+        $this->access->manage('loans.reschedules.decide');
         $tenantId = (int) $this->access->id();
         DB::transaction(function () use ($id, $installments, $tenantId) {
             $request = DB::table('loan_reschedules')->where('tenant_id', $tenantId)

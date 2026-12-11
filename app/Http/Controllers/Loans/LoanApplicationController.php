@@ -29,7 +29,7 @@ class LoanApplicationController extends Controller
 
     public function index(Request $request): View
     {
-        $this->access->manage('loans.view');
+        $this->access->manage('loans.applications.view');
         $query = LoanApplication::query()->where('tenant_id', $this->access->id())
             ->whereIn('branch_id', $this->accessibleBranchIds())
             ->with(['client', 'branch', 'loanProduct']);
@@ -63,13 +63,13 @@ class LoanApplicationController extends Controller
 
     public function create(): View
     {
-        $this->access->manage('loans.create');
+        $this->access->manage('loans.applications.create');
         return view('loans.applications.create', $this->formData());
     }
 
     public function store(Request $request): RedirectResponse
     {
-        $this->access->manage('loans.create');
+        $this->access->manage('loans.applications.create');
         $data = $this->validatedInput($request);
         $app = $this->service->create($data);
         return redirect()->route('loans.applications.show', $app->id)
@@ -78,7 +78,7 @@ class LoanApplicationController extends Controller
 
     public function show(Request $request, int $id): View|StreamedResponse
     {
-        $this->access->manage('loans.view');
+        $this->access->manage('loans.applications.view');
         $record = $this->findAccessible($id)->load([
             'branch', 'client', 'group', 'loanProduct', 'assignedOfficer',
             'loanApplicationCollaterals.collateral',
@@ -104,7 +104,7 @@ class LoanApplicationController extends Controller
 
     public function edit(int $id): View
     {
-        $this->access->manage('loans.update');
+        $this->access->manage('loans.applications.update');
         $record = $this->findAccessible($id);
         abort_unless(in_array($record->status, ['draft', 'returned'], true), 403,
             'Only draft or returned applications can be edited.');
@@ -114,7 +114,7 @@ class LoanApplicationController extends Controller
 
     public function update(Request $request, int $id): RedirectResponse
     {
-        $this->access->manage('loans.update');
+        $this->access->manage('loans.applications.update');
         $record = $this->findAccessible($id);
         $data = $this->validatedInput($request);
         $app = $this->service->update($record, $data);
@@ -125,7 +125,7 @@ class LoanApplicationController extends Controller
     /** Optional endpoint; add the POST route from README.md if needed. */
     public function submit(int $id): RedirectResponse
     {
-        $this->access->manage('loans.update');
+        $this->access->manage('loans.applications.submit');
         $app = $this->service->submit($this->findAccessible($id));
         return redirect()->route('loans.applications.show', $app->id)
             ->with('success', 'Loan application submitted for review.');
@@ -217,27 +217,7 @@ class LoanApplicationController extends Controller
 
     private function accessibleBranchIds(): array
     {
-        $tenantId = $this->access->id();
-        $userId = auth()->id();
-        $membership = DB::table('tenant_users')->where('tenant_id', $tenantId)
-            ->where('user_id', $userId)->where('status', 'active')->first(['is_owner']);
-        abort_unless($membership, 403, 'Active institution membership is required.');
-
-        $admin = DB::table('sys_user_roles as ur')
-            ->join('sys_roles as r', function ($join) {
-                $join->on('r.id', '=', 'ur.role_id')->on('r.tenant_id', '=', 'ur.tenant_id');
-            })->where('ur.tenant_id', $tenantId)->where('ur.user_id', $userId)
-            ->where('r.name', 'tenant_admin')->exists();
-        if ($membership->is_owner || $admin) {
-            return BranchOffice::query()->where('tenant_id', $tenantId)
-                ->pluck('id')->map(fn ($id) => (int) $id)->all();
-        }
-        return DB::table('branch_user_assignments as bua')
-            ->join('branch_offices as b', function ($join) {
-                $join->on('b.id', '=', 'bua.branch_id')->on('b.tenant_id', '=', 'bua.tenant_id');
-            })->where('bua.tenant_id', $tenantId)->where('bua.user_id', $userId)
-            ->where(function ($q) { $q->whereNull('bua.ended_at')->orWhere('bua.ended_at', '>', now()); })
-            ->distinct()->pluck('bua.branch_id')->map(fn ($id) => (int) $id)->all();
+        return app(\App\Support\TenantAccess::class)->accessibleBranchIds();
     }
 
     private function assertBranchAccess(int $branchId): void

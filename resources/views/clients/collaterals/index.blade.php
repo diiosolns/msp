@@ -9,7 +9,7 @@
                 <h2 class="page-title">Client Collaterals</h2>
                 <div class="text-secondary mt-1">Manage pledged assets and ownership documentation.</div>
             </div>
-            <div class="col-auto ms-auto"><a href="{{ route('clients.collaterals.create') }}" class="btn btn-primary">+ Register Collateral</a></div>
+            <div class="col-auto ms-auto">@if(app(\App\Support\TenantAccess::class)->canManage('clients.collaterals.create'))<a href="{{ route('clients.collaterals.create') }}" class="btn btn-primary">+ Register Collateral</a>@endif</div>
         </div>
     </div>
 </div>
@@ -53,7 +53,7 @@
                         <td data-label="Status"><span class="badge {{ $record->status === 'active' ? 'bg-success-lt text-success' : ($record->status === 'released' ? 'bg-blue-lt text-blue' : 'bg-secondary-lt text-secondary') }}">{{ ucfirst($record->status) }}</span></td>
                         <td data-label="Actions"><div class="btn-list flex-nowrap">
                             <a href="{{ route('clients.collaterals.show', $record->id) }}" class="btn btn-sm btn-outline-primary">View</a>
-                            <a href="{{ route('clients.collaterals.edit', $record->id) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
+                            @if(app(\App\Support\TenantAccess::class)->canManage('clients.collaterals.update', ($record->client?->branch_id) === null ? null : (int) $record->client->branch_id))<a href="{{ route('clients.collaterals.edit', $record->id) }}" class="btn btn-sm btn-outline-secondary">Edit</a>@endif
                         </div></td>
                     </tr>
                 @empty

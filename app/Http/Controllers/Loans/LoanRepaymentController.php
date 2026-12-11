@@ -20,7 +20,7 @@ class LoanRepaymentController extends Controller
 
     public function index(Request $request): View
     {
-        $this->access->manage('loans.view');
+        $this->access->manage('loans.repayments.view');
         $tenantId = $this->access->id();
         $branchIds = $this->service->accessibleBranchIds();
         $filters = $request->validate([

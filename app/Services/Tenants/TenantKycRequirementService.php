@@ -16,7 +16,7 @@ final class TenantKycRequirementService
 
     public function save(array $data, ?int $id = null): TenantKycRequirement
     {
-        $this->access->manage('kyc');
+        $this->access->manage('kyc', $id ? 'update' : 'create');
         $this->access->transactional(['tenant_kyc_requirements']);
         return DB::transaction(function () use ($data, $id) {
             $record = $id ? TenantKycRequirement::query()->where('tenant_id', $this->access->id())

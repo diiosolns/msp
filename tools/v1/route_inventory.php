@@ -327,6 +327,10 @@ foreach ($recording->registrations as $reg) {
     $verbs = array_values(array_diff($r->methods(), ['HEAD']));
     $action = $r->getAction();
     $uses = $action['uses'] ?? null;
+    // Under route:cache closures are stored serialized; report them as closures either way.
+    if (is_string($uses) && str_contains($uses, 'SerializableClosure')) {
+        $uses = null;
+    }
     $controller = null;
     $method = null;
     $resolution = 'closure';

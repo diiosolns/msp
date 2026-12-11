@@ -1,13 +1,12 @@
 <?php
 namespace App\Policies;
-use App\Models\System\SysUser;
-use App\Models\Accounting\AccJournalEntry;
+
 use App\Policies\Concerns\ChecksTenantAccess;
-class JournalPolicy {
+
+/** Journal entry records: abilities map to catalogue codes; see ChecksTenantAccess. */
+class JournalPolicy
+{
     use ChecksTenantAccess;
-    public function viewAny(SysUser $user): bool { return $this->permitted($user,'accounting.view'); }
-    public function view(SysUser $user,AccJournalEntry $record): bool { return $this->sameTenant($user,$record) && $this->permitted($user,'accounting.view'); }
-    public function create(SysUser $user): bool { return $this->permitted($user,'accounting.create'); }
-    public function update(SysUser $user,AccJournalEntry $record): bool { return $this->sameTenant($user,$record) && $this->permitted($user,'accounting.update'); }
-    public function delete(SysUser $user,AccJournalEntry $record): bool { return $this->sameTenant($user,$record) && $this->permitted($user,'accounting.delete'); }
+
+    protected function codes(): array { return ['viewAny' => 'accounting.journals.view', 'view' => 'accounting.journals.view', 'create' => 'accounting.journals.create', 'update' => 'accounting.journals.create', 'delete' => null]; }
 }

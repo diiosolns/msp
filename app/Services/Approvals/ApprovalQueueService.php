@@ -20,8 +20,8 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 final class ApprovalQueueService
 {
     public const TRANSACTION_TYPE = 'loan_approval';
-    private const PERMISSION_VIEW = 'loans.view';
-    private const PERMISSION_DECIDE = 'loans.approvals.decide';
+    private const PERMISSION_VIEW = 'approvals.view';
+    private const PERMISSION_DECIDE = 'approvals.decide';
     private const WAITING = ['submitted', 'under_review'];
     private const DECISIONS = ['approved', 'rejected', 'returned'];
 
@@ -61,22 +61,17 @@ final class ApprovalQueueService
         return $member;
     }
 
-    /** The owner sees every branch; all other users see assigned, active branches only. */
+    /** Branches the member works in (PermissionResolver): all for owners and institution-wide roles, else current assignments. */
     public function branches(): array
     {
-        $owner = $this->isOwner();
-        $query = DB::table('branch_offices as b')
+        $this->member();
+        $ids = $this->access->accessibleBranchIds();
+        if ($ids === []) return [];
+        return DB::table('branch_offices as b')
             ->where('b.tenant_id', $this->tenantId())
-            ->select(['b.id', 'b.name', 'b.code', 'b.status']);
-        if (!$owner) {
-            $query->join('branch_user_assignments as a', function ($join): void {
-                $join->on('a.branch_id', '=', 'b.id')->on('a.tenant_id', '=', 'b.tenant_id');
-            })->where('a.user_id', $this->userId())
-                ->where(function ($q): void {
-                    $q->whereNull('a.ended_at')->orWhere('a.ended_at', '>', now());
-                });
-        }
-        return $query->distinct()->orderBy('b.name')->get()->all();
+            ->whereIn('b.id', $ids)
+            ->select(['b.id', 'b.name', 'b.code', 'b.status'])
+            ->orderBy('b.name')->get()->all();
     }
 
     public function branchIds(): array

@@ -9,28 +9,28 @@ final class BankingAccess
 {
     public function __construct(private readonly TenantAccess $access) {}
     public function tenantId(): int { return $this->access->id(); }
-    public function view(): void { $this->access->manage('accounting.view'); }
-    public function update(): void { $this->access->manage('accounting.update'); }
+    public function view(string $code): void { $this->access->manage($code); }
+    public function update(string $code): void { $this->access->manage($code); }
+    public function can(string $code): bool { return $this->access->canManage($code); }
+
+    /**
+     * Catalogue code for an accounting register ('chart-of-accounts' or route 'accounting.chart-of-accounts')
+     * and action (view|create|update). Fiscal periods have a single manage code; journal edits are
+     * draft edits and need journals.create. Unknown modules yield codes outside the catalogue: denied.
+     */
+    public static function code(string $module, string $action): string
+    {
+        $module = str_replace('-', '_', preg_replace('/^accounting\./', '', $module));
+        if ($module === 'periods' && $action !== 'view') return 'accounting.periods.manage';
+        if ($module === 'journals' && $action === 'update') return 'accounting.journals.create';
+        return 'accounting.'.$module.'.'.$action;
+    }
     public function audit(string $event, string $table, int $id, ?array $before=null, ?array $after=null): void
     { $this->access->record($event, $table, $id, $before, $after); }
 
     public function branchIds(): array
     {
-        $tenant = $this->tenantId(); $user = (int) auth()->id();
-        $membership = DB::table('tenant_users')->where('tenant_id',$tenant)->where('user_id',$user)
-            ->where('status','active')->first(['is_owner']);
-        abort_unless($membership,403,'Active institution membership is required.');
-        $admin = DB::table('sys_user_roles as ur')->join('sys_roles as r',function($j){
-            $j->on('r.id','=','ur.role_id')->on('r.tenant_id','=','ur.tenant_id');
-        })->where('ur.tenant_id',$tenant)->where('ur.user_id',$user)->where('r.name','tenant_admin')->exists();
-        if ($membership->is_owner || $admin) {
-            return DB::table('branch_offices')->where('tenant_id',$tenant)->pluck('id')->map(fn($v)=>(int)$v)->all();
-        }
-        return DB::table('branch_user_assignments as a')->join('branch_offices as b',function($j){
-            $j->on('b.id','=','a.branch_id')->on('b.tenant_id','=','a.tenant_id');
-        })->where('a.tenant_id',$tenant)->where('a.user_id',$user)
-          ->where(function($q){$q->whereNull('a.ended_at')->orWhere('a.ended_at','>',now());})
-          ->distinct()->pluck('a.branch_id')->map(fn($v)=>(int)$v)->all();
+        return app(\App\Support\TenantAccess::class)->accessibleBranchIds();
     }
     public function scope(Builder $query, string $column='branch_id'): Builder
     {

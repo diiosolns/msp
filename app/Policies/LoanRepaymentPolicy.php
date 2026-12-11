@@ -1,13 +1,12 @@
 <?php
 namespace App\Policies;
-use App\Models\System\SysUser;
-use App\Models\Loans\LoanRepayment;
+
 use App\Policies\Concerns\ChecksTenantAccess;
-class LoanRepaymentPolicy {
+
+/** Loan repayment (posting and reversal go through the settlement workflow) records: abilities map to catalogue codes; see ChecksTenantAccess. */
+class LoanRepaymentPolicy
+{
     use ChecksTenantAccess;
-    public function viewAny(SysUser $user): bool { return $this->permitted($user,'repayments.view'); }
-    public function view(SysUser $user,LoanRepayment $record): bool { return $this->sameTenant($user,$record) && $this->permitted($user,'repayments.view'); }
-    public function create(SysUser $user): bool { return $this->permitted($user,'repayments.create'); }
-    public function update(SysUser $user,LoanRepayment $record): bool { return $this->sameTenant($user,$record) && $this->permitted($user,'repayments.update'); }
-    public function delete(SysUser $user,LoanRepayment $record): bool { return $this->sameTenant($user,$record) && $this->permitted($user,'repayments.delete'); }
+
+    protected function codes(): array { return ['viewAny' => 'loans.repayments.view', 'view' => 'loans.repayments.view', 'create' => 'loans.repayments.create', 'update' => null, 'delete' => null]; }
 }

@@ -2,6 +2,9 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Auth\EmailVerificationController;
+use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\Auth\TenantSwitchController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\ProfileController;
@@ -57,11 +60,15 @@ Route::middleware(['guest'])->group(function () {
         ->middleware('throttle:5,1')
         ->name('login.store');
 
-    Route::view('/forgot-password', 'auth.forgot-password')->name('password.request');
-    Route::post('/forgot-password', [LoginController::class, 'store'])
+    // Password reset through the password broker (V1-D06).
+    Route::get('/forgot-password', [PasswordResetController::class, 'request'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'email'])
         ->middleware('throttle:5,1')
         ->name('password.email');
-    Route::view('/reset-password/{token}', 'auth.reset-password')->name('password.reset');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'update'])
+        ->middleware('throttle:5,1')
+        ->name('password.update');
 
     // Register a new user
     Route::get('/register', [RegisteredUserController::class, 'create'])->name('register');
@@ -93,9 +100,21 @@ Route::middleware(['auth'])->group(function () {
     |--------------------------------------------------------------------------
     */
 
+    // Two-factor authentication is not available in V1 (no schema or TOTP provider): honest notice page.
     Route::view('/two-factor', 'auth.two-factor')->name('two-factor.challenge');
-    Route::view('/verify-email', 'auth.verify-email')->name('verification.notice');
-    Route::view('/confirm-password', 'auth.confirm-password')->name('password.confirm');
+    Route::get('/verify-email', [EmailVerificationController::class, 'notice'])->name('verification.notice');
+    Route::get('/verify-email/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+        ->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
+    Route::post('/email/verification-notification', [EmailVerificationController::class, 'send'])
+        ->middleware('throttle:6,1')->name('verification.send');
+    Route::get('/confirm-password', [EmailVerificationController::class, 'confirmForm'])->name('password.confirm');
+    Route::post('/confirm-password', [EmailVerificationController::class, 'confirm'])
+        ->middleware('throttle:6,1')->name('password.confirm.store');
+
+    // Institution selection for multi-membership users (re-verified by ResolveTenant on every request).
+    Route::get('/institutions/select', [TenantSwitchController::class, 'index'])->name('tenant.select');
+    Route::post('/institutions/select', [TenantSwitchController::class, 'store'])
+        ->middleware('throttle:20,1')->name('tenant.select.store');
 
     // Logout
     Route::post('/logout', [LoginController::class, 'destroy'])
