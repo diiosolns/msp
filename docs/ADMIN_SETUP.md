@@ -44,3 +44,14 @@ No messages are persisted as tickets. If ticketing is required later, add a `sup
 - Self-registration: `MF_SELF_REGISTRATION=pending` (default; platform approval required), `active`, or `disabled`.
 - Owners are bound by explicit denies (`MF_OWNER_BOUND_BY_DENIES=true`). API rate: `MF_API_RATE_PER_MINUTE` (60).
 - Rules and the persona matrix: `docs/V1_ACCESS.md`.
+
+## Clients, KYC and loan decisions (Phase 4)
+
+Before an institution lends, its administrator should configure the following (details in [`V1_CLIENTS_KYC_LENDING.md`](V1_CLIENTS_KYC_LENDING.md)):
+
+1. **Settings → KYC requirements.** List the documents a client needs, using the exact names staff will type (for example `NIDA`). Remove factory rows such as "Document Type 1".
+2. **Loan products → fees.** Each fee must use method `fixed` or `percentage` and one of the charge events `application`, `approval`, `disbursement`, `repayment` or `closure`. Otherwise the product is refused.
+3. **Settings → Approval limits** (`/settings/approval-limits`): transaction type exactly `loan_approval`, in the product currency. Grant them to the approver roles or users. Without a limit, a user can return or reject but not approve.
+4. **Settings.** Set `loans.approval_levels`, `loans.require_appraisal`, `kyc.owner_override` and `kyc.legacy_verified_eligible`. Empty values use the `MF_LOAN_*` / `MF_KYC_*` installation defaults.
+5. **Migrations.** Run `php artisan migrate --force` to apply `2026_12_13_000001_client_group_membership_periods`. It changes an index only; no rows are touched.
+

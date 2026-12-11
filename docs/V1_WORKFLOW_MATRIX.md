@@ -195,7 +195,7 @@ Probe on a disposable copy of the masked dump (`msp_probe`), GET only, in-proces
 
 ---
 
-## 7. Defect register (Phase 1, updated in Phases 2 and 3)
+## 7. Defect register (Phase 1, updated in Phases 2, 3 and 4)
 
 Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = broken screen/feature, **L** = hygiene. Tests in `tests/Feature/V1/*Baseline*` pin each confirmed defect and are inverted by the fixing phase.
 
@@ -237,6 +237,17 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | V1‑D34 | M | Client create/update validated before authorizing: refused users received validation feedback (302) instead of 403 | matrix "direct POST" | 3 ✔ |
 | V1‑D35 | L | Route inventory reported serialized closures as actions under `route:cache` | `RouteInventoryTest` cached | 3 ✔ |
 | V1‑D36 | M | Report hub returned 403 to `reports.view` holders without a specific report code while the sidebar showed it; report export history and institution-wide scope bypassed permissions for owners | sidebar test | 3 ✔ |
+| V1‑D37 | **B** | `StoreClientRequest` validated only eight fields, so client type, business name, income, employer and other submitted fields were silently dropped, and organisational clients could not be registered | `ClientKycWorkflowTest::test_registers_individual_and_organisational…` | 4 ✔ |
+| V1‑D38 | M | `client_group_members` unique key (tenant, group, client) allowed one membership ever: a client who left could not rejoin (duplicate-key 500). There were no member routes (D12 remainder) | `test_group_membership_dates…` | 4 ✔ (dated member routes; migration `2026_12_13_000001`; upgrader and audit know the retired key) |
+| V1‑D39 | **B** | The two loan-decision entry points had separate rules that disagreed. The register read `config('loans.approval_levels')` from a config file that did not exist, checked limits against every role of the user in any branch, and had no InnoDB guard. The queue's limit resolver ignored `institution`-scoped roles. Neither required an appraisal | `LoanDecisionWorkflowTest::test_two_levels_limits_and_both_entry_points` | 4 ✔ (one `LoanApprovalService`; branch-aware `ApprovalLimitResolver`) |
+| V1‑D40 | **B** | No protection against stale or simultaneous loan decisions beyond a row lock: a page opened before another approval, appraisal change or resubmission could still be decided. Reject/return notes were enforced only by the forms | `ConcurrentLoanDecisionTest`, stale-token assertions | 4 ✔ (`decision_token`; notes in service) |
+| V1‑D41 | **B** | Applications: no client active/KYC check at create, submit, approval, account opening or disbursement. Fees were never computed and browser metadata was stored as-is. The assigned officer was never re-validated. Group membership ignored `joined_at` and inactive groups. Create, update and submit checked the permission anywhere instead of in the application's branch | `test_application_terms_fees_and_officer…`, `test_credit_rule…` | 4 ✔ |
+| V1‑D42 | M | An appraisal was locked forever once any decision existed, so a returned and resubmitted application could never be re-appraised. Appraisal checked branch access instead of the appraisal codes in the branch | `test_return_resubmit_new_cycle…` | 4 ✔ |
+| V1‑D43 | M | The appraiser of an application could approve it (maker-checker gap) | `test_appraisal_and_maker_checker_rules` | 4 ✔ |
+| V1‑D44 | **B** | KYC lifecycle gaps:<br>- no stale-decision check;<br>- documents could change while under review;<br>- profile and document changes invalidated KYC inconsistently;<br>- configured KYC requirements were not enforced at approval;<br>- the page's "can decide" logic differed from the server's | `test_full_kyc_lifecycle…`, `test_self_approval…` | 4 ✔ (`kyc_version`, `KycRequirements`, `ClientKycWorkflowService::invalidate`) |
+| V1‑D45 | M | Next-of-kin add/edit lacked the branch-level `clients.update` check; KYC submit/decide/verify/reassign validated input before authorizing | persona matrix | 4 ✔ |
+| V1‑D46 | M | `LoanAccountService::openFromApprovedApplication` has no route or caller: an approved application cannot become a loan account from the UI, so disbursement cannot start | grep, route matrix | 5 (with D14 / D‑1) |
+| V1‑D47 | L | Production configuration residue blocks lending for tenant 1: an active fee with method `cash` / event `Charge Event 1`, and KYC requirement "Document Type 1" | `V1_CLIENTS_KYC_LENDING.md` §7 | data fix by institution (no automatic change) |
 
 ---
 
@@ -253,9 +264,15 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | D‑7 | Production seed residue (`SYS_PE-*`, `Effect n`) — leave, or mark inactive via migration (no deletes) | Data hygiene |
 | D‑8 | Mapping between legacy codes (`loans.approve`, `loans.create`…) and catalogue codes: map in code (preferred) or add legacy codes to the catalogue and grant them | Direction for D05 fix **Phase 3 implemented:** map in code (`legacy_code_map`), historical rows kept. |
 | D‑9 | Which reference numbers must be unique per institution (vendor/client tax and registration numbers, bank-statement and provider references; 15 `unenforced_reference` findings) | Business rule; not enforced until decided |
-| D‑10 | Keep two loan-approval entry points (cross-branch queue `/approvals/*` and register `/loans/approvals/*`) or retire one | Both enforce the same per-branch codes; UX duplication only |
+| D‑10 | Keep two loan-approval entry points (cross-branch queue `/approvals/*` and register `/loans/approvals/*`) or retire one | Both enforce the same per-branch codes; UX duplication only. **Phase 4:** both call one `LoanApprovalService::decide`; retiring one is now purely a UX choice |
 | D‑11 | Should any role ever delete clients, branches, users or groups? Delete codes are not in the catalogue, so deletion is refused for everyone | Business rule (current: no deletes) |
 | D‑12 | Enforce email verification before tenant/platform access? (implemented but not enforced) | Needs mail transport and owner decision |
+| D‑13 | Legacy `kyc_status = verified` (clients 1–3): treat as approved KYC for lending, or require review under the workflow | **Phase 4 default implemented:** not eligible (`kyc.legacy_verified_eligible` false); records preserved unchanged; confirm per institution |
+| D‑14 | Approval levels per institution and whether an appraisal recommending approval is mandatory (and whether an approver may approve against a negative recommendation) | **Phase 4 default implemented:** 1 level, appraisal required, no approval against a negative recommendation; settings `loans.approval_levels`, `loans.require_appraisal` |
+| D‑15 | Tenant 5 requires **both** NIDA and passport; requirements cannot express "one of". `validation_rules` JSON is not interpreted | Confirm tenant 5's rule; if "either", add requirement groups (schema change) |
+| D‑16 | KYC owner override (owner may decide their own or another reviewer's KYC with a reason) | **Phase 4 default implemented:** allowed with reason ≥ 10 characters, recorded as override; setting `kyc.owner_override` |
+| D‑17 | Should an approver of level *n* be allowed to approve a lower amount than level *n‑1*, and should approval limits cumulate per client exposure? | Implemented: lower allowed, never higher; limit is per decision, not per exposure |
+| D‑18 | Production `client_type = 'Lend'` (tenant 5): meaning | Treated as individual for validation; not rewritten |
 
 ---
 
@@ -272,6 +289,10 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | After Phase 3, SQLite | 61 tests: 25 passed, 36 skipped (MariaDB-only), 1 incomplete, 0 failed |
 | After Phase 3, MariaDB | 61 tests: 60 passed, 1 incomplete, 0 failed (1 724 assertions) |
 | After Phase 3, MariaDB with `route:cache` + `config:cache` (built `APP_ENV=testing APP_DEBUG=false`) | same result |
+| After Phase 4, SQLite | 75 tests: 25 passed, 50 skipped (MariaDB-only), 1 incomplete, 0 failed |
+| After Phase 4, MariaDB | 75 tests: 75 passed, 1 incomplete, 0 failed (2 196 assertions), incl. the two-process concurrency test |
+| After Phase 4, MariaDB with `route:cache` + `config:cache` | same result |
+| Phase 4 migration on a copy of `msp_upgrade` | `migrate` → index swapped, row counts unchanged; `migrate:rollback --step=1` → unique key restored; `migrate` again → OK |
 
 New tests (`tests/Feature/V1`): `FreshInstallTest` (migrations on production driver, all InnoDB, catalogue seeded, no financial rows), `RouteInventoryTest` (every runtime route present; shadowed registrations detected; committed matrix current), `TenantAccessBaselineTest` (guest redirect, own vs. foreign client, session tenant spoof, suspended membership, suspended institution, platform guard, role grant, defects D03/D05), `ReleaseDefectBaselineTest` (D01, D02, D04, D06, D07, D08). `MariaDbTestCase` refuses any database not named `msp_*test*`.
 
@@ -280,6 +301,26 @@ Missing services in this environment: none required for Phase 1 (mail = array, q
 ---
 
 ## 10. Next phase handoff
+
+### After Phase 4
+
+Phase 4 (clients, KYC, appraisal and loan decisions) is described in [`V1_CLIENTS_KYC_LENDING.md`](V1_CLIENTS_KYC_LENDING.md):
+- the KYC lifecycle with configured requirements, version-checked decisions, invalidation on material changes, maker-checker and owner override;
+- the credit rule at every lending write path;
+- one loan-decision service behind both entry points, with branch-aware limits, configurable levels and the appraisal requirement;
+- server-side fee quotes, officer checks, and return/reject/reapply cycles;
+- a two-process concurrency test.
+
+Defects V1‑D37…D47; decisions D‑13…D‑18.
+New tests: `ClientKycWorkflowTest`, `LoanDecisionWorkflowTest`, `ConcurrentLoanDecisionTest`.
+New migration: `2026_12_13_000001_client_group_membership_periods`.
+
+Phase 5 inputs:
+- D‑1 (settlement provider), for D14 and D46: no route opens a loan account from an approved application;
+- fee charging at the configured events;
+- scheduler (D15);
+- per-currency reports (D30);
+- tenant 1 configuration residue (D47) and tenant 5's KYC rule (D‑15), which need owner or institution action.
 
 ### After Phase 3
 

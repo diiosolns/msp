@@ -122,6 +122,13 @@ Route::middleware(['auth', 'tenant'])->group(function () {
     // =====================================================================
 
     // Register literal /clients/... paths BEFORE /clients/{client}.
+    // Group membership: dated periods, never deleted (Phase 4).
+    Route::get('clients/groups/{group}/members', [\App\Http\Controllers\Clients\ClientGroupMemberController::class, 'index'])
+        ->whereNumber('group')->name('clients.groups.members');
+    Route::post('clients/groups/{group}/members', [\App\Http\Controllers\Clients\ClientGroupMemberController::class, 'store'])
+        ->whereNumber('group')->name('clients.groups.members.store');
+    Route::put('clients/groups/{group}/members/{member}', [\App\Http\Controllers\Clients\ClientGroupMemberController::class, 'update'])
+        ->whereNumber('group')->whereNumber('member')->name('clients.groups.members.update');
     Route::resource('clients/groups', ClientGroupController::class)->only(['index', 'show', 'create', 'store', 'edit', 'update'])->names('clients.groups');
     Route::resource('clients/kyc', ClientKycController::class)->only(['index', 'show'])->names('clients.kyc');
     Route::resource('clients/documents', ClientDocumentController::class)->only(['index', 'show', 'create', 'store', 'edit', 'update'])->names('clients.documents');

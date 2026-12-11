@@ -139,7 +139,7 @@ final class PersonaAccessMatrixTest extends MariaDbTestCase
             $target = $this->client($this->a, null, ['kyc_status' => 'submitted', 'kyc_assigned_to' => $user->id,
                 'kyc_submitted_by' => $this->a->owner->id, 'registered_by' => $this->a->owner->id, 'kyc_submitted_at' => now()]);
             $status = $this->as($persona)->post("/clients/{$target}/kyc/decision", ['decision' => 'needs_review',
-                'review_type' => 'initial', 'findings' => 'Persona matrix review findings.', 'override_reason' => 'Persona matrix owner override.'])->status();
+                'review_type' => 'initial', 'findings' => 'Persona matrix review findings.', 'override_reason' => 'Persona matrix owner override.', 'kyc_version' => 0])->status();
             $this->flushSession();
             $expected = in_array($persona, ['owner', 'admin', 'manager'], true);
             $decided = DB::table('client_kyc_reviews')->where('client_id', $target)->exists();
@@ -169,7 +169,7 @@ final class PersonaAccessMatrixTest extends MariaDbTestCase
         $client = $this->client($this->a, null, ['kyc_status' => 'submitted', 'kyc_assigned_to' => $officer->id,
             'kyc_submitted_by' => $this->a->owner->id, 'registered_by' => $this->a->owner->id]);
         $this->as('officer')->post("/clients/{$client}/kyc/decision", ['decision' => 'needs_review', 'review_type' => 'initial',
-            'findings' => 'Officer attempts own decision.'])->assertForbidden();
+            'findings' => 'Officer attempts own decision.', 'kyc_version' => 0])->assertForbidden();
         $this->as('officer')->get("/clients/{$client}")->assertOk()->assertDontSee('Review / Approve KYC');
         $this->as('manager')->get("/clients/{$client}")->assertOk()->assertDontSee('Review / Approve KYC'); // not the assignee
     }

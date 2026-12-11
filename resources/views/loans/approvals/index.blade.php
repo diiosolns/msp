@@ -48,8 +48,10 @@
                     <td class="text-secondary text-nowrap">{{ $record->submitted_at?->format('d M Y H:i') ?? '—' }}</td>
                     <td class="text-end text-nowrap">
                         <a href="{{ route('loans.applications.show', $record->id) }}" class="btn btn-sm btn-outline-secondary">View</a>
-                        @if($canApprove && Route::has('loans.approvals.decide') && (int)$record->assigned_officer_id !== (int)auth()->id())
+                        @if($canApprove && Route::has('loans.approvals.decide') && $record->eligibility['allowed'])
                             <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#decision-{{ $record->id }}">Decide</button>
+                        @elseif($canApprove)
+                            <div class="small text-secondary">{{ $record->eligibility['reason'] }}</div>
                         @endif
                     </td>
                 </tr>
@@ -62,15 +64,18 @@
     </div>
     @if($canApprove && Route::has('loans.approvals.decide'))
         @foreach($records as $record)
-            @if((int)$record->assigned_officer_id !== (int)auth()->id())
+            @if($record->eligibility['allowed'])
                 <div class="modal modal-blur fade" id="decision-{{ $record->id }}" tabindex="-1" aria-labelledby="decision-label-{{ $record->id }}" aria-hidden="true">
                     <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
                         <form method="POST" action="{{ route('loans.approvals.decide', $record->id) }}">
                             @csrf
+                            <input type="hidden" name="decision_token" value="{{ $record->decision_token }}">
                             <div class="modal-header"><h3 class="modal-title" id="decision-label-{{ $record->id }}">Decision: {{ $record->application_number }}</h3><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
                             <div class="modal-body">
                                 <p class="text-secondary">Requested: <strong>{{ $record->loanProduct?->currency_code ?? '' }} {{ number_format((float)$record->requested_amount, 2) }}</strong></p>
-                                <div class="mb-3"><label class="form-label required">Decision</label><select name="decision" class="form-select" required><option value="">Select a decision</option><option value="approved">Approve</option><option value="returned">Return for Correction</option><option value="rejected">Reject</option></select></div>
+                                <p class="text-secondary small">Level {{ $record->eligibility['level'] }} of {{ $requiredLevels }}.@if($record->eligibility['can_approve']) Your limit: {{ $record->loanProduct?->currency_code }} {{ number_format((float)$record->eligibility['limit'], 2) }}.@endif</p>
+                                @unless($record->eligibility['can_approve'])<div class="alert alert-warning py-2">Approval blocked: {{ $record->eligibility['approve_reason'] }}</div>@endunless
+                                <div class="mb-3"><label class="form-label required">Decision</label><select name="decision" class="form-select" required><option value="">Select a decision</option>@if($record->eligibility['can_approve'])<option value="approved">Approve</option>@endif<option value="returned">Return for Correction</option><option value="rejected">Reject</option></select></div>
                                 <div class="mb-3"><label class="form-label">Approved Amount (required for approval)</label><input type="number" class="form-control" name="approved_amount" step="0.0001" min="0.0001" max="{{ $record->requested_amount }}" placeholder="{{ $record->requested_amount }}"><div class="form-hint">Subject to your assigned financial approval limit.</div></div>
                                 <div><label class="form-label">Notes (required for return or rejection)</label><textarea name="notes" class="form-control" rows="3" maxlength="2000" placeholder="Reason for decision"></textarea></div>
                             </div>

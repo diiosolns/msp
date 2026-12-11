@@ -26,8 +26,27 @@ use Throwable;
  */
 final class SchemaUpgrader
 {
+    /**
+     * Release indexes V1 deliberately removes: [table, unique, columns]. Never re-created by the upgrader,
+     * never reported missing by SchemaAudit. Phase 4: a client may have several membership periods in a
+     * group (migration 2026_12_13_000001_client_group_membership_periods).
+     */
+    public const RETIRED_INDEXES = [
+        ['client_group_members', true, ['tenant_id', 'group_id', 'client_id']],
+    ];
+
+    public static function isRetired(string $table, bool $unique, array $columns): bool
+    {
+        $sig = SchemaInspector::indexSignature(['unique' => $unique, 'columns' => $columns]);
+        foreach (self::RETIRED_INDEXES as [$t, $u, $c]) {
+            if ($t === $table && SchemaInspector::indexSignature(['unique' => $u, 'columns' => $c]) === $sig) return true;
+        }
+        return false;
+    }
+
     /** Indexes V1 adds beyond the release migrations: production-only indexes (kept and added to fresh installs) and concurrent-uniqueness keys. */
     public const EXTRA_INDEXES = [
+        ['client_group_members', 'client_group_members_period_index', false, ['tenant_id', 'group_id', 'client_id', 'joined_at']],
         ['audit_logs', 'audit_logs_tenant_actor_idx', false, ['tenant_id', 'actor_user_id']],
         ['audit_logs', 'audit_logs_tenant_correlation_idx', false, ['tenant_id', 'correlation_id']],
         ['audit_logs', 'audit_logs_tenant_time_idx', false, ['tenant_id', 'occurred_at']],
@@ -181,7 +200,7 @@ final class SchemaUpgrader
         $wanted = [];
         foreach ($expected['tables'] as $table => $t) {
             foreach ($t['indexes'] as $name => $idx) {
-                if ($name !== 'PRIMARY') {
+                if ($name !== 'PRIMARY' && !self::isRetired($table, (bool) $idx['unique'], $idx['columns'])) {
                     $wanted[] = [$table, $name, $idx['unique'], $idx['columns']];
                 }
             }

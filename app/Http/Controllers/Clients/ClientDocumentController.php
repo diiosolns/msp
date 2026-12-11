@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Clients;
 
+use App\Services\Clients\ClientKycWorkflowService;
+
 use App\Http\Controllers\Controller;
 use App\Models\Clients\ClientDocument;
 use App\Models\Clients\ClientProfile;
@@ -88,6 +90,7 @@ class ClientDocumentController extends Controller
 
         try {
             $record = DB::transaction(function () use ($data, $upload, &$path) {
+                $this->lockClientForDocumentChange((int) $data['client_id']);
                 // File location and metadata are server-managed, never supplied by the browser.
                 $record = new ClientDocument();
                 $record->fill($data);
@@ -99,6 +102,8 @@ class ClientDocumentController extends Controller
                     'mime_type' => $upload->getMimeType(),
                     'file_size' => $upload->getSize(),
                 ]);
+                ClientKycWorkflowService::invalidate((int) $record->tenant_id, (int) $record->client_id, 'document_added',
+                    'Document #'.$record->id.' ('.$record->document_type.') added.');
                 return $record;
             });
         } catch (Throwable $e) {
@@ -192,6 +197,7 @@ class ClientDocumentController extends Controller
 
         try {
             DB::transaction(function () use ($record, $data, $upload, &$newPath, $substantiveChange, $oldStatus) {
+                $this->lockClientForDocumentChange((int) $record->client_id);
                 if ($upload !== null) {
                     $newPath = $this->storeFile($upload, $record);
                     $data['storage_disk'] = self::DISK;
@@ -202,23 +208,8 @@ class ClientDocumentController extends Controller
                 $record->update($data);
                 // Invalidate KYC in the same database transaction as the document change.
                 if ($substantiveChange || $oldStatus !== $data['status']) {
-                    $client = DB::table('client_profiles')->where('tenant_id',$this->access->id())
-                        ->where('id',$record->client_id)->lockForUpdate()->first();
-                    if ($client && in_array($client->kyc_status,['approved','verified'],true)) {
-                        DB::table('client_profiles')->where('tenant_id',$this->access->id())
-                            ->where('id',$record->client_id)->update([
-                                'kyc_status'=>'pending','kyc_assigned_to'=>null,
-                                'kyc_decided_by'=>null,'kyc_decided_at'=>null,'updated_at'=>now(),
-                            ]);
-                        DB::table('client_kyc_events')->insert([
-                            'tenant_id'=>$this->access->id(),'client_id'=>$record->client_id,
-                            'actor_id'=>auth()->id(),'action'=>'document_changed',
-                            'from_status'=>$client->kyc_status,'to_status'=>'pending',
-                            'kyc_version'=>$client->kyc_version,
-                            'notes'=>'Client document changed; KYC requires reassessment.',
-                            'created_at'=>now(),'updated_at'=>now(),
-                        ]);
-                    }
+                    ClientKycWorkflowService::invalidate((int) $this->access->id(), (int) $record->client_id, 'document_changed',
+                        'Document #'.$record->id.' ('.$record->document_type.') changed.');
                 }
             });
         } catch (Throwable $e) {
@@ -237,6 +228,17 @@ class ClientDocumentController extends Controller
     }
 
     /** No destroy method: your supplied resource does not register a delete route. */
+
+    /** Documents of a KYC under review are frozen: the reviewer returns the KYC first (consistent with profile edits). */
+    private function lockClientForDocumentChange(int $clientId): void
+    {
+        $status = DB::table('client_profiles')->where('tenant_id', $this->access->id())->where('id', $clientId)
+            ->lockForUpdate()->value('kyc_status');
+        if ($status === 'submitted') {
+            throw ValidationException::withMessages(['client_id' =>
+                'KYC is under review. Ask the reviewer to return it before changing documents.']);
+        }
+    }
 
     private function validatedData(Request $request, bool $creating): array
     {

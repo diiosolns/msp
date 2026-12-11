@@ -5,6 +5,7 @@ namespace App\Services\Loans;
 use App\Support\Money\Decimal;
 use App\Models\Loans\LoanAccount;
 use App\Models\Loans\LoanApplication;
+use App\Services\Clients\ClientEligibility;
 use App\Support\TenantAccess;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -54,6 +55,7 @@ class LoanAccountService
                     'application' => 'Only finally approved applications can open a loan account.',
                 ]);
             }
+            ClientEligibility::assertCredit($tenantId, (int) $app->client_id, 'application');
 
             $amount = (string) ($app->approved_amount ?? '0');
             if (!is_numeric($amount) || !Decimal::isPositive($amount) ||

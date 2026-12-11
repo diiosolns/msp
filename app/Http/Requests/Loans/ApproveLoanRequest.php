@@ -16,8 +16,9 @@ class ApproveLoanRequest extends FormRequest
     {
         return [
             'decision' => ['required', Rule::in(['approved', 'rejected', 'returned'])],
-            'approved_amount' => ['required_if:decision,approved', 'nullable', 'numeric', 'gt:0', 'decimal:0,4'],
+            'approved_amount' => ['required_if:decision,approved', 'nullable', 'regex:/^\\d{1,16}(?:\\.\\d{1,4})?$/'],
             'notes' => ['required_if:decision,rejected,returned', 'nullable', 'string', 'max:2000'],
+            'decision_token' => ['required', 'string', 'size:64'],
         ];
     }
 }

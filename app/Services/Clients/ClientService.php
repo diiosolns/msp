@@ -58,16 +58,12 @@ class ClientService extends BaseService
             if ($contacts !== null) $this->saveContacts($locked, $contacts, true);
             $extraChanged = $this->supplementaryChanged($locked, $extra);
             $this->saveSupplementary($locked, $extra);
-            // Profile changes invalidate prior KYC approval. Preserve financial account status.
-            if (($profileChanged || $contactsChanged || $extraChanged) && in_array($locked->kyc_status, ['approved','verified'], true)) {
-                $old = $locked->kyc_status;
-                $locked->update(['kyc_status'=>'pending', 'kyc_assigned_to'=>null, 'kyc_decided_by'=>null, 'kyc_decided_at'=>null]);
-                if (\Illuminate\Support\Facades\Schema::hasTable('client_kyc_events')) DB::table('client_kyc_events')->insert([
-                    'tenant_id'=>$locked->tenant_id,'client_id'=>$locked->id,'actor_id'=>auth()->id(),
-                    'action'=>'profile_changed','from_status'=>$old,'to_status'=>'pending',
-                    'kyc_version'=>$locked->kyc_version ?? 0,'notes'=>'Profile or next-of-kin updated; KYC must be reassessed.',
-                    'created_at'=>now(),'updated_at'=>now(),
-                ]);
+            // Material changes invalidate any KYC review in progress or completed (ClientKycWorkflowService::invalidate).
+            // Financial account status is preserved.
+            if ($profileChanged || $contactsChanged || $extraChanged) {
+                ClientKycWorkflowService::invalidate((int) $locked->tenant_id, (int) $locked->id, 'profile_changed',
+                    'Profile, next-of-kin, address or employment updated.');
+                $locked->refresh();
             }
             $this->audit->record('clientprofile.updated', $locked, $before, $locked->getAttributes());
             return $locked->fresh(['clientContacts']);

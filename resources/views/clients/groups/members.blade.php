@@ -14,7 +14,7 @@
             <div class="col-auto ms-auto d-print-none">
                 <div class="btn-list">
                     <a href="{{ route('clients.groups.show', $record->id) }}" class="btn btn-outline-secondary">Back to Group</a>
-                    @if (Route::has('clients.groups.members.store'))
+                    @if (Route::has('clients.groups.members.store') && ($canManage ?? false))
                         <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addGroupMemberModal">
                             <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14" /></svg>
                             Add Member
@@ -134,7 +134,7 @@
                                 </td>
                                 <td data-label="Actions" class="text-end">
                                     <div class="btn-list flex-nowrap justify-content-end">
-                                        @if (Route::has('clients.groups.members.update'))
+                                        @if (Route::has('clients.groups.members.update') && ($canManage ?? false))
                                             <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editMemberModal{{ $member->id }}">Edit</button>
                                         @endif
                                         @if (Route::has('clients.groups.members.destroy'))
@@ -151,7 +151,7 @@
                             <tr>
                                 <td colspan="6" class="text-center py-5">
                                     <div class="text-secondary mb-2">No members have been registered for this group.</div>
-                                    @if (Route::has('clients.groups.members.store'))
+                                    @if (Route::has('clients.groups.members.store') && ($canManage ?? false))
                                         <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#addGroupMemberModal">Add First Member</button>
                                     @endif
                                 </td>
@@ -168,7 +168,7 @@
 </div>
 
 {{-- Add member: $availableClients should include only eligible clients from the active tenant/accessible branch. --}}
-@if (Route::has('clients.groups.members.store'))
+@if (Route::has('clients.groups.members.store') && ($canManage ?? false))
     <div class="modal modal-blur fade" id="addGroupMemberModal" tabindex="-1" aria-labelledby="addGroupMemberModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
@@ -222,7 +222,7 @@
 @endif
 
 {{-- Each edit form updates only membership metadata; client_id and group_id are not editable. --}}
-@if (Route::has('clients.groups.members.update'))
+@if (Route::has('clients.groups.members.update') && ($canManage ?? false))
     @foreach ($groupMembers as $member)
         <div class="modal modal-blur fade" id="editMemberModal{{ $member->id }}" tabindex="-1" aria-labelledby="editMemberModalLabel{{ $member->id }}" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered">
