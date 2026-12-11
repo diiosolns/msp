@@ -148,6 +148,27 @@ Rehearsal on a copy of `msp_upgrade` (`V1_LOAN_LIFECYCLE.md` §4):
 - all three indexes were added;
 - a rerun is a no-op, and rollback and re-migrate work.
 
+## 4c. Phase 7 migration
+
+`2026_12_16_000001_v1_savings_lifecycle` is additive and resumable. It adds:
+- nullable columns on `savings_accounts` (`opened_by`, `approved_by`, `approved_at`, `activated_at`), `savings_holds`
+  (`expires_at`, `release_note`), `savings_transactions` (`purpose`, `fee_amount`, `related_transaction_id`,
+  `reversal_reason`) and `savings_interest_accruals` (`capitalised_by_transaction_id`);
+- the indexes `savings_tx_related_index` and `savings_holds_account_status_index`
+  (`savings_account_id, status, expires_at`, ordered so it does not displace the release FK index);
+- the unique indexes `savings_tx_payment_unique` (one savings posting per payment) and, if missing,
+  `sia_tenant_account_date_unique` (one accrual per account and day), each only when the existing rows are clean,
+  otherwise logged as `v1.phase7.unique_index_skipped`;
+- the permission codes `savings.accounts.approve` and `savings.transactions.reverse` with their default role grants.
+
+`down()` refuses once Phase 7 data exists. Legacy savings rows are not rewritten.
+
+Rehearsal on a disposable copy of `msp_upgrade` (`V1_SAVINGS_LIFECYCLE.md` §6):
+- after rollback and re-migrate, the fingerprints are equal (122 tables, 4 058 rows, 0 differences), and a rerun is a no-op;
+- the original columns of the five savings tables are identical per row;
+- every index was added;
+- the schema audit reports no blocker.
+
 ## 5. Tests
 
 | Test | Proves |
@@ -155,6 +176,7 @@ Rehearsal on a copy of `msp_upgrade` (`V1_LOAN_LIFECYCLE.md` §4):
 | `SchemaUpgradeTest` (own disposable database `msp_upgrade_test`) | fresh install = release schema + V1 indexes, no blocker/warning; production-shaped database (FKs dropped, MyISAM, HASH uniques) upgraded through two injected interruptions with identical fingerprints; orphan and duplicate rows are kept, reported with their ids, and their constraints are added only after a reviewed correction; the audit detects engine, HASH, float money and ledger drift; the fingerprint detects a one-row edit |
 | `MoneyPrecisionTest` | every model DECIMAL cast equals the column scale (111 columns); `0.0001`, `9999999999999999.9999` and `18.12345678` round-trip exactly |
 | `MoneyRollbackTest` | a write failure injected before a chosen statement leaves the whole database byte-for-byte equal (fingerprint) in: journal posting (balances, status, events, audit), platform journal create/post/reverse, fiscal-year creation, penalty assessment/waiver, repayment capture and posting (allocations, schedule, loan balances, status, audit). Each ends with an uninjected run proving the fixture was real. |
+| `SavingsRollbackTest` | the same injection for savings: settlement completion (fee row, transaction, account balances, audit, settlement status), interest accrual and capitalisation roll back completely; a posted journal whose savings follow-up fails stays posted and is applied later exactly once |
 | `Unit/DecimalTest`, `Unit/ScheduleGeneratorTest` | exact arithmetic beyond double precision; schedule principal sums exactly to the loan, half-up cents, remainder on the last installment |
 
 ## 6. Open items

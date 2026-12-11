@@ -27,7 +27,19 @@ final class SavingsAccountController extends Controller
     public function show(int $account)
     {
         $record=$this->scope->account($account, 'savings.accounts.view')->load(['client','savingsProduct','branch']);
-        return view('savings.accounts.show', ['record'=>$record,
+        $balances = null;
+        if (in_array($record->status, ['active', 'approved'], true)) {
+            // Read-only view: expired holds no longer restrict, even before the next posting marks them expired.
+            $available = \App\Services\Savings\SavingsMoney::units((string) $record->ledger_balance)
+                - \App\Services\Savings\SavingsBalances::holdUnits((int) $record->tenant_id, (int) $record->id);
+            $balances = ['available' => $available, 'withdrawable' => \App\Services\Savings\SavingsBalances::withdrawableUnits($record, $available),
+                'fee' => \App\Services\Savings\SavingsTerms::withdrawalFee($record->savingsProduct)];
+        }
+        return view('savings.accounts.show', ['record'=>$record, 'balances'=>$balances,
+            'reconciliation'=>app(\App\Services\Savings\SavingsLedgerReconciliation::class)->check($record),
+            'can'=>['decide'=>$this->scope->can('savings.accounts.approve'), 'close'=>$this->scope->can('savings.accounts.close'),
+                'interest'=>$this->scope->can('savings.interest.post'), 'deposit'=>$this->scope->can('savings.deposits.create'),
+                'withdraw'=>$this->scope->can('savings.withdrawals.create'), 'hold'=>$this->scope->can('savings.holds.create')],
             'transactions'=>$record->savingsTransactions()->orderByDesc('id')->limit(20)->get(),
             'holds'=>$record->savingsHolds()->orderByDesc('id')->limit(20)->get(),
             'interest'=>$record->savingsInterestAccruals()->orderByDesc('accrual_date')->limit(20)->get()]);
@@ -46,7 +58,29 @@ final class SavingsAccountController extends Controller
         $data=$request->validate(['branch_id'=>['required','integer'],'client_id'=>['required','integer'],
             'savings_product_id'=>['required','integer']]);
         $record=$this->service->open($data);
-        return redirect()->route('savings.accounts.show',$record->id)->with('success','Account opened with zero balances. Post a confirmed deposit separately.');
+        return redirect()->route('savings.accounts.show',$record->id)->with('success','Account opening recorded; it awaits approval by an independent checker.');
+    }
+    /** POST savings/accounts/{account}/decide: checker approves or rejects an opening. */
+    public function decide(Request $request, int $account)
+    {
+        $data=$request->validate(['decision'=>['required','in:approved,rejected'],'note'=>['nullable','string','max:1000']]);
+        $record=$this->service->decide($account,$data['decision'],$data['note'] ?? null);
+        return redirect()->route('savings.accounts.show',$record->id)->with('success', match ($record->status) {
+            'approved' => 'Account approved; it becomes active when the opening deposit is posted.',
+            'active' => 'Account approved and active.', default => 'Account opening rejected.' });
+    }
+    /** POST savings/accounts/{account}/close: close an account whose balances are all zero. */
+    public function close(int $account)
+    {
+        $this->service->close($account);
+        return redirect()->route('savings.accounts.show',$account)->with('success','Account closed.');
+    }
+    /** POST savings/accounts/{account}/interest/capitalise: accounting maker drafts the interest journal. */
+    public function capitalise(Request $request, int $account)
+    {
+        $data=$request->validate(['posting_date'=>['required','date_format:Y-m-d','before_or_equal:today'],'closing'=>['nullable','boolean']]);
+        $journal=app(\App\Services\Savings\SavingsInterestService::class)->prepareCapitalisation($account,$data['posting_date'],(bool) ($data['closing'] ?? false));
+        return redirect()->route('accounting.journals.show',$journal)->with('success','Interest capitalisation journal drafted. Submit it to an independent checker; posting credits the account.');
     }
     private function branches()
     {

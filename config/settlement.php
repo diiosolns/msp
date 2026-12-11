@@ -66,6 +66,12 @@ return [
      *   loan.repayment.penalty    Dr channel / Cr penalty income              penalty part of a receipt
      *   loan.write_off            Dr loan-loss expense (or allowance) / Cr loan portfolio   principal written off
      *   loan.recovery             Dr channel / Cr recoveries income           receipt on a written-off loan
+     *
+     * Phase 7 savings events:
+     *   savings.deposit           Dr channel / Cr savings deposits (liability)
+     *   savings.withdrawal        Dr savings deposits / Cr channel            the payout
+     *   savings.withdrawal.fee    Dr savings deposits / Cr fee income         product withdrawal fee, same journal
+     *   savings.interest          Dr interest expense / Cr savings deposits   capitalised interest (no money moves)
      */
     'sources' => [
         'loan_disbursement' => ['event' => 'loan.disbursement', 'direction' => 'outbound', 'module' => 'loans'],

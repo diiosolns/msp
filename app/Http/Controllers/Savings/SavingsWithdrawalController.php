@@ -18,7 +18,7 @@ final class SavingsWithdrawalController extends Controller
     {
         $this->scope->authorize('savings.withdrawals.create');
         $data=$request->validate(['savings_account_id'=>['required','integer'],
-            'amount'=>['required','numeric','gt:0','decimal:0,4'], 'value_date'=>['required','date_format:Y-m-d']]);
+            'amount'=>['required','numeric','gt:0','decimal:0,4'], 'value_date'=>['required','date_format:Y-m-d'], 'closing'=>['nullable','boolean']]);
         $tx=$this->service->initiate((int) $data['savings_account_id'],'withdrawal',$data);
         return redirect()->route('savings.transactions.show',$tx->id)->with('success','Withdrawal instruction created; awaiting approval and verified settlement.');
     }

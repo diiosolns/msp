@@ -46,6 +46,16 @@ final class SavingsProductController extends Controller
         $record = $this->service->update($product, $this->validateProduct($request, $product));
         return redirect()->route('savings.products.show', $record->id)->with('success','Savings product updated.');
     }
+    /** Phase 7: new values must be terms V1 can apply; an unchanged legacy value is kept as it is (shown as unsupported). */
+    private function supported(string $field, ?int $id, callable $ok, string $hint): \Closure
+    {
+        $current = $id ? SavingsProduct::query()->where('tenant_id', $this->scope->tenantId())->whereKey($id)->value($field) : null;
+        return function (string $attribute, mixed $value, \Closure $fail) use ($current, $ok, $hint) {
+            if (!$ok((string) $value) && (string) $value !== (string) $current) {
+                $fail("Unsupported value; use {$hint}.");
+            }
+        };
+    }
     private function validateProduct(Request $request, ?int $id = null): array
     {
         $this->scope->authorize($id ? 'savings.products.update' : 'savings.products.create');
@@ -57,8 +67,8 @@ final class SavingsProductController extends Controller
             'min_opening_balance'=>['required','numeric','min:0','decimal:0,4'],
             'min_balance'=>['required','numeric','min:0','decimal:0,4','lte:min_opening_balance'],
             'annual_interest_rate'=>['required','numeric','between:0,100','decimal:0,8'],
-            'interest_calculation'=>['required','string','max:60'],
-            'interest_posting_frequency'=>['required','string','max:60'],
+            'interest_calculation'=>['required','string','max:60',$this->supported('interest_calculation', $id, fn ($v) => \App\Services\Savings\SavingsTerms::calculation($v) !== null, 'daily_balance or none')],
+            'interest_posting_frequency'=>['required','string','max:60',$this->supported('interest_posting_frequency', $id, fn ($v) => \App\Services\Savings\SavingsTerms::frequency($v) !== null, 'monthly, quarterly, semi_annually or annually')],
             'withdrawal_limit'=>['nullable','integer','min:0'],
             'withdrawal_fee'=>['nullable','numeric','min:0','decimal:0,4'],
             'status'=>['required',Rule::in(['active','inactive'])],

@@ -23,7 +23,7 @@ use Illuminate\Validation\ValidationException;
 final class DomainJournalService
 {
     /** source_module values the posting engine accepts besides manual journals and reversal drafts. */
-    public const MODULES = ['settlement', 'bank_reconciliation', 'payment_reconciliation', 'loans'];
+    public const MODULES = ['settlement', 'bank_reconciliation', 'payment_reconciliation', 'loans', 'savings'];
 
     public function __construct(
         private readonly BankingAccess $access,

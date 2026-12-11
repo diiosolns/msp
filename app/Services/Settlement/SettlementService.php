@@ -353,6 +353,11 @@ final class SettlementService
                 $e->getStatusCode() === 403 ? 'Awaiting completion by a user authorised for the ' . $p->source_type . ' record.' : $e->getMessage());
         } catch (ValidationException $e) {
             $this->note((int) $p->id, 'exception', implode(' ', collect($e->errors())->flatten()->all()));
+        } catch (\Throwable $e) {
+            // Phase 7: an unexpected failure (deadlock, lost connection) must not turn a posted journal into an error page.
+            // complete() rolled its own transaction back; the settlement stays journal_posted and can be completed again.
+            report($e);
+            $this->note((int) $p->id, 'journal_posted', 'Completion failed (' . class_basename($e) . '); complete the settlement again.');
         }
     }
 
@@ -396,10 +401,20 @@ final class SettlementService
         abort_unless(in_array($p->settlement_status, ['journal_posted', 'exception'], true) && $p->journal_entry_id, 422,
             'The settlement journal must be posted before the record can be completed.');
         DB::table('pay_transactions')->where('id', $p->id)->increment('settlement_attempts');
-        $this->sources->finalize((string) $p->source_type, (int) $p->source_id, (int) $p->id, (int) $p->journal_entry_id,
-            (string) ($p->provider_reference ?? $p->evidence_reference));
-        DB::table('pay_transactions')->where('id', $p->id)->update(['settlement_status' => 'completed', 'settlement_error' => null, 'updated_at' => now()]);
-        $this->access->record('settlement.completed', 'pay_transactions', $p->id, ['settlement_status' => $p->settlement_status], ['settlement_status' => 'completed']);
+        // Phase 7: the business record, its balances, the settlement status and the audit entries commit together.
+        // The payment row is locked first, so a second completion waits and then sees 'completed'.
+        DB::transaction(function () use ($tenant, $p) {
+            $locked = $this->lock($tenant, (int) $p->id);
+            if ($locked->settlement_status === 'completed') {
+                return;
+            }
+            abort_unless(in_array($locked->settlement_status, ['journal_posted', 'exception'], true) && $locked->journal_entry_id, 422,
+                'The settlement journal must be posted before the record can be completed.');
+            $this->sources->finalize((string) $locked->source_type, (int) $locked->source_id, (int) $locked->id, (int) $locked->journal_entry_id,
+                (string) ($locked->provider_reference ?? $locked->evidence_reference));
+            DB::table('pay_transactions')->where('id', $locked->id)->update(['settlement_status' => 'completed', 'settlement_error' => null, 'updated_at' => now()]);
+            $this->access->record('settlement.completed', 'pay_transactions', $locked->id, ['settlement_status' => $locked->settlement_status], ['settlement_status' => 'completed']);
+        }, 3);
         return $p->fresh();
     }
 

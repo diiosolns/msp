@@ -1,10 +1,10 @@
 {
-    "generated_at": "2026-12-11T09:27:18+00:00",
+    "generated_at": "2026-12-11T10:36:34+00:00",
     "generator": "tools/v1/route_inventory.php",
     "laravel": "13.35.0",
     "counts": {
-        "source_registrations": 589,
-        "runtime_routes": 589,
+        "source_registrations": 594,
+        "runtime_routes": 594,
         "shadowed_registrations": 0,
         "overwritten_names": 0,
         "order_captured": 0,
@@ -17,15 +17,15 @@
         "Platform Billing Manager": 14,
         "Platform Support Agent": 7,
         "Platform Security Auditor": 9,
-        "Institution Owner": 190,
+        "Institution Owner": 192,
         "Institution Administrator": 106,
-        "Branch Manager": 70,
+        "Branch Manager": 75,
         "Loan Officer": 34,
         "Credit Analyst": 27,
         "Credit Approver": 15,
-        "Cashier": 17,
+        "Cashier": 20,
         "Savings Officer": 15,
-        "Accountant": 55,
+        "Accountant": 58,
         "Collections Officer": 17,
         "Compliance Officer": 16,
         "Institution Auditor": 58,
@@ -324,6 +324,7 @@
             "roles.create",
             "roles.update",
             "roles.view",
+            "savings.accounts.approve",
             "savings.accounts.close",
             "savings.accounts.create",
             "savings.accounts.view",
@@ -340,6 +341,7 @@
             "savings.transactions.approve",
             "savings.transactions.cancel",
             "savings.transactions.post",
+            "savings.transactions.reverse",
             "savings.transactions.view",
             "savings.withdrawals.create",
             "tenant.dashboard.export",
@@ -532,12 +534,17 @@
             "reports.portfolio",
             "reports.savings",
             "reports.view",
+            "savings.accounts.approve",
+            "savings.accounts.close",
             "savings.accounts.create",
             "savings.accounts.view",
             "savings.dashboard.view",
+            "savings.holds.release",
             "savings.holds.view",
             "savings.interest.view",
             "savings.products.view",
+            "savings.transactions.approve",
+            "savings.transactions.cancel",
             "savings.transactions.view",
             "tenant.dashboard.export",
             "tenant.dashboard.view",
@@ -640,6 +647,9 @@
             "payments.view",
             "savings.accounts.view",
             "savings.deposits.create",
+            "savings.holds.view",
+            "savings.transactions.cancel",
+            "savings.transactions.post",
             "savings.transactions.view",
             "savings.withdrawals.create",
             "tenant.dashboard.view",
@@ -715,6 +725,9 @@
             "reports.savings",
             "reports.view",
             "savings.accounts.view",
+            "savings.interest.post",
+            "savings.interest.view",
+            "savings.transactions.reverse",
             "savings.transactions.view",
             "tenant.dashboard.view",
             "tenant.view"
@@ -26806,6 +26819,9 @@
                 "writes": {
                     "audit_logs": [
                         "insert"
+                    ],
+                    "savings_holds": [
+                        "update"
                     ]
                 },
                 "model_instance_writes": true,
@@ -26823,13 +26839,20 @@
                     "App\\Support\\TenantAccess::manage",
                     "App\\Support\\TenantAccess::canManage",
                     "App\\Services\\Savings\\SavingsTransactionService::initiate",
+                    "App\\Services\\Savings\\SavingsTransactionService::assertClosingWithdrawal",
+                    "App\\Models\\Savings\\SavingsAccount::savingsHolds",
+                    "App\\Models\\Savings\\SavingsAccount::savingsTransactions",
+                    "App\\Models\\Savings\\SavingsAccount::savingsInterestAccruals",
+                    "App\\Services\\Savings\\SavingsMoney::units",
+                    "App\\Services\\Savings\\SavingsMoney::format",
                     "App\\Services\\Savings\\SavingsAccess::accounts",
                     "App\\Services\\Savings\\SavingsAccess::tenantId",
                     "App\\Services\\Savings\\SavingsAccess::branchIds",
                     "App\\Services\\Savings\\SavingsAccess::audit",
                     "App\\Support\\TenantAccess::record",
-                    "App\\Services\\Savings\\SavingsMoney::units",
-                    "App\\Services\\Savings\\SavingsMoney::format"
+                    "App\\Services\\Savings\\SavingsBalances::refresh",
+                    "App\\Services\\Savings\\SavingsTerms::withdrawalFee",
+                    "App\\Services\\Savings\\SavingsBalances::withdrawableUnits"
                 ]
             },
             "roles": {
@@ -26977,6 +27000,9 @@
                 "writes": {
                     "audit_logs": [
                         "insert"
+                    ],
+                    "savings_holds": [
+                        "update"
                     ]
                 },
                 "model_instance_writes": true,
@@ -26994,13 +27020,20 @@
                     "App\\Support\\TenantAccess::manage",
                     "App\\Support\\TenantAccess::canManage",
                     "App\\Services\\Savings\\SavingsTransactionService::initiate",
+                    "App\\Services\\Savings\\SavingsTransactionService::assertClosingWithdrawal",
+                    "App\\Models\\Savings\\SavingsAccount::savingsHolds",
+                    "App\\Models\\Savings\\SavingsAccount::savingsTransactions",
+                    "App\\Models\\Savings\\SavingsAccount::savingsInterestAccruals",
+                    "App\\Services\\Savings\\SavingsMoney::units",
+                    "App\\Services\\Savings\\SavingsMoney::format",
                     "App\\Services\\Savings\\SavingsAccess::accounts",
                     "App\\Services\\Savings\\SavingsAccess::tenantId",
                     "App\\Services\\Savings\\SavingsAccess::branchIds",
                     "App\\Services\\Savings\\SavingsAccess::audit",
                     "App\\Support\\TenantAccess::record",
-                    "App\\Services\\Savings\\SavingsMoney::units",
-                    "App\\Services\\Savings\\SavingsMoney::format"
+                    "App\\Services\\Savings\\SavingsBalances::refresh",
+                    "App\\Services\\Savings\\SavingsTerms::withdrawalFee",
+                    "App\\Services\\Savings\\SavingsBalances::withdrawableUnits"
                 ]
             },
             "roles": {
@@ -27031,7 +27064,7 @@
             "name": "savings.transactions.approve",
             "action": "App\\Http\\Controllers\\Savings\\SavingsTransactionController@approve",
             "resolution": "ok",
-            "source": "app/Http/Controllers/Savings/SavingsTransactionController.php:33",
+            "source": "app/Http/Controllers/Savings/SavingsTransactionController.php:34",
             "middleware": [
                 "web",
                 "auth",
@@ -27067,6 +27100,9 @@
                 "writes": {
                     "audit_logs": [
                         "insert"
+                    ],
+                    "savings_holds": [
+                        "update"
                     ]
                 },
                 "model_instance_writes": true,
@@ -27079,19 +27115,28 @@
                 "traced": [
                     "App\\Http\\Controllers\\Savings\\SavingsTransactionController::approve",
                     "App\\Services\\Savings\\SavingsTransactionService::approve",
+                    "App\\Services\\Savings\\SavingsTransactionService::assertClosingWithdrawal",
+                    "App\\Models\\Savings\\SavingsAccount::savingsHolds",
+                    "App\\Models\\Savings\\SavingsAccount::savingsTransactions",
+                    "App\\Models\\Savings\\SavingsAccount::savingsInterestAccruals",
+                    "App\\Services\\Savings\\SavingsMoney::units",
+                    "App\\Services\\Savings\\SavingsMoney::format",
                     "App\\Services\\Savings\\SavingsAccess::authorize",
                     "App\\Support\\TenantAccess::manage",
                     "App\\Services\\Savings\\SavingsAccess::related",
                     "App\\Services\\Savings\\SavingsAccess::tenantId",
                     "App\\Services\\Savings\\SavingsAccess::branchIds",
+                    "App\\Services\\Savings\\SavingsAccess::accounts",
                     "App\\Services\\Savings\\SavingsAccess::audit",
-                    "App\\Support\\TenantAccess::record"
+                    "App\\Support\\TenantAccess::record",
+                    "App\\Services\\Savings\\SavingsBalances::refresh",
+                    "App\\Services\\Savings\\SavingsBalances::withdrawableUnits"
                 ]
             },
             "roles": {
                 "Institution Owner": "all",
                 "Institution Administrator": "none",
-                "Branch Manager": "none",
+                "Branch Manager": "all",
                 "Loan Officer": "none",
                 "Credit Analyst": "none",
                 "Credit Approver": "none",
@@ -27116,7 +27161,7 @@
             "name": "savings.transactions.cancel",
             "action": "App\\Http\\Controllers\\Savings\\SavingsTransactionController@cancel",
             "resolution": "ok",
-            "source": "app/Http/Controllers/Savings/SavingsTransactionController.php:38",
+            "source": "app/Http/Controllers/Savings/SavingsTransactionController.php:63",
             "middleware": [
                 "web",
                 "auth",
@@ -27176,11 +27221,11 @@
             "roles": {
                 "Institution Owner": "all",
                 "Institution Administrator": "none",
-                "Branch Manager": "none",
+                "Branch Manager": "all",
                 "Loan Officer": "none",
                 "Credit Analyst": "none",
                 "Credit Approver": "none",
-                "Cashier": "none",
+                "Cashier": "all",
                 "Savings Officer": "none",
                 "Accountant": "none",
                 "Collections Officer": "none",
@@ -27283,7 +27328,7 @@
             "name": "savings.holds.store",
             "action": "App\\Http\\Controllers\\Savings\\SavingsHoldController@store",
             "resolution": "ok",
-            "source": "app/Http/Controllers/Savings/SavingsHoldController.php:36",
+            "source": "app/Http/Controllers/Savings/SavingsHoldController.php:37",
             "middleware": [
                 "web",
                 "auth",
@@ -27317,6 +27362,9 @@
                 "writes": {
                     "audit_logs": [
                         "insert"
+                    ],
+                    "savings_holds": [
+                        "update"
                     ]
                 },
                 "model_instance_writes": true,
@@ -27340,7 +27388,9 @@
                     "App\\Services\\Savings\\SavingsAccess::audit",
                     "App\\Support\\TenantAccess::record",
                     "App\\Services\\Savings\\SavingsMoney::units",
-                    "App\\Services\\Savings\\SavingsMoney::format"
+                    "App\\Services\\Savings\\SavingsBalances::refresh",
+                    "App\\Services\\Savings\\SavingsMoney::format",
+                    "App\\Services\\Savings\\SavingsBalances::pendingWithdrawalUnits"
                 ]
             },
             "roles": {
@@ -27371,7 +27421,7 @@
             "name": "savings.holds.release",
             "action": "App\\Http\\Controllers\\Savings\\SavingsHoldController@release",
             "resolution": "ok",
-            "source": "app/Http/Controllers/Savings/SavingsHoldController.php:44",
+            "source": "app/Http/Controllers/Savings/SavingsHoldController.php:45",
             "middleware": [
                 "web",
                 "auth",
@@ -27407,6 +27457,9 @@
                 "writes": {
                     "audit_logs": [
                         "insert"
+                    ],
+                    "savings_holds": [
+                        "update"
                     ]
                 },
                 "model_instance_writes": true,
@@ -27427,6 +27480,7 @@
                     "App\\Services\\Savings\\SavingsAccess::accounts",
                     "App\\Services\\Savings\\SavingsAccess::audit",
                     "App\\Support\\TenantAccess::record",
+                    "App\\Services\\Savings\\SavingsBalances::refresh",
                     "App\\Services\\Savings\\SavingsMoney::units",
                     "App\\Services\\Savings\\SavingsMoney::format"
                 ]
@@ -27434,7 +27488,7 @@
             "roles": {
                 "Institution Owner": "all",
                 "Institution Administrator": "none",
-                "Branch Manager": "none",
+                "Branch Manager": "all",
                 "Loan Officer": "none",
                 "Credit Analyst": "none",
                 "Credit Approver": "none",
@@ -27451,6 +27505,508 @@
         },
         {
             "seq": 339,
+            "origin": "route-file",
+            "methods": [
+                "POST"
+            ],
+            "uri": "savings/accounts/{account}/decide",
+            "name": "savings.accounts.decide",
+            "action": "App\\Http\\Controllers\\Savings\\SavingsAccountController@decide",
+            "resolution": "ok",
+            "source": "app/Http/Controllers/Savings/SavingsAccountController.php:64",
+            "middleware": [
+                "web",
+                "auth",
+                "tenant",
+                "throttle:20,1"
+            ],
+            "wheres": {
+                "account": "[0-9]+"
+            },
+            "context": "tenant",
+            "runtime_active": true,
+            "shadowed": [],
+            "name_overwritten": false,
+            "analysis": {
+                "permission_codes": [
+                    "savings.accounts.approve"
+                ],
+                "checked_codes": [],
+                "non_catalogue_codes": [],
+                "gate_abilities": [
+                    "savings.accounts.approve"
+                ],
+                "tenant_access_manage": true,
+                "policy_permitted_helper": false,
+                "owner_bypass": false,
+                "platform_admin_check": false,
+                "tenant_scoped": true,
+                "branch_scoped": true,
+                "maker_checker": false,
+                "amount_limit": false,
+                "transaction": true,
+                "row_lock": true,
+                "audit": true,
+                "writes": {
+                    "audit_logs": [
+                        "insert"
+                    ]
+                },
+                "model_instance_writes": true,
+                "views": [],
+                "redirect_routes": [
+                    "savings.accounts.show"
+                ],
+                "json": false,
+                "download": false,
+                "abort_501": false,
+                "uses_scoped_records": false,
+                "traced": [
+                    "App\\Http\\Controllers\\Savings\\SavingsAccountController::decide",
+                    "App\\Services\\Savings\\SavingsAccountService::decide",
+                    "App\\Services\\Savings\\SavingsAccess::authorize",
+                    "App\\Support\\TenantAccess::manage",
+                    "App\\Services\\Savings\\SavingsAccess::accounts",
+                    "App\\Services\\Savings\\SavingsAccess::tenantId",
+                    "App\\Services\\Savings\\SavingsAccess::branchIds",
+                    "App\\Services\\Savings\\SavingsAccess::audit",
+                    "App\\Support\\TenantAccess::record",
+                    "App\\Services\\Savings\\SavingsMoney::units",
+                    "App\\Services\\Savings\\SavingsMoney::format"
+                ]
+            },
+            "roles": {
+                "Institution Owner": "all",
+                "Institution Administrator": "none",
+                "Branch Manager": "all",
+                "Loan Officer": "none",
+                "Credit Analyst": "none",
+                "Credit Approver": "none",
+                "Cashier": "none",
+                "Savings Officer": "none",
+                "Accountant": "none",
+                "Collections Officer": "none",
+                "Compliance Officer": "none",
+                "Institution Auditor": "none",
+                "Read Only": "none",
+                "__institution_owner_flag": "role-dependent",
+                "__platform_admin": "requires tenant membership; Gate::before returns true"
+            }
+        },
+        {
+            "seq": 340,
+            "origin": "route-file",
+            "methods": [
+                "POST"
+            ],
+            "uri": "savings/accounts/{account}/close",
+            "name": "savings.accounts.close",
+            "action": "App\\Http\\Controllers\\Savings\\SavingsAccountController@close",
+            "resolution": "ok",
+            "source": "app/Http/Controllers/Savings/SavingsAccountController.php:73",
+            "middleware": [
+                "web",
+                "auth",
+                "tenant",
+                "throttle:20,1"
+            ],
+            "wheres": {
+                "account": "[0-9]+"
+            },
+            "context": "tenant",
+            "runtime_active": true,
+            "shadowed": [],
+            "name_overwritten": false,
+            "analysis": {
+                "permission_codes": [
+                    "savings.accounts.close"
+                ],
+                "checked_codes": [],
+                "non_catalogue_codes": [],
+                "gate_abilities": [
+                    "savings.accounts.close"
+                ],
+                "tenant_access_manage": true,
+                "policy_permitted_helper": false,
+                "owner_bypass": false,
+                "platform_admin_check": false,
+                "tenant_scoped": true,
+                "branch_scoped": true,
+                "maker_checker": false,
+                "amount_limit": false,
+                "transaction": true,
+                "row_lock": true,
+                "audit": true,
+                "writes": {
+                    "audit_logs": [
+                        "insert"
+                    ],
+                    "savings_holds": [
+                        "update"
+                    ]
+                },
+                "model_instance_writes": true,
+                "views": [],
+                "redirect_routes": [
+                    "savings.accounts.show"
+                ],
+                "json": false,
+                "download": false,
+                "abort_501": false,
+                "uses_scoped_records": false,
+                "traced": [
+                    "App\\Http\\Controllers\\Savings\\SavingsAccountController::close",
+                    "App\\Services\\Savings\\SavingsAccountService::close",
+                    "App\\Services\\Savings\\SavingsAccountService::assertClosable",
+                    "App\\Models\\Savings\\SavingsAccount::savingsHolds",
+                    "App\\Models\\Savings\\SavingsAccount::savingsTransactions",
+                    "App\\Models\\Savings\\SavingsAccount::savingsInterestAccruals",
+                    "App\\Services\\Savings\\SavingsMoney::units",
+                    "App\\Services\\Savings\\SavingsAccess::authorize",
+                    "App\\Support\\TenantAccess::manage",
+                    "App\\Services\\Savings\\SavingsAccess::accounts",
+                    "App\\Services\\Savings\\SavingsAccess::tenantId",
+                    "App\\Services\\Savings\\SavingsAccess::branchIds",
+                    "App\\Services\\Savings\\SavingsAccess::audit",
+                    "App\\Support\\TenantAccess::record",
+                    "App\\Services\\Savings\\SavingsBalances::refresh",
+                    "App\\Services\\Savings\\SavingsMoney::format"
+                ]
+            },
+            "roles": {
+                "Institution Owner": "all",
+                "Institution Administrator": "none",
+                "Branch Manager": "all",
+                "Loan Officer": "none",
+                "Credit Analyst": "none",
+                "Credit Approver": "none",
+                "Cashier": "none",
+                "Savings Officer": "none",
+                "Accountant": "none",
+                "Collections Officer": "none",
+                "Compliance Officer": "none",
+                "Institution Auditor": "none",
+                "Read Only": "none",
+                "__institution_owner_flag": "role-dependent",
+                "__platform_admin": "requires tenant membership; Gate::before returns true"
+            }
+        },
+        {
+            "seq": 341,
+            "origin": "route-file",
+            "methods": [
+                "POST"
+            ],
+            "uri": "savings/accounts/{account}/interest/capitalise",
+            "name": "savings.interest.capitalise",
+            "action": "App\\Http\\Controllers\\Savings\\SavingsAccountController@capitalise",
+            "resolution": "ok",
+            "source": "app/Http/Controllers/Savings/SavingsAccountController.php:79",
+            "middleware": [
+                "web",
+                "auth",
+                "tenant",
+                "throttle:20,1"
+            ],
+            "wheres": {
+                "account": "[0-9]+"
+            },
+            "context": "tenant",
+            "runtime_active": true,
+            "shadowed": [],
+            "name_overwritten": false,
+            "analysis": {
+                "permission_codes": [
+                    "accounting.journals.create",
+                    "savings.interest.post"
+                ],
+                "checked_codes": [],
+                "non_catalogue_codes": [],
+                "gate_abilities": [
+                    "savings.interest.post"
+                ],
+                "tenant_access_manage": true,
+                "policy_permitted_helper": false,
+                "owner_bypass": false,
+                "platform_admin_check": false,
+                "tenant_scoped": true,
+                "branch_scoped": true,
+                "maker_checker": true,
+                "amount_limit": false,
+                "transaction": true,
+                "row_lock": true,
+                "audit": true,
+                "writes": {
+                    "acc_journal_entries": [
+                        "insertGetId"
+                    ],
+                    "acc_journal_events": [
+                        "insert"
+                    ],
+                    "acc_journal_lines": [
+                        "insert"
+                    ],
+                    "audit_logs": [
+                        "insert"
+                    ],
+                    "savings_interest_accruals": [
+                        "update"
+                    ]
+                },
+                "model_instance_writes": true,
+                "views": [],
+                "redirect_routes": [
+                    "accounting.journals.show"
+                ],
+                "json": false,
+                "download": false,
+                "abort_501": false,
+                "uses_scoped_records": false,
+                "traced": [
+                    "App\\Http\\Controllers\\Savings\\SavingsAccountController::capitalise",
+                    "App\\Services\\Savings\\SavingsInterestService::prepareCapitalisation",
+                    "App\\Services\\Savings\\SavingsAccess::authorize",
+                    "App\\Support\\TenantAccess::manage",
+                    "App\\Services\\Savings\\SavingsAccess::accounts",
+                    "App\\Services\\Savings\\SavingsAccess::tenantId",
+                    "App\\Services\\Savings\\SavingsAccess::branchIds",
+                    "App\\Services\\Savings\\SavingsAccess::audit",
+                    "App\\Support\\TenantAccess::record",
+                    "App\\Services\\Accounting\\DomainJournalService::draft",
+                    "App\\Services\\Accounting\\DomainJournalService::mapping",
+                    "App\\Services\\Accounting\\DomainJournalService::accounts",
+                    "App\\Services\\Accounting\\DomainJournalService::config",
+                    "App\\Services\\Accounting\\JournalWorkflowAccess::assertWriter",
+                    "App\\Services\\Accounting\\BankingAccess::tenantId",
+                    "App\\Services\\Accounting\\BankingAccess::assertBranch",
+                    "App\\Services\\Accounting\\JournalService::assertOpenPeriod",
+                    "App\\Services\\Accounting\\JournalService::insertLines",
+                    "App\\Services\\Accounting\\JournalWorkflowAccess::event",
+                    "App\\Support\\Money\\Decimal::isValid",
+                    "App\\Support\\Money\\Decimal::isPositive",
+                    "App\\Support\\Money\\Decimal::fmt",
+                    "App\\Support\\Money\\Decimal::add",
+                    "App\\Support\\Money\\Decimal::eq",
+                    "App\\Services\\Savings\\SavingsTerms::interest",
+                    "App\\Services\\Savings\\SavingsTerms::capitalisableThrough",
+                    "App\\Services\\Savings\\SavingsMoney::units",
+                    "App\\Services\\Savings\\SavingsMoney::format"
+                ]
+            },
+            "roles": {
+                "Institution Owner": "all",
+                "Institution Administrator": "none",
+                "Branch Manager": "none",
+                "Loan Officer": "none",
+                "Credit Analyst": "none",
+                "Credit Approver": "none",
+                "Cashier": "none",
+                "Savings Officer": "none",
+                "Accountant": "all",
+                "Collections Officer": "none",
+                "Compliance Officer": "none",
+                "Institution Auditor": "none",
+                "Read Only": "none",
+                "__institution_owner_flag": "role-dependent",
+                "__platform_admin": "requires tenant membership; Gate::before returns true"
+            }
+        },
+        {
+            "seq": 342,
+            "origin": "route-file",
+            "methods": [
+                "POST"
+            ],
+            "uri": "savings/interest/accrue",
+            "name": "savings.interest.accrue",
+            "action": "App\\Http\\Controllers\\Savings\\SavingsInterestController@accrue",
+            "resolution": "ok",
+            "source": "app/Http/Controllers/Savings/SavingsInterestController.php:24",
+            "middleware": [
+                "web",
+                "auth",
+                "tenant",
+                "throttle:10,1"
+            ],
+            "wheres": [],
+            "context": "tenant",
+            "runtime_active": true,
+            "shadowed": [],
+            "name_overwritten": false,
+            "analysis": {
+                "permission_codes": [],
+                "checked_codes": [],
+                "non_catalogue_codes": [],
+                "gate_abilities": [],
+                "tenant_access_manage": false,
+                "policy_permitted_helper": false,
+                "owner_bypass": false,
+                "platform_admin_check": false,
+                "tenant_scoped": false,
+                "branch_scoped": false,
+                "maker_checker": false,
+                "amount_limit": false,
+                "transaction": false,
+                "row_lock": false,
+                "audit": false,
+                "writes": [],
+                "model_instance_writes": false,
+                "views": [],
+                "redirect_routes": [],
+                "json": false,
+                "download": false,
+                "abort_501": false,
+                "uses_scoped_records": false,
+                "traced": [
+                    "App\\Http\\Controllers\\Savings\\SavingsInterestController::accrue"
+                ]
+            },
+            "roles": {
+                "Institution Owner": "member",
+                "Institution Administrator": "member",
+                "Branch Manager": "member",
+                "Loan Officer": "member",
+                "Credit Analyst": "member",
+                "Credit Approver": "member",
+                "Cashier": "member",
+                "Savings Officer": "member",
+                "Accountant": "member",
+                "Collections Officer": "member",
+                "Compliance Officer": "member",
+                "Institution Auditor": "member",
+                "Read Only": "member",
+                "__institution_owner_flag": "role-dependent",
+                "__platform_admin": "requires tenant membership; Gate::before returns true"
+            }
+        },
+        {
+            "seq": 343,
+            "origin": "route-file",
+            "methods": [
+                "POST"
+            ],
+            "uri": "savings/transactions/{transaction}/reverse",
+            "name": "savings.transactions.reverse",
+            "action": "App\\Http\\Controllers\\Savings\\SavingsTransactionController@reverse",
+            "resolution": "ok",
+            "source": "app/Http/Controllers/Savings/SavingsTransactionController.php:44",
+            "middleware": [
+                "web",
+                "auth",
+                "tenant",
+                "throttle:10,1"
+            ],
+            "wheres": {
+                "transaction": "[0-9]+"
+            },
+            "context": "tenant",
+            "runtime_active": true,
+            "shadowed": [],
+            "name_overwritten": false,
+            "analysis": {
+                "permission_codes": [
+                    "accounting.journals.create",
+                    "savings.transactions.reverse"
+                ],
+                "checked_codes": [],
+                "non_catalogue_codes": [],
+                "gate_abilities": [
+                    "savings.transactions.reverse"
+                ],
+                "tenant_access_manage": true,
+                "policy_permitted_helper": false,
+                "owner_bypass": false,
+                "platform_admin_check": false,
+                "tenant_scoped": true,
+                "branch_scoped": true,
+                "maker_checker": true,
+                "amount_limit": false,
+                "transaction": true,
+                "row_lock": true,
+                "audit": true,
+                "writes": {
+                    "acc_journal_entries": [
+                        "insertGetId"
+                    ],
+                    "acc_journal_events": [
+                        "insert"
+                    ],
+                    "acc_journal_lines": [
+                        "insert"
+                    ],
+                    "audit_logs": [
+                        "insert"
+                    ],
+                    "model:Request": [
+                        "create"
+                    ],
+                    "savings_holds": [
+                        "update"
+                    ],
+                    "savings_interest_accruals": [
+                        "update"
+                    ]
+                },
+                "model_instance_writes": true,
+                "views": [],
+                "redirect_routes": [
+                    "savings.transactions.show",
+                    "accounting.journals.show"
+                ],
+                "json": false,
+                "download": false,
+                "abort_501": false,
+                "uses_scoped_records": false,
+                "traced": [
+                    "App\\Http\\Controllers\\Savings\\SavingsTransactionController::reverse",
+                    "App\\Services\\Savings\\SavingsAccess::authorize",
+                    "App\\Support\\TenantAccess::manage",
+                    "App\\Support\\TenantAccess::canManage",
+                    "App\\Services\\Savings\\SavingsAccess::related",
+                    "App\\Services\\Savings\\SavingsAccess::tenantId",
+                    "App\\Support\\TenantAccess::id",
+                    "App\\Services\\Savings\\SavingsAccess::branchIds",
+                    "App\\Support\\TenantAccess::accessibleBranchIds",
+                    "App\\Support\\TenantAccess::branchIdsFor",
+                    "App\\Services\\Savings\\SavingsTransactionService::reverseConfirmed",
+                    "App\\Services\\Savings\\SavingsAccess::accounts",
+                    "App\\Services\\Savings\\SavingsAccess::audit",
+                    "App\\Support\\TenantAccess::record",
+                    "App\\Services\\Savings\\SavingsMoney::units",
+                    "App\\Services\\Savings\\SavingsBalances::signed",
+                    "App\\Services\\Savings\\SavingsBalances::refresh",
+                    "App\\Services\\Savings\\SavingsMoney::format",
+                    "App\\Services\\Savings\\SavingsTransactionService::requestReversal",
+                    "App\\Services\\Accounting\\JournalService::prepareReversal",
+                    "App\\Services\\Accounting\\JournalService::assertOpenPeriod",
+                    "App\\Services\\Accounting\\JournalService::requireInnoDB",
+                    "App\\Services\\Accounting\\JournalWorkflowAccess::assertWriter",
+                    "App\\Services\\Accounting\\BankingAccess::tenantId",
+                    "App\\Services\\Accounting\\AccountingRegisterService::base",
+                    "App\\Services\\Accounting\\JournalWorkflowAccess::event",
+                    "App\\Services\\Accounting\\BankingAccess::audit"
+                ]
+            },
+            "roles": {
+                "Institution Owner": "all",
+                "Institution Administrator": "none",
+                "Branch Manager": "none",
+                "Loan Officer": "none",
+                "Credit Analyst": "none",
+                "Credit Approver": "none",
+                "Cashier": "none",
+                "Savings Officer": "none",
+                "Accountant": "all",
+                "Collections Officer": "none",
+                "Compliance Officer": "none",
+                "Institution Auditor": "none",
+                "Read Only": "none",
+                "__institution_owner_flag": "role-dependent",
+                "__platform_admin": "requires tenant membership; Gate::before returns true"
+            }
+        },
+        {
+            "seq": 344,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -27535,7 +28091,7 @@
             }
         },
         {
-            "seq": 340,
+            "seq": 345,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -27611,7 +28167,7 @@
             }
         },
         {
-            "seq": 341,
+            "seq": 346,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -27669,10 +28225,12 @@
                 "traced": [
                     "App\\Http\\Controllers\\Savings\\SavingsProductController::store",
                     "App\\Http\\Controllers\\Savings\\SavingsProductController::validateProduct",
+                    "App\\Http\\Controllers\\Savings\\SavingsProductController::supported",
+                    "App\\Services\\Savings\\SavingsAccess::tenantId",
                     "App\\Services\\Savings\\SavingsAccess::authorize",
                     "App\\Support\\TenantAccess::manage",
-                    "App\\Services\\Savings\\SavingsAccess::tenantId",
-                    "App\\Support\\TenantAccess::id",
+                    "App\\Services\\Savings\\SavingsTerms::calculation",
+                    "App\\Services\\Savings\\SavingsTerms::frequency",
                     "App\\Services\\Savings\\SavingsProductService::create",
                     "App\\Services\\Savings\\SavingsAccess::audit",
                     "App\\Support\\TenantAccess::record"
@@ -27697,7 +28255,7 @@
             }
         },
         {
-            "seq": 342,
+            "seq": 347,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -27776,7 +28334,7 @@
             }
         },
         {
-            "seq": 343,
+            "seq": 348,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -27855,7 +28413,7 @@
             }
         },
         {
-            "seq": 344,
+            "seq": 349,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -27914,10 +28472,12 @@
                 "traced": [
                     "App\\Http\\Controllers\\Savings\\SavingsProductController::update",
                     "App\\Http\\Controllers\\Savings\\SavingsProductController::validateProduct",
+                    "App\\Http\\Controllers\\Savings\\SavingsProductController::supported",
+                    "App\\Services\\Savings\\SavingsAccess::tenantId",
                     "App\\Services\\Savings\\SavingsAccess::authorize",
                     "App\\Support\\TenantAccess::manage",
-                    "App\\Services\\Savings\\SavingsAccess::tenantId",
-                    "App\\Support\\TenantAccess::id",
+                    "App\\Services\\Savings\\SavingsTerms::calculation",
+                    "App\\Services\\Savings\\SavingsTerms::frequency",
                     "App\\Services\\Savings\\SavingsProductService::update",
                     "App\\Services\\Savings\\SavingsAccess::audit",
                     "App\\Support\\TenantAccess::record"
@@ -27942,7 +28502,7 @@
             }
         },
         {
-            "seq": 345,
+            "seq": 350,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -28032,7 +28592,7 @@
             }
         },
         {
-            "seq": 346,
+            "seq": 351,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -28041,7 +28601,7 @@
             "name": "savings.accounts.create",
             "action": "App\\Http\\Controllers\\Savings\\SavingsAccountController@create",
             "resolution": "ok",
-            "source": "app/Http/Controllers/Savings/SavingsAccountController.php:35",
+            "source": "app/Http/Controllers/Savings/SavingsAccountController.php:47",
             "middleware": [
                 "web",
                 "auth",
@@ -28114,7 +28674,7 @@
             }
         },
         {
-            "seq": 347,
+            "seq": 352,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -28123,7 +28683,7 @@
             "name": "savings.accounts.store",
             "action": "App\\Http\\Controllers\\Savings\\SavingsAccountController@store",
             "resolution": "ok",
-            "source": "app/Http/Controllers/Savings/SavingsAccountController.php:43",
+            "source": "app/Http/Controllers/Savings/SavingsAccountController.php:55",
             "middleware": [
                 "web",
                 "auth",
@@ -28149,10 +28709,10 @@
                 "platform_admin_check": false,
                 "tenant_scoped": true,
                 "branch_scoped": true,
-                "maker_checker": false,
+                "maker_checker": true,
                 "amount_limit": false,
                 "transaction": true,
-                "row_lock": false,
+                "row_lock": true,
                 "audit": true,
                 "writes": {
                     "audit_logs": [
@@ -28179,7 +28739,8 @@
                     "App\\Services\\Savings\\SavingsAccess::tenantId",
                     "App\\Support\\TenantAccess::id",
                     "App\\Services\\Savings\\SavingsAccess::audit",
-                    "App\\Support\\TenantAccess::record"
+                    "App\\Support\\TenantAccess::record",
+                    "App\\Services\\Savings\\SavingsTerms::interest"
                 ]
             },
             "roles": {
@@ -28201,7 +28762,7 @@
             }
         },
         {
-            "seq": 348,
+            "seq": 353,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -28223,9 +28784,22 @@
             "name_overwritten": false,
             "analysis": {
                 "permission_codes": [
-                    "savings.accounts.view"
+                    "savings.accounts.approve",
+                    "savings.accounts.close",
+                    "savings.accounts.view",
+                    "savings.deposits.create",
+                    "savings.holds.create",
+                    "savings.interest.post",
+                    "savings.withdrawals.create"
                 ],
-                "checked_codes": [],
+                "checked_codes": [
+                    "savings.accounts.approve",
+                    "savings.accounts.close",
+                    "savings.deposits.create",
+                    "savings.holds.create",
+                    "savings.interest.post",
+                    "savings.withdrawals.create"
+                ],
                 "non_catalogue_codes": [],
                 "gate_abilities": [],
                 "tenant_access_manage": true,
@@ -28256,29 +28830,41 @@
                     "App\\Support\\TenantAccess::manage",
                     "App\\Services\\Savings\\SavingsAccess::accounts",
                     "App\\Services\\Savings\\SavingsAccess::tenantId",
-                    "App\\Services\\Savings\\SavingsAccess::branchIds"
+                    "App\\Services\\Savings\\SavingsAccess::branchIds",
+                    "App\\Services\\Savings\\SavingsAccess::can",
+                    "App\\Support\\TenantAccess::canManage",
+                    "App\\Support\\TenantAccess::id",
+                    "App\\Services\\Savings\\SavingsLedgerReconciliation::check",
+                    "App\\Services\\Accounting\\DomainJournalService::mapping",
+                    "App\\Services\\Savings\\SavingsMoney::format",
+                    "App\\Services\\Savings\\SavingsBalances::ledgerUnits",
+                    "App\\Services\\Savings\\SavingsMoney::units",
+                    "App\\Support\\Money\\Decimal::fmt",
+                    "App\\Services\\Savings\\SavingsBalances::holdUnits",
+                    "App\\Services\\Savings\\SavingsBalances::withdrawableUnits",
+                    "App\\Services\\Savings\\SavingsTerms::withdrawalFee"
                 ]
             },
             "roles": {
                 "Institution Owner": "all",
-                "Institution Administrator": "all",
-                "Branch Manager": "all",
+                "Institution Administrator": "some",
+                "Branch Manager": "some",
                 "Loan Officer": "none",
                 "Credit Analyst": "none",
                 "Credit Approver": "none",
-                "Cashier": "all",
-                "Savings Officer": "all",
-                "Accountant": "all",
+                "Cashier": "some",
+                "Savings Officer": "some",
+                "Accountant": "some",
                 "Collections Officer": "none",
                 "Compliance Officer": "none",
-                "Institution Auditor": "all",
-                "Read Only": "all",
+                "Institution Auditor": "some",
+                "Read Only": "some",
                 "__institution_owner_flag": "role-dependent",
                 "__platform_admin": "requires tenant membership; Gate::before returns true"
             }
         },
         {
-            "seq": 349,
+            "seq": 354,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -28363,7 +28949,7 @@
             }
         },
         {
-            "seq": 350,
+            "seq": 355,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -28385,13 +28971,17 @@
             "name_overwritten": false,
             "analysis": {
                 "permission_codes": [
+                    "payments.settlements.create",
                     "savings.transactions.approve",
                     "savings.transactions.cancel",
+                    "savings.transactions.reverse",
                     "savings.transactions.view"
                 ],
                 "checked_codes": [
+                    "payments.settlements.create",
                     "savings.transactions.approve",
-                    "savings.transactions.cancel"
+                    "savings.transactions.cancel",
+                    "savings.transactions.reverse"
                 ],
                 "non_catalogue_codes": [],
                 "gate_abilities": [
@@ -28451,7 +29041,7 @@
             }
         },
         {
-            "seq": 351,
+            "seq": 356,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -28526,7 +29116,7 @@
                 "Credit Approver": "none",
                 "Cashier": "none",
                 "Savings Officer": "all",
-                "Accountant": "none",
+                "Accountant": "all",
                 "Collections Officer": "none",
                 "Compliance Officer": "none",
                 "Institution Auditor": "all",
@@ -28536,7 +29126,7 @@
             }
         },
         {
-            "seq": 352,
+            "seq": 357,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -28545,7 +29135,7 @@
             "name": "savings.interest.show",
             "action": "App\\Http\\Controllers\\Savings\\SavingsInterestController@show",
             "resolution": "ok",
-            "source": "app/Http/Controllers/Savings/SavingsInterestController.php:23",
+            "source": "app/Http/Controllers/Savings/SavingsInterestController.php:36",
             "middleware": [
                 "web",
                 "auth",
@@ -28608,7 +29198,7 @@
                 "Credit Approver": "none",
                 "Cashier": "none",
                 "Savings Officer": "all",
-                "Accountant": "none",
+                "Accountant": "all",
                 "Collections Officer": "none",
                 "Compliance Officer": "none",
                 "Institution Auditor": "all",
@@ -28618,7 +29208,7 @@
             }
         },
         {
-            "seq": 353,
+            "seq": 358,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -28695,7 +29285,7 @@
                 "Loan Officer": "none",
                 "Credit Analyst": "none",
                 "Credit Approver": "none",
-                "Cashier": "none",
+                "Cashier": "some",
                 "Savings Officer": "all",
                 "Accountant": "none",
                 "Collections Officer": "none",
@@ -28707,7 +29297,7 @@
             }
         },
         {
-            "seq": 354,
+            "seq": 359,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -28777,11 +29367,11 @@
             "roles": {
                 "Institution Owner": "all",
                 "Institution Administrator": "some",
-                "Branch Manager": "some",
+                "Branch Manager": "all",
                 "Loan Officer": "none",
                 "Credit Analyst": "none",
                 "Credit Approver": "none",
-                "Cashier": "none",
+                "Cashier": "some",
                 "Savings Officer": "some",
                 "Accountant": "none",
                 "Collections Officer": "none",
@@ -28793,7 +29383,7 @@
             }
         },
         {
-            "seq": 355,
+            "seq": 360,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -28876,7 +29466,7 @@
             }
         },
         {
-            "seq": 356,
+            "seq": 361,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -28959,7 +29549,7 @@
             }
         },
         {
-            "seq": 357,
+            "seq": 362,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -29041,7 +29631,7 @@
             }
         },
         {
-            "seq": 358,
+            "seq": 363,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -29124,7 +29714,7 @@
             }
         },
         {
-            "seq": 359,
+            "seq": 364,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -29206,7 +29796,7 @@
             }
         },
         {
-            "seq": 360,
+            "seq": 365,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -29285,7 +29875,7 @@
             }
         },
         {
-            "seq": 361,
+            "seq": 366,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -29374,7 +29964,7 @@
             }
         },
         {
-            "seq": 362,
+            "seq": 367,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -29462,7 +30052,7 @@
             }
         },
         {
-            "seq": 363,
+            "seq": 368,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -29544,7 +30134,7 @@
             }
         },
         {
-            "seq": 364,
+            "seq": 369,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -29656,7 +30246,7 @@
             }
         },
         {
-            "seq": 365,
+            "seq": 370,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -29767,7 +30357,7 @@
             }
         },
         {
-            "seq": 366,
+            "seq": 371,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -29875,7 +30465,7 @@
             }
         },
         {
-            "seq": 367,
+            "seq": 372,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -29967,7 +30557,7 @@
             }
         },
         {
-            "seq": 368,
+            "seq": 373,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -30060,7 +30650,7 @@
             }
         },
         {
-            "seq": 369,
+            "seq": 374,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -30163,7 +30753,7 @@
             }
         },
         {
-            "seq": 370,
+            "seq": 375,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -30266,7 +30856,7 @@
             }
         },
         {
-            "seq": 371,
+            "seq": 376,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -30380,7 +30970,7 @@
             }
         },
         {
-            "seq": 372,
+            "seq": 377,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -30482,7 +31072,7 @@
             }
         },
         {
-            "seq": 373,
+            "seq": 378,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -30573,7 +31163,7 @@
             }
         },
         {
-            "seq": 374,
+            "seq": 379,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -30683,7 +31273,7 @@
             }
         },
         {
-            "seq": 375,
+            "seq": 380,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -30766,7 +31356,7 @@
             }
         },
         {
-            "seq": 376,
+            "seq": 381,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -30846,7 +31436,7 @@
             }
         },
         {
-            "seq": 377,
+            "seq": 382,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -30927,7 +31517,7 @@
             }
         },
         {
-            "seq": 378,
+            "seq": 383,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -31021,7 +31611,7 @@
             }
         },
         {
-            "seq": 379,
+            "seq": 384,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -31115,7 +31705,7 @@
             }
         },
         {
-            "seq": 380,
+            "seq": 385,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -31207,7 +31797,7 @@
             }
         },
         {
-            "seq": 381,
+            "seq": 386,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -31308,7 +31898,7 @@
             }
         },
         {
-            "seq": 382,
+            "seq": 387,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -31431,7 +32021,7 @@
             }
         },
         {
-            "seq": 383,
+            "seq": 388,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -31512,9 +32102,8 @@
                     "App\\Services\\Settlement\\SettlementService::complete",
                     "App\\Services\\Settlement\\SettlementService::tables",
                     "App\\Services\\Payments\\PaymentsAccess::transactionalTables",
+                    "App\\Services\\Settlement\\SettlementService::lock",
                     "App\\Support\\TenantAccess::accessibleBranchIds",
-                    "App\\Services\\Access\\PermissionResolver::isActiveMember",
-                    "App\\Services\\Access\\PermissionResolver::accessibleBranchIds",
                     "App\\Services\\Settlement\\SettlementSources::finalize",
                     "App\\Services\\Settlement\\SettlementSources::finalizeInternal",
                     "App\\Services\\Loans\\LoanDisbursementService::finalizeConfirmedSettlement",
@@ -31543,7 +32132,7 @@
             }
         },
         {
-            "seq": 384,
+            "seq": 389,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -31633,7 +32222,7 @@
             }
         },
         {
-            "seq": 385,
+            "seq": 390,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -31717,7 +32306,7 @@
             }
         },
         {
-            "seq": 386,
+            "seq": 391,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -31791,7 +32380,7 @@
             }
         },
         {
-            "seq": 387,
+            "seq": 392,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -31879,7 +32468,7 @@
             }
         },
         {
-            "seq": 388,
+            "seq": 393,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -31960,7 +32549,7 @@
             }
         },
         {
-            "seq": 389,
+            "seq": 394,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -32037,7 +32626,7 @@
             }
         },
         {
-            "seq": 390,
+            "seq": 395,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -32124,7 +32713,7 @@
             }
         },
         {
-            "seq": 391,
+            "seq": 396,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -32210,7 +32799,7 @@
             }
         },
         {
-            "seq": 392,
+            "seq": 397,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -32293,7 +32882,7 @@
             }
         },
         {
-            "seq": 393,
+            "seq": 398,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -32376,7 +32965,7 @@
             }
         },
         {
-            "seq": 394,
+            "seq": 399,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -32471,7 +33060,7 @@
             }
         },
         {
-            "seq": 395,
+            "seq": 400,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -32552,7 +33141,7 @@
             }
         },
         {
-            "seq": 396,
+            "seq": 401,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -32630,7 +33219,7 @@
             }
         },
         {
-            "seq": 397,
+            "seq": 402,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -32713,7 +33302,7 @@
             }
         },
         {
-            "seq": 398,
+            "seq": 403,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -32793,7 +33382,7 @@
             }
         },
         {
-            "seq": 399,
+            "seq": 404,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -32880,7 +33469,7 @@
             }
         },
         {
-            "seq": 400,
+            "seq": 405,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -32963,7 +33552,7 @@
             }
         },
         {
-            "seq": 401,
+            "seq": 406,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -33052,7 +33641,7 @@
             }
         },
         {
-            "seq": 402,
+            "seq": 407,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -33132,7 +33721,7 @@
             }
         },
         {
-            "seq": 403,
+            "seq": 408,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -33216,7 +33805,7 @@
             }
         },
         {
-            "seq": 404,
+            "seq": 409,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -33306,7 +33895,7 @@
             }
         },
         {
-            "seq": 405,
+            "seq": 410,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -33397,7 +33986,7 @@
             }
         },
         {
-            "seq": 406,
+            "seq": 411,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -33481,7 +34070,7 @@
             }
         },
         {
-            "seq": 407,
+            "seq": 412,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -33581,7 +34170,7 @@
             }
         },
         {
-            "seq": 408,
+            "seq": 413,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -33668,7 +34257,7 @@
             }
         },
         {
-            "seq": 409,
+            "seq": 414,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -33758,7 +34347,7 @@
             }
         },
         {
-            "seq": 410,
+            "seq": 415,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -33861,7 +34450,7 @@
             }
         },
         {
-            "seq": 411,
+            "seq": 416,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -33948,7 +34537,7 @@
             }
         },
         {
-            "seq": 412,
+            "seq": 417,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -34028,7 +34617,7 @@
             }
         },
         {
-            "seq": 413,
+            "seq": 418,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -34115,7 +34704,7 @@
             }
         },
         {
-            "seq": 414,
+            "seq": 419,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -34198,7 +34787,7 @@
             }
         },
         {
-            "seq": 415,
+            "seq": 420,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -34287,7 +34876,7 @@
             }
         },
         {
-            "seq": 416,
+            "seq": 421,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -34367,7 +34956,7 @@
             }
         },
         {
-            "seq": 417,
+            "seq": 422,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -34451,7 +35040,7 @@
             }
         },
         {
-            "seq": 418,
+            "seq": 423,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -34541,7 +35130,7 @@
             }
         },
         {
-            "seq": 419,
+            "seq": 424,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -34628,7 +35217,7 @@
             }
         },
         {
-            "seq": 420,
+            "seq": 425,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -34708,7 +35297,7 @@
             }
         },
         {
-            "seq": 421,
+            "seq": 426,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -34801,7 +35390,7 @@
             }
         },
         {
-            "seq": 422,
+            "seq": 427,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -34877,7 +35466,7 @@
             }
         },
         {
-            "seq": 423,
+            "seq": 428,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -34988,7 +35577,7 @@
             }
         },
         {
-            "seq": 424,
+            "seq": 429,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -35099,7 +35688,7 @@
             }
         },
         {
-            "seq": 425,
+            "seq": 430,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -35195,7 +35784,7 @@
             }
         },
         {
-            "seq": 426,
+            "seq": 431,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -35283,7 +35872,7 @@
             }
         },
         {
-            "seq": 427,
+            "seq": 432,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -35389,7 +35978,7 @@
             }
         },
         {
-            "seq": 428,
+            "seq": 433,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -35508,7 +36097,7 @@
             }
         },
         {
-            "seq": 429,
+            "seq": 434,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -35614,7 +36203,7 @@
             }
         },
         {
-            "seq": 430,
+            "seq": 435,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -35706,7 +36295,7 @@
             }
         },
         {
-            "seq": 431,
+            "seq": 436,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -35820,7 +36409,7 @@
             }
         },
         {
-            "seq": 432,
+            "seq": 437,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -35934,7 +36523,7 @@
             }
         },
         {
-            "seq": 433,
+            "seq": 438,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -36018,7 +36607,7 @@
             }
         },
         {
-            "seq": 434,
+            "seq": 439,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -36105,7 +36694,7 @@
             }
         },
         {
-            "seq": 435,
+            "seq": 440,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -36188,7 +36777,7 @@
             }
         },
         {
-            "seq": 436,
+            "seq": 441,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -36277,7 +36866,7 @@
             }
         },
         {
-            "seq": 437,
+            "seq": 442,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -36357,7 +36946,7 @@
             }
         },
         {
-            "seq": 438,
+            "seq": 443,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -36441,7 +37030,7 @@
             }
         },
         {
-            "seq": 439,
+            "seq": 444,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -36531,7 +37120,7 @@
             }
         },
         {
-            "seq": 440,
+            "seq": 445,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -36618,7 +37207,7 @@
             }
         },
         {
-            "seq": 441,
+            "seq": 446,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -36701,7 +37290,7 @@
             }
         },
         {
-            "seq": 442,
+            "seq": 447,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -36790,7 +37379,7 @@
             }
         },
         {
-            "seq": 443,
+            "seq": 448,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -36870,7 +37459,7 @@
             }
         },
         {
-            "seq": 444,
+            "seq": 449,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -36954,7 +37543,7 @@
             }
         },
         {
-            "seq": 445,
+            "seq": 450,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -37044,7 +37633,7 @@
             }
         },
         {
-            "seq": 446,
+            "seq": 451,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -37131,7 +37720,7 @@
             }
         },
         {
-            "seq": 447,
+            "seq": 452,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -37214,7 +37803,7 @@
             }
         },
         {
-            "seq": 448,
+            "seq": 453,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -37303,7 +37892,7 @@
             }
         },
         {
-            "seq": 449,
+            "seq": 454,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -37383,7 +37972,7 @@
             }
         },
         {
-            "seq": 450,
+            "seq": 455,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -37467,7 +38056,7 @@
             }
         },
         {
-            "seq": 451,
+            "seq": 456,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -37557,7 +38146,7 @@
             }
         },
         {
-            "seq": 452,
+            "seq": 457,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -37639,7 +38228,7 @@
             }
         },
         {
-            "seq": 453,
+            "seq": 458,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -37717,7 +38306,7 @@
             }
         },
         {
-            "seq": 454,
+            "seq": 459,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -37799,7 +38388,7 @@
             }
         },
         {
-            "seq": 455,
+            "seq": 460,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -37881,7 +38470,7 @@
             }
         },
         {
-            "seq": 456,
+            "seq": 461,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -37966,7 +38555,7 @@
             }
         },
         {
-            "seq": 457,
+            "seq": 462,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -38044,7 +38633,7 @@
             }
         },
         {
-            "seq": 458,
+            "seq": 463,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -38131,7 +38720,7 @@
             }
         },
         {
-            "seq": 459,
+            "seq": 464,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -38220,7 +38809,7 @@
             }
         },
         {
-            "seq": 460,
+            "seq": 465,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -38302,7 +38891,7 @@
             }
         },
         {
-            "seq": 461,
+            "seq": 466,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -38380,7 +38969,7 @@
             }
         },
         {
-            "seq": 462,
+            "seq": 467,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -38466,7 +39055,7 @@
             }
         },
         {
-            "seq": 463,
+            "seq": 468,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -38558,7 +39147,7 @@
             }
         },
         {
-            "seq": 464,
+            "seq": 469,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -38654,7 +39243,7 @@
             }
         },
         {
-            "seq": 465,
+            "seq": 470,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -38741,7 +39330,7 @@
             }
         },
         {
-            "seq": 466,
+            "seq": 471,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -38831,7 +39420,7 @@
             }
         },
         {
-            "seq": 467,
+            "seq": 472,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -38929,7 +39518,7 @@
             }
         },
         {
-            "seq": 468,
+            "seq": 473,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -39023,7 +39612,7 @@
             }
         },
         {
-            "seq": 469,
+            "seq": 474,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -39114,7 +39703,7 @@
             }
         },
         {
-            "seq": 470,
+            "seq": 475,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -39209,7 +39798,7 @@
             }
         },
         {
-            "seq": 471,
+            "seq": 476,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -39236,14 +39825,18 @@
                     "accounting.journals.approve",
                     "accounting.journals.create",
                     "loans.repayments.reverse",
-                    "loans.write_offs.decide"
+                    "loans.write_offs.decide",
+                    "savings.interest.post",
+                    "savings.transactions.reverse"
                 ],
                 "checked_codes": [
                     "loans.repayments.reverse"
                 ],
                 "non_catalogue_codes": [],
                 "gate_abilities": [
-                    "loans.write_offs.decide"
+                    "loans.write_offs.decide",
+                    "savings.transactions.reverse",
+                    "savings.interest.post"
                 ],
                 "tenant_access_manage": true,
                 "policy_permitted_helper": false,
@@ -39278,6 +39871,9 @@
                     "pay_transactions": [
                         "update",
                         "increment"
+                    ],
+                    "savings_interest_accruals": [
+                        "update"
                     ]
                 },
                 "model_instance_writes": true,
@@ -39312,7 +39908,10 @@
                     "App\\Services\\Loans\\LoanJournalHooks::afterPosting",
                     "App\\Services\\Loans\\LoanRepaymentService::reverseConfirmed",
                     "App\\Services\\Loans\\LoanWriteOffService::finalizePosted",
-                    "App\\Support\\TenantAccess::record"
+                    "App\\Support\\TenantAccess::record",
+                    "App\\Services\\Savings\\SavingsJournalHooks::afterPosting",
+                    "App\\Services\\Savings\\SavingsTransactionService::reverseConfirmed",
+                    "App\\Services\\Savings\\SavingsInterestService::capitaliseConfirmed"
                 ]
             },
             "roles": {
@@ -39334,7 +39933,7 @@
             }
         },
         {
-            "seq": 472,
+            "seq": 477,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -39420,7 +40019,7 @@
             }
         },
         {
-            "seq": 473,
+            "seq": 478,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -39515,7 +40114,7 @@
             }
         },
         {
-            "seq": 474,
+            "seq": 479,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -39610,7 +40209,7 @@
             }
         },
         {
-            "seq": 475,
+            "seq": 480,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -39705,7 +40304,7 @@
             }
         },
         {
-            "seq": 476,
+            "seq": 481,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -39800,7 +40399,7 @@
             }
         },
         {
-            "seq": 477,
+            "seq": 482,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -39895,7 +40494,7 @@
             }
         },
         {
-            "seq": 478,
+            "seq": 483,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -39978,7 +40577,7 @@
             }
         },
         {
-            "seq": 479,
+            "seq": 484,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -40073,7 +40672,7 @@
             }
         },
         {
-            "seq": 480,
+            "seq": 485,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -40168,7 +40767,7 @@
             }
         },
         {
-            "seq": 481,
+            "seq": 486,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -40276,7 +40875,7 @@
             }
         },
         {
-            "seq": 482,
+            "seq": 487,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -40366,7 +40965,7 @@
             }
         },
         {
-            "seq": 483,
+            "seq": 488,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -40449,7 +41048,7 @@
             }
         },
         {
-            "seq": 484,
+            "seq": 489,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -40529,7 +41128,7 @@
             }
         },
         {
-            "seq": 485,
+            "seq": 490,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -40619,7 +41218,7 @@
             }
         },
         {
-            "seq": 486,
+            "seq": 491,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -40700,7 +41299,7 @@
             }
         },
         {
-            "seq": 487,
+            "seq": 492,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -40779,7 +41378,7 @@
             }
         },
         {
-            "seq": 488,
+            "seq": 493,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -40870,7 +41469,7 @@
             }
         },
         {
-            "seq": 489,
+            "seq": 494,
             "origin": "route-file",
             "methods": [
                 "DELETE"
@@ -40959,7 +41558,7 @@
             }
         },
         {
-            "seq": 490,
+            "seq": 495,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -41041,7 +41640,7 @@
             }
         },
         {
-            "seq": 491,
+            "seq": 496,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -41121,7 +41720,7 @@
             }
         },
         {
-            "seq": 492,
+            "seq": 497,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -41201,7 +41800,7 @@
             }
         },
         {
-            "seq": 493,
+            "seq": 498,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -41281,7 +41880,7 @@
             }
         },
         {
-            "seq": 494,
+            "seq": 499,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -41366,7 +41965,7 @@
             }
         },
         {
-            "seq": 495,
+            "seq": 500,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -41451,7 +42050,7 @@
             }
         },
         {
-            "seq": 496,
+            "seq": 501,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -41529,7 +42128,7 @@
             }
         },
         {
-            "seq": 497,
+            "seq": 502,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -41612,7 +42211,7 @@
             }
         },
         {
-            "seq": 498,
+            "seq": 503,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -41707,7 +42306,7 @@
             }
         },
         {
-            "seq": 499,
+            "seq": 504,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -41787,7 +42386,7 @@
             }
         },
         {
-            "seq": 500,
+            "seq": 505,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -41871,7 +42470,7 @@
             }
         },
         {
-            "seq": 501,
+            "seq": 506,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -41962,7 +42561,7 @@
             }
         },
         {
-            "seq": 502,
+            "seq": 507,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -42052,7 +42651,7 @@
             }
         },
         {
-            "seq": 503,
+            "seq": 508,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -42131,7 +42730,7 @@
             }
         },
         {
-            "seq": 504,
+            "seq": 509,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -42224,7 +42823,7 @@
             }
         },
         {
-            "seq": 505,
+            "seq": 510,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -42312,7 +42911,7 @@
             }
         },
         {
-            "seq": 506,
+            "seq": 511,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -42394,7 +42993,7 @@
             }
         },
         {
-            "seq": 507,
+            "seq": 512,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -42489,7 +43088,7 @@
             }
         },
         {
-            "seq": 508,
+            "seq": 513,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -42570,7 +43169,7 @@
             }
         },
         {
-            "seq": 509,
+            "seq": 514,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -42655,7 +43254,7 @@
             }
         },
         {
-            "seq": 510,
+            "seq": 515,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -42739,7 +43338,7 @@
             }
         },
         {
-            "seq": 511,
+            "seq": 516,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -42828,7 +43427,7 @@
             }
         },
         {
-            "seq": 512,
+            "seq": 517,
             "origin": "route-file",
             "methods": [
                 "DELETE"
@@ -42913,7 +43512,7 @@
             }
         },
         {
-            "seq": 513,
+            "seq": 518,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -42997,7 +43596,7 @@
             }
         },
         {
-            "seq": 514,
+            "seq": 519,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -43086,7 +43685,7 @@
             }
         },
         {
-            "seq": 515,
+            "seq": 520,
             "origin": "route-file",
             "methods": [
                 "DELETE"
@@ -43171,7 +43770,7 @@
             }
         },
         {
-            "seq": 516,
+            "seq": 521,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -43252,7 +43851,7 @@
             }
         },
         {
-            "seq": 517,
+            "seq": 522,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -43332,7 +43931,7 @@
             }
         },
         {
-            "seq": 518,
+            "seq": 523,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -43420,7 +44019,7 @@
             }
         },
         {
-            "seq": 519,
+            "seq": 524,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -43501,7 +44100,7 @@
             }
         },
         {
-            "seq": 520,
+            "seq": 525,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -43582,7 +44181,7 @@
             }
         },
         {
-            "seq": 521,
+            "seq": 526,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -43672,7 +44271,7 @@
             }
         },
         {
-            "seq": 522,
+            "seq": 527,
             "origin": "route-file",
             "methods": [
                 "DELETE"
@@ -43758,7 +44357,7 @@
             }
         },
         {
-            "seq": 523,
+            "seq": 528,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -43836,7 +44435,7 @@
             }
         },
         {
-            "seq": 524,
+            "seq": 529,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -43911,7 +44510,7 @@
             }
         },
         {
-            "seq": 525,
+            "seq": 530,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -44001,7 +44600,7 @@
             }
         },
         {
-            "seq": 526,
+            "seq": 531,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -44080,7 +44679,7 @@
             }
         },
         {
-            "seq": 527,
+            "seq": 532,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -44159,7 +44758,7 @@
             }
         },
         {
-            "seq": 528,
+            "seq": 533,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -44252,7 +44851,7 @@
             }
         },
         {
-            "seq": 529,
+            "seq": 534,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -44330,7 +44929,7 @@
             }
         },
         {
-            "seq": 530,
+            "seq": 535,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -44409,7 +45008,7 @@
             }
         },
         {
-            "seq": 531,
+            "seq": 536,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -44487,7 +45086,7 @@
             }
         },
         {
-            "seq": 532,
+            "seq": 537,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -44566,7 +45165,7 @@
             }
         },
         {
-            "seq": 533,
+            "seq": 538,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -44661,7 +45260,7 @@
             }
         },
         {
-            "seq": 534,
+            "seq": 539,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -44739,7 +45338,7 @@
             }
         },
         {
-            "seq": 535,
+            "seq": 540,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -44818,7 +45417,7 @@
             }
         },
         {
-            "seq": 536,
+            "seq": 541,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -44913,7 +45512,7 @@
             }
         },
         {
-            "seq": 537,
+            "seq": 542,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -45004,7 +45603,7 @@
             }
         },
         {
-            "seq": 538,
+            "seq": 543,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -45095,7 +45694,7 @@
             }
         },
         {
-            "seq": 539,
+            "seq": 544,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -45172,7 +45771,7 @@
             }
         },
         {
-            "seq": 540,
+            "seq": 545,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -45251,7 +45850,7 @@
             }
         },
         {
-            "seq": 541,
+            "seq": 546,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -45346,7 +45945,7 @@
             }
         },
         {
-            "seq": 542,
+            "seq": 547,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -45424,7 +46023,7 @@
             }
         },
         {
-            "seq": 543,
+            "seq": 548,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -45504,7 +46103,7 @@
             }
         },
         {
-            "seq": 544,
+            "seq": 549,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -45585,7 +46184,7 @@
             }
         },
         {
-            "seq": 545,
+            "seq": 550,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -45664,7 +46263,7 @@
             }
         },
         {
-            "seq": 546,
+            "seq": 551,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -45744,7 +46343,7 @@
             }
         },
         {
-            "seq": 547,
+            "seq": 552,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -45825,7 +46424,7 @@
             }
         },
         {
-            "seq": 548,
+            "seq": 553,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -45904,7 +46503,7 @@
             }
         },
         {
-            "seq": 549,
+            "seq": 554,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -45982,7 +46581,7 @@
             }
         },
         {
-            "seq": 550,
+            "seq": 555,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -46064,7 +46663,7 @@
             }
         },
         {
-            "seq": 551,
+            "seq": 556,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -46140,7 +46739,7 @@
             }
         },
         {
-            "seq": 552,
+            "seq": 557,
             "origin": "route-file",
             "methods": [
                 "PUT"
@@ -46223,7 +46822,7 @@
             }
         },
         {
-            "seq": 553,
+            "seq": 558,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -46301,7 +46900,7 @@
             }
         },
         {
-            "seq": 554,
+            "seq": 559,
             "origin": "route-file",
             "methods": [
                 "PUT"
@@ -46385,7 +46984,7 @@
             }
         },
         {
-            "seq": 555,
+            "seq": 560,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -46461,7 +47060,7 @@
             }
         },
         {
-            "seq": 556,
+            "seq": 561,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -46533,7 +47132,7 @@
             }
         },
         {
-            "seq": 557,
+            "seq": 562,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -46616,7 +47215,7 @@
             }
         },
         {
-            "seq": 558,
+            "seq": 563,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -46693,7 +47292,7 @@
             }
         },
         {
-            "seq": 559,
+            "seq": 564,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -46769,7 +47368,7 @@
             }
         },
         {
-            "seq": 560,
+            "seq": 565,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -46854,7 +47453,7 @@
             }
         },
         {
-            "seq": 561,
+            "seq": 566,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -46930,7 +47529,7 @@
             }
         },
         {
-            "seq": 562,
+            "seq": 567,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -47002,7 +47601,7 @@
             }
         },
         {
-            "seq": 563,
+            "seq": 568,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -47085,7 +47684,7 @@
             }
         },
         {
-            "seq": 564,
+            "seq": 569,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -47162,7 +47761,7 @@
             }
         },
         {
-            "seq": 565,
+            "seq": 570,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -47238,7 +47837,7 @@
             }
         },
         {
-            "seq": 566,
+            "seq": 571,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -47323,7 +47922,7 @@
             }
         },
         {
-            "seq": 567,
+            "seq": 572,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -47399,7 +47998,7 @@
             }
         },
         {
-            "seq": 568,
+            "seq": 573,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -47471,7 +48070,7 @@
             }
         },
         {
-            "seq": 569,
+            "seq": 574,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -47554,7 +48153,7 @@
             }
         },
         {
-            "seq": 570,
+            "seq": 575,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -47631,7 +48230,7 @@
             }
         },
         {
-            "seq": 571,
+            "seq": 576,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -47707,7 +48306,7 @@
             }
         },
         {
-            "seq": 572,
+            "seq": 577,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -47792,7 +48391,7 @@
             }
         },
         {
-            "seq": 573,
+            "seq": 578,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -47868,7 +48467,7 @@
             }
         },
         {
-            "seq": 574,
+            "seq": 579,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -47946,7 +48545,7 @@
             }
         },
         {
-            "seq": 575,
+            "seq": 580,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -48018,7 +48617,7 @@
             }
         },
         {
-            "seq": 576,
+            "seq": 581,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -48091,7 +48690,7 @@
             }
         },
         {
-            "seq": 577,
+            "seq": 582,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -48166,7 +48765,7 @@
             }
         },
         {
-            "seq": 578,
+            "seq": 583,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -48238,7 +48837,7 @@
             }
         },
         {
-            "seq": 579,
+            "seq": 584,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -48313,7 +48912,7 @@
             }
         },
         {
-            "seq": 580,
+            "seq": 585,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -48379,7 +48978,7 @@
             }
         },
         {
-            "seq": 581,
+            "seq": 586,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -48446,7 +49045,7 @@
             }
         },
         {
-            "seq": 582,
+            "seq": 587,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -48513,7 +49112,7 @@
             }
         },
         {
-            "seq": 583,
+            "seq": 588,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -48611,7 +49210,7 @@
             }
         },
         {
-            "seq": 584,
+            "seq": 589,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -48652,7 +49251,7 @@
             }
         },
         {
-            "seq": 585,
+            "seq": 590,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -48727,7 +49326,7 @@
             }
         },
         {
-            "seq": 586,
+            "seq": 591,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -48763,7 +49362,7 @@
             }
         },
         {
-            "seq": 587,
+            "seq": 592,
             "origin": "provider",
             "methods": [
                 "GET"
@@ -48826,7 +49425,7 @@
             }
         },
         {
-            "seq": 588,
+            "seq": 593,
             "origin": "provider",
             "methods": [
                 "GET"
@@ -48864,7 +49463,7 @@
             }
         },
         {
-            "seq": 589,
+            "seq": 594,
             "origin": "provider",
             "methods": [
                 "PUT"

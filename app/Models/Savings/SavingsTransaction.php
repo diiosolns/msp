@@ -16,6 +16,7 @@ class SavingsTransaction extends Model
     protected function casts(): array { return [
         'amount' => 'decimal:4',
         'balance_after' => 'decimal:4',
+        'fee_amount' => 'decimal:4',
         'value_date' => 'immutable_date',
         'posted_at' => 'immutable_datetime',
     ]; }

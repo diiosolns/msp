@@ -20,6 +20,19 @@ final class SavingsInterestController extends Controller
         $this->dates($q,$f,'accrual_date');
         return view('savings.interest.index',['records'=>$q->orderByDesc('accrual_date')->orderByDesc('id')->paginate($this->pageSize($f))->withQueryString()]);
     }
+    /** POST savings/interest/accrue: accrue daily interest for one account or all accessible active accounts. */
+    public function accrue(Request $request)
+    {
+        $data=$request->validate(['through_date'=>['required','date_format:Y-m-d','before_or_equal:today'],'account_id'=>['nullable','integer']]);
+        $service=app(\App\Services\Savings\SavingsInterestService::class);
+        if (!empty($data['account_id'])) {
+            $r=$service->accrue((int) $data['account_id'],$data['through_date']);
+            return back()->with('success',"{$r['created']} daily accrual(s) recorded, {$r['amount']} in total, through {$r['through']}.");
+        }
+        $r=$service->accrueAll($data['through_date']);
+        $skipped=count($r['skipped']);
+        return back()->with('success',"{$r['created']} daily accrual(s) recorded on {$r['accounts']} account(s)".($skipped ? "; {$skipped} account(s) skipped (unsupported product terms)." : '.'));
+    }
     public function show(int $interest)
     {
         $this->scope->authorize('savings.interest.view');
