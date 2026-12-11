@@ -148,7 +148,7 @@ refused by the server.
 | Email verification not enforced (D‑12) | needs owner decision and working mail transport |
 | Two-factor authentication | no implementation in release; page states it is unavailable |
 | `POST /api/v1/sms/webhook` sits behind `auth:sanctum`, so no provider can call it | provider and signature scheme undecided (D‑1); Phase 4 |
-| Orphaned views `clients/kyc/create`, `clients/kyc/edit` (no handlers); group-member routes absent (UI hidden by `Route::has`) | Phase 4 client workflow |
+| Orphaned views `clients/kyc/create`, `clients/kyc/edit` (no handlers) | KYC is submitted and decided on the client page (Phase 4, [`V1_CLIENTS_KYC_LENDING.md`](V1_CLIENTS_KYC_LENDING.md)); views left unrouted. Group-member routes added in Phase 4 |
 | `ScopedRecords` controllers (10) unrouted dead code (D13) | left untouched, documented |
 | Owner holds residual non-catalogue `sys_permissions` rows (e.g. `SYS_PE-0001`) | no code checks them; data hygiene D‑7 |
 | Bank-reconciliation show 500 (D11 remainder), missing `demo.min.css` in the marketing layout (D21) | outside access scope; Phase 4/5. `users/{user}` for a never-logged-in user now renders (matrix row) |

@@ -31,7 +31,11 @@
                         <td>
                             @if($row->eligibility['allowed'])
                                 <span class="badge bg-green-lt">Eligible · L{{ $row->eligibility['level'] }}</span>
-                                <div class="small text-secondary">Max {{ $row->currency_code }} {{ number_format((float) $row->eligibility['limit'], 2) }}</div>
+                                @if($row->eligibility['can_approve'])
+                                    <div class="small text-secondary">Max {{ $row->currency_code }} {{ number_format((float) $row->eligibility['limit'], 2) }}</div>
+                                @else
+                                    <div class="small text-secondary" style="max-width: 220px">Return/reject only: {{ $row->eligibility['approve_reason'] }}</div>
+                                @endif
                             @else
                                 <span class="badge bg-secondary-lt">View only</span>
                                 <div class="small text-secondary" style="max-width: 220px">{{ $row->eligibility['reason'] }}</div>

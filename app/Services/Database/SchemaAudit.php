@@ -108,7 +108,7 @@ final class SchemaAudit
                 }
             }
             foreach ($exp['indexes'] as $iname => $idx) {
-                if (!isset($liveSigs[SchemaInspector::indexSignature($idx)])) {
+                if (!isset($liveSigs[SchemaInspector::indexSignature($idx)]) && !SchemaUpgrader::isRetired($name, (bool) $idx['unique'], $idx['columns'])) {
                     $add('missing_index', $idx['unique'] ? 'blocker' : 'warning', $name, $iname, ($idx['unique'] ? 'Unique ' : '') . 'index (' . implode(',', $idx['columns']) . ') is absent.');
                 }
             }

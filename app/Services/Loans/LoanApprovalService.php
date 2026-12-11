@@ -1,107 +1,172 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Loans;
 
 use App\Models\Loans\LoanApplication;
 use App\Models\Loans\LoanApproval;
+use App\Services\Access\ApprovalLimitResolver;
+use App\Services\Access\PermissionResolver;
+use App\Services\Clients\ClientEligibility;
+use App\Support\Money\Decimal;
 use App\Support\TenantAccess;
+use App\Support\TenantPolicy;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Append-only loan decisions. No disbursement is performed here.
- * Approval levels and financial authority are server-controlled.
+ * The single loan decision rule. Both entry points call decide():
+ *  - POST /loans/applications/{id}/approval (loans.approvals.decide)
+ *  - POST /approvals/{id}/decide            (approvals.decide)
+ * Decisions are append-only. No disbursement is performed here.
+ *
+ * Approval levels (TenantPolicy::approvalLevels), the appraisal requirement and limits
+ * (sys_approval_limits, transaction_type loan_approval) are server-controlled.
+ * A returned or rejected decision ends the approval cycle; approvals in an ended cycle do not
+ * count after resubmission. Rejected is terminal: the client applies again with a new application.
  */
 class LoanApprovalService
 {
-    public function __construct(private readonly TenantAccess $access) {}
+    public const TRANSACTION_TYPE = 'loan_approval';
+    public const WAITING = ['submitted', 'under_review'];
+    public const DECISIONS = ['approved', 'rejected', 'returned'];
+
+    public function __construct(
+        private readonly TenantAccess $access,
+        private readonly PermissionResolver $resolver,
+        private readonly ApprovalLimitResolver $limits,
+    ) {}
+
+    public function requiredLevels(?int $tenantId = null): int
+    {
+        return TenantPolicy::approvalLevels($tenantId ?? (int) $this->access->id());
+    }
 
     /**
-     * @param array{decision:string,approved_amount?:numeric-string|int|float|null,notes?:string|null} $data
+     * Whether the current user may record a decision now, without locking.
+     * @return array{allowed:bool, reason:?string, can_approve:bool, approve_reason:?string, limit:?string, level:?int}
      */
-    public function decide(LoanApplication $application, array $data): LoanApproval
+    public function eligibility(object $app, string $permission = 'loans.approvals.decide'): array
     {
-        $this->access->manage('loans.approvals.decide');
-        $tenantId = $this->access->id();
+        $tenantId = (int) $this->access->id();
         $userId = (int) auth()->id();
+        $deny = static fn (string $reason, ?int $level = null): array =>
+            ['allowed' => false, 'reason' => $reason, 'can_approve' => false, 'approve_reason' => $reason, 'limit' => null, 'level' => $level];
 
-        abort_unless((int) $application->tenant_id === $tenantId, 404);
-        $decision = (string) $data['decision'];
-        if (!in_array($decision, ['approved', 'rejected', 'returned'], true)) {
+        $branchId = (int) $app->branch_id;
+        if (!$this->resolver->isActiveMember($tenantId, $userId)) return $deny('Active institution membership is required.');
+        if (!$this->resolver->allows($tenantId, $userId, $permission, $branchId)) return $deny('Approval permission is not assigned for this branch.');
+        if (DB::table('branch_offices')->where('tenant_id', $tenantId)->where('id', $branchId)->where('status', 'active')->doesntExist()) {
+            return $deny('Branch is not active.');
+        }
+        if (!in_array((string) $app->status, self::WAITING, true)) return $deny('Application is not awaiting a decision.');
+        if ((int) ($app->assigned_officer_id ?? 0) === $userId) return $deny('Maker-checker: the assigned loan officer cannot decide this application.');
+        $appraisal = $this->appraisal($tenantId, $app);
+        if ($appraisal !== null && (int) $appraisal->officer_id === $userId) {
+            return $deny('Maker-checker: the appraising officer cannot decide this application.');
+        }
+        $cycle = $this->currentCycle($tenantId, (int) $app->id);
+        foreach ($cycle as $d) {
+            if ((int) $d->approver_user_id === $userId) return $deny('You already decided in this approval cycle.');
+        }
+        $approved = array_values(array_filter($cycle, static fn ($d): bool => $d->decision === 'approved'));
+        $level = count($approved) + 1;
+        if ($level > $this->requiredLevels($tenantId)) return $deny('Approval levels are complete.');
+
+        $currency = (string) ($app->currency_code ?? DB::table('loan_products')->where('tenant_id', $tenantId)
+            ->where('id', $app->loan_product_id)->value('currency_code'));
+        $limit = $this->maxLimit($tenantId, $userId, $currency, $branchId);
+        $approveReason = null;
+        if ($limit === null || !Decimal::isPositive($limit)) {
+            $approveReason = 'No active approval limit for this currency and branch. You may reject or return.';
+            $limit = null;
+        } elseif (TenantPolicy::requireAppraisal($tenantId) && $appraisal === null) {
+            $approveReason = 'An appraisal for the current submission is required before approval.';
+        } elseif ($appraisal !== null && $appraisal->recommendation !== 'recommend_approval' && TenantPolicy::requireAppraisal($tenantId)) {
+            $approveReason = 'The appraisal does not recommend approval. Return the application for re-appraisal or reject it.';
+        } elseif ($reasons = ClientEligibility::creditReasons($tenantId, (int) $app->client_id)) {
+            $approveReason = implode(' ', $reasons);
+        }
+        return ['allowed' => true, 'reason' => null, 'can_approve' => $approveReason === null,
+            'approve_reason' => $approveReason, 'limit' => $limit, 'level' => $level];
+    }
+
+    /** Fingerprint of the state a decision form was rendered from. Any intervening change invalidates it. */
+    public function decisionToken(object $app): string
+    {
+        $tenantId = (int) $app->tenant_id;
+        $lastDecision = (int) (DB::table('loan_approvals')->where('tenant_id', $tenantId)
+            ->where('application_id', $app->id)->max('id') ?? 0);
+        $appraisal = DB::table('loan_appraisals')->where('tenant_id', $tenantId)->where('application_id', $app->id)
+            ->orderByDesc('id')->first(['id', 'updated_at', 'recommended_amount']);
+        return hash('sha256', implode('|', [$app->id, $app->status, Decimal::fmt($app->requested_amount),
+            (string) $app->submitted_at, $lastDecision, $appraisal?->id, (string) $appraisal?->updated_at,
+            $appraisal?->recommended_amount === null ? '' : Decimal::fmt($appraisal->recommended_amount)]));
+    }
+
+    /**
+     * @param array{decision:string,approved_amount?:mixed,notes?:?string,decision_token?:?string} $data
+     */
+    public function decide(LoanApplication|int $application, array $data, string $permission = 'loans.approvals.decide'): LoanApproval
+    {
+        $tenantId = (int) $this->access->id();
+        $userId = (int) auth()->id();
+        abort_unless($tenantId > 0 && $userId > 0, 403);
+        $applicationId = $application instanceof LoanApplication ? (int) $application->id : $application;
+        if ($application instanceof LoanApplication) abort_unless((int) $application->tenant_id === $tenantId, 404);
+        $decision = (string) ($data['decision'] ?? '');
+        if (!in_array($decision, self::DECISIONS, true)) {
             throw ValidationException::withMessages(['decision' => 'Invalid approval decision.']);
         }
+        $notes = trim((string) ($data['notes'] ?? '')) ?: null;
+        if ($decision !== 'approved' && $notes === null) {
+            throw ValidationException::withMessages(['notes' => 'A reason is required to reject or return an application.']);
+        }
+        $this->assertTransactionalStorage();
 
-        return DB::transaction(function () use ($application, $data, $tenantId, $userId, $decision) {
-            // Lock the *actual* application row, not a separate first() query on the model.
-            $app = LoanApplication::query()
-                ->where('tenant_id', $tenantId)
-                ->whereKey($application->id)
-                ->lockForUpdate()
-                ->firstOrFail();
+        return DB::transaction(function () use ($tenantId, $userId, $applicationId, $data, $decision, $notes, $permission) {
+            // Lock order: application, then client (see ClientKycWorkflowService::invalidate).
+            $app = LoanApplication::query()->where('tenant_id', $tenantId)->whereKey($applicationId)->lockForUpdate()->first();
+            abort_unless($app !== null, 404);
+            abort_unless(in_array((int) $app->branch_id, $this->resolver->accessibleBranchIds($tenantId, $userId), true), 404);
+            abort_unless($this->resolver->allows($tenantId, $userId, $permission, (int) $app->branch_id), 403,
+                'You are not authorized to decide applications in this branch.');
+            DB::table('client_profiles')->where('tenant_id', $tenantId)->where('id', $app->client_id)->lockForUpdate()->first(['id']);
 
-            $this->assertBranchAccess($tenantId, $userId, (int) $app->branch_id);
-
-            if (!in_array($app->status, ['submitted', 'under_review'], true)) {
-                throw ValidationException::withMessages([
-                    'decision' => 'Only submitted or under-review applications may receive a decision.',
-                ]);
+            $token = (string) ($data['decision_token'] ?? '');
+            if ($token === '' || !hash_equals($this->decisionToken($app), $token)) {
+                throw ValidationException::withMessages(['decision' =>
+                    'This application changed after you opened it (another decision, appraisal or resubmission). Reload and review it again.']);
             }
-            if ((int) $app->assigned_officer_id === $userId) {
-                throw ValidationException::withMessages([
-                    'decision' => 'The assigned loan officer cannot approve their own application (maker-checker control).',
-                ]);
+            $product = DB::table('loan_products')->where('tenant_id', $tenantId)->where('id', $app->loan_product_id)->first();
+            abort_unless($product !== null, 422, 'Loan product is unavailable.');
+            $app->currency_code = $product->currency_code;
+            $check = $this->eligibility($app, $permission);
+            unset($app->currency_code);
+            if (!$check['allowed']) {
+                throw ValidationException::withMessages(['decision' => $check['reason']]);
             }
-
-            // The table has no approval-cycle column. A returned/rejected decision ends
-            // the prior cycle; approvals in that cycle do not count after resubmission.
-            $lastTerminalId = (int) (LoanApproval::query()
-                ->where('tenant_id', $tenantId)
-                ->where('application_id', $app->id)
-                ->whereIn('decision', ['returned', 'rejected'])
-                ->max('id') ?? 0);
-
-            $currentCycle = LoanApproval::query()
-                ->where('tenant_id', $tenantId)
-                ->where('application_id', $app->id)
-                ->where('id', '>', $lastTerminalId);
-
-            if ((clone $currentCycle)->where('approver_user_id', $userId)->exists()) {
-                throw ValidationException::withMessages([
-                    'decision' => 'You have already recorded a decision in the current approval cycle.',
-                ]);
-            }
-
-            $priorApproved = (clone $currentCycle)->where('decision', 'approved')
-                ->orderByDesc('id')->first();
-            $level = (int) (clone $currentCycle)->where('decision', 'approved')->count() + 1;
-            $requiredLevels = max(1, min(10, (int) config('loans.approval_levels', 1)));
-
-            if ($level > $requiredLevels) {
-                throw ValidationException::withMessages(['decision' => 'All approval levels are already complete.']);
-            }
+            $level = (int) $check['level'];
+            $cycle = $this->currentCycle($tenantId, (int) $app->id);
+            $approved = array_values(array_filter($cycle, static fn ($d): bool => $d->decision === 'approved'));
+            $previous = $approved === [] ? null : end($approved);
 
             $amount = null;
             if ($decision === 'approved') {
-                $amount = (string) ($data['approved_amount'] ?? $app->requested_amount);
-                if ($this->compareDecimal($amount, '0') <= 0 ||
-                    $this->compareDecimal($amount, (string) $app->requested_amount) > 0) {
-                    throw ValidationException::withMessages([
-                        'approved_amount' => 'Approved amount must be positive and not exceed the requested amount.',
-                    ]);
+                if (!$check['can_approve']) {
+                    throw ValidationException::withMessages(['approved_amount' => $check['approve_reason']]);
                 }
-                if ($priorApproved && $this->compareDecimal($amount, (string) $priorApproved->approved_amount) > 0) {
-                    throw ValidationException::withMessages([
-                        'approved_amount' => 'Approved amount cannot exceed the previous approval level.',
-                    ]);
+                ClientEligibility::assertCredit($tenantId, (int) $app->client_id, 'decision');
+                $amount = $data['approved_amount'] ?? null;
+                if ($amount === null || $amount === '' || !Decimal::isValid($amount) || !Decimal::isPositive($amount)) {
+                    throw ValidationException::withMessages(['approved_amount' => 'Enter a positive approved amount with at most four decimal places.']);
                 }
-                $this->assertApprovalLimit($tenantId, $userId, $amount, (string) $app->loanProduct?->currency_code);
+                $amount = Decimal::fmt($amount);
+                $this->assertAmount($tenantId, $app, $product, $amount, $previous, (string) $check['limit']);
             }
 
-            $before = [
-                'status' => $app->status,
-                'approved_amount' => $app->approved_amount,
-                'rejection_reason' => $app->rejection_reason,
-            ];
+            $before = ['status' => $app->status, 'approved_amount' => $app->approved_amount, 'rejection_reason' => $app->rejection_reason];
             $approval = LoanApproval::query()->create([
                 'tenant_id' => $tenantId,
                 'application_id' => $app->id,
@@ -109,11 +174,10 @@ class LoanApprovalService
                 'approver_user_id' => $userId,
                 'decision' => $decision,
                 'approved_amount' => $amount,
-                'notes' => $data['notes'] ?? null,
+                'notes' => $notes,
                 'decided_at' => now(),
             ]);
-
-            $isFinal = $decision === 'approved' && $level >= $requiredLevels;
+            $isFinal = $decision === 'approved' && $level >= $this->requiredLevels($tenantId);
             $nextStatus = match ($decision) {
                 'rejected' => 'rejected',
                 'returned' => 'returned',
@@ -122,81 +186,71 @@ class LoanApprovalService
             $app->update([
                 'status' => $nextStatus,
                 'approved_amount' => $isFinal ? $amount : null,
-                'rejection_reason' => $decision === 'rejected' ? ($data['notes'] ?? null) : null,
+                'rejection_reason' => $decision === 'approved' ? null : $notes,
             ]);
-
-            $this->access->record(
-                'loan.application.decision.' . $decision,
-                'loan_approvals',
-                $approval->id,
-                $before,
-                [
-                    'application_id' => $app->id,
-                    'approval_level' => $level,
-                    'decision' => $decision,
-                    'approved_amount' => $amount,
-                    'application_status' => $nextStatus,
-                ]
-            );
-
+            $this->access->record('loan.application.decision.' . $decision, 'loan_approvals', $approval->id, $before, [
+                'application_id' => $app->id, 'approval_level' => $level, 'required_levels' => $this->requiredLevels($tenantId),
+                'decision' => $decision, 'approved_amount' => $amount, 'application_status' => $nextStatus,
+                'entry_point' => $permission,
+            ]);
             return $approval->fresh();
         }, 3);
     }
 
-    /** Defense in depth: service calls must also enforce branch-level access. */
-    private function assertBranchAccess(int $tenantId, int $userId, int $branchId): void
+    private function assertAmount(int $tenantId, LoanApplication $app, object $product, string $amount, ?object $previous, string $limit): void
     {
-        $resolver = app(\App\Services\Access\PermissionResolver::class);
-        abort_unless($resolver->isActiveMember($tenantId, $userId), 403);
-        abort_unless($resolver->allows($tenantId, $userId, 'loans.approvals.decide', $branchId), 403, 'You are not authorized to approve applications in this branch.');
-    }
-
-    /**
-     * Check explicit active approval limits. No matching limit means no authority.
-     * Add a sys_approval_limits record with transaction_type=loan_approval.
-     */
-    private function assertApprovalLimit(int $tenantId, int $userId, string $amount, string $currency): void
-    {
-        $roleIds = DB::table('sys_user_roles')
-            ->where('tenant_id', $tenantId)
-            ->where('user_id', $userId)
-            ->pluck('role_id')->all();
-
-        $limits = DB::table('sys_approval_limits')
-            ->where('tenant_id', $tenantId)
-            ->where('transaction_type', 'loan_approval')
-            ->where('currency_code', $currency)
-            ->where('active', true)
-            ->where(function ($query) use ($userId, $roleIds) {
-                $query->where('user_id', $userId);
-                if ($roleIds !== []) {
-                    $query->orWhereIn('role_id', $roleIds);
-                }
-            })
-            ->pluck('maximum_amount');
-
-        $authorized = $limits->contains(fn ($limit) => $this->compareDecimal($amount, (string) $limit) <= 0);
-        if (!$authorized) {
-            throw ValidationException::withMessages([
-                'approved_amount' => 'No active approval authority covers this amount and currency. Contact your administrator.',
-            ]);
+        $fail = static fn (string $m) => throw ValidationException::withMessages(['approved_amount' => $m]);
+        if (Decimal::cmp($amount, $app->requested_amount) > 0) $fail('Approved amount cannot exceed the requested amount.');
+        if ($previous !== null && Decimal::cmp($amount, $previous->approved_amount) > 0) $fail('Approved amount cannot exceed the previous approval level.');
+        if (Decimal::cmp($amount, $product->min_principal) < 0) $fail('Approved amount is below the product minimum principal.');
+        if (Decimal::cmp($amount, $product->max_principal) > 0) $fail('Approved amount is above the product maximum principal.');
+        $appraisal = $this->appraisal($tenantId, $app);
+        if ($appraisal !== null && $appraisal->recommended_amount !== null && Decimal::cmp($amount, $appraisal->recommended_amount) > 0) {
+            $fail('Approved amount cannot exceed the appraisal recommended amount.');
         }
+        if (Decimal::cmp($amount, $limit) > 0) $fail('Amount exceeds your configured approval limit.');
+        LoanFees::assertAffordable(LoanFees::quote($tenantId, (int) $app->loan_product_id, $amount), $amount, 'approved_amount');
     }
 
-    /** Exact positive decimal comparison up to 4 fractional digits; no floating-point rounding. */
-    private function compareDecimal(string $a, string $b): int
+    /** The appraisal of the current submission (appraised at or after the last submission), if any. */
+    public function appraisal(int $tenantId, object $app): ?object
     {
-        $normalize = static function (string $value): string {
-            $value = trim($value);
-            if (!preg_match('/^\+?\d+(?:\.\d{1,4})?$/D', $value)) {
-                throw ValidationException::withMessages(['approved_amount' => 'Invalid monetary amount.']);
-            }
-            [$whole, $fraction] = array_pad(explode('.', ltrim($value, '+'), 2), 2, '');
-            $whole = ltrim($whole, '0');
-            return ($whole === '' ? '0' : $whole) . str_pad($fraction, 4, '0');
-        };
-        $a = $normalize($a);
-        $b = $normalize($b);
-        return strlen($a) <=> strlen($b) ?: strcmp($a, $b);
+        $row = DB::table('loan_appraisals')->where('tenant_id', $tenantId)->where('application_id', $app->id)
+            ->orderByDesc('id')->first();
+        if ($row === null) return null;
+        if ($app->submitted_at !== null && strtotime((string) $row->appraised_at) < strtotime((string) $app->submitted_at)) return null;
+        return $row;
+    }
+
+    /** @return list<object> decisions after the last return/rejection */
+    public function currentCycle(int $tenantId, int $applicationId): array
+    {
+        $terminalId = (int) (DB::table('loan_approvals')->where('tenant_id', $tenantId)->where('application_id', $applicationId)
+            ->whereIn('decision', ['returned', 'rejected'])->max('id') ?? 0);
+        return DB::table('loan_approvals')->where('tenant_id', $tenantId)->where('application_id', $applicationId)
+            ->where('id', '>', $terminalId)->orderBy('id')
+            ->get(['id', 'approver_user_id', 'decision', 'approved_amount', 'approval_level'])->all();
+    }
+
+    public function maxLimit(int $tenantId, int $userId, string $currency, int $branchId): ?string
+    {
+        $max = null;
+        foreach ($this->limits->applicable($tenantId, $userId, self::TRANSACTION_TYPE, $currency, $branchId) as $row) {
+            if ($max === null || Decimal::cmp($row->maximum_amount, $max) > 0) $max = Decimal::fmt($row->maximum_amount);
+        }
+        return $max;
+    }
+
+    /** Row locks and rollback are meaningless on MyISAM: refuse to decide rather than risk a double decision. */
+    private function assertTransactionalStorage(): void
+    {
+        if (!in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) return;
+        $tables = ['loan_applications', 'loan_approvals', 'loan_appraisals', 'client_profiles', 'audit_logs'];
+        $engines = DB::table('information_schema.TABLES')->whereRaw('TABLE_SCHEMA = DATABASE()')
+            ->whereIn('TABLE_NAME', $tables)->pluck('ENGINE', 'TABLE_NAME');
+        foreach ($tables as $table) {
+            abort_unless(strcasecmp((string) ($engines[$table] ?? ''), 'InnoDB') === 0, 503,
+                'Approval decisions require InnoDB tables: ' . $table);
+        }
     }
 }

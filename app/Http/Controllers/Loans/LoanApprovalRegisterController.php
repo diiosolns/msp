@@ -53,11 +53,17 @@ class LoanApprovalRegisterController extends Controller
             $query->where('branch_id', $branchId);
         }
 
+        $records = $query->orderBy('submitted_at')->orderBy('id')->paginate(20)->withQueryString();
+        $records->getCollection()->each(function (LoanApplication $record): void {
+            $record->setAttribute('eligibility', $this->service->eligibility(
+                (object) ($record->getAttributes() + ['currency_code' => $record->loanProduct?->currency_code]), 'loans.approvals.decide'));
+            $record->setAttribute('decision_token', $this->service->decisionToken($record));
+        });
         return view('loans.approvals.index', [
-            'records' => $query->orderBy('submitted_at')->orderBy('id')->paginate(20)->withQueryString(),
+            'records' => $records,
             'branches' => $this->accessibleBranches($branchIds),
             'canApprove' => $this->access->canManage('loans.approvals.decide'),
-            'requiredLevels' => max(1, min(10, (int) config('loans.approval_levels', 1))),
+            'requiredLevels' => $this->service->requiredLevels(),
         ]);
     }
 
@@ -118,11 +124,11 @@ class LoanApprovalRegisterController extends Controller
     /** POST /loans/applications/{application}/approval */
     public function decide(ApproveLoanRequest $request, LoanApplication $application): RedirectResponse
     {
-        $this->access->manage('loans.approvals.decide');
         abort_unless((int) $application->tenant_id === $this->access->id(), 404);
         $this->assertBranchAccess((int) $application->branch_id);
+        $this->access->manage('loans.approvals.decide', (int) $application->branch_id);
 
-        $approval = $this->service->decide($application, $request->validated());
+        $approval = $this->service->decide($application, $request->validated(), 'loans.approvals.decide');
 
         return redirect()->route('loans.approvals.show', $approval->id)
             ->with('success', 'Loan approval decision recorded successfully.');

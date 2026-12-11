@@ -5,6 +5,8 @@ namespace App\Services\Loans;
 use App\Support\Money\Decimal;
 use App\Models\Loans\LoanApplication;
 use App\Models\Loans\LoanProduct;
+use App\Services\Access\PermissionResolver;
+use App\Services\Clients\ClientEligibility;
 use App\Support\TenantAccess;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -27,9 +29,11 @@ class LoanApplicationService
         try {
             return DB::transaction(function () use ($data, &$uploadedPaths) {
                 $tenantId = $this->access->id();
+                $this->assertBranchPermission('loans.applications.create', (int) $data['branch_id']);
                 $this->checkReferences($data, $tenantId);
                 $product = $this->product($data['loan_product_id'], $tenantId);
                 $this->validateTerms($data, $product);
+                $metadata = $this->metadata($data, $tenantId, $product);
 
                 // Both uuid and application_number are server-controlled and immutable.
                 // Temporary value satisfies a NOT NULL column before the auto-increment ID exists.
@@ -52,7 +56,7 @@ class LoanApplicationService
                     'assigned_officer_id' => auth()->id(),
                     'risk_score' => null,
                     'rejection_reason' => null,
-                    'metadata' => $data['metadata'] ?? null,
+                    'metadata' => $metadata,
                 ]);
                 $app->update(['application_number' => 'LA-' . str_pad((string) $app->id, 8, '0', STR_PAD_LEFT)]);
                 $this->syncSecurity($app, $data, $uploadedPaths);
@@ -75,10 +79,15 @@ class LoanApplicationService
                 $app = LoanApplication::query()->where('tenant_id', $this->access->id())
                     ->lockForUpdate()->findOrFail($app->id);
                 $this->assertEditable($app);
+                $this->assertBranchPermission('loans.applications.update', (int) $app->branch_id);
+                $this->assertBranchPermission('loans.applications.update', (int) $data['branch_id']);
                 $this->checkReferences($data, $this->access->id());
                 $product = $this->product($data['loan_product_id'], $this->access->id());
                 $this->validateTerms($data, $product);
                 $before = $this->auditValues($app);
+                // An officer who has left the branch cannot keep the file: the editor takes it over.
+                $officer = $this->officerEligible((int) $app->assigned_officer_id, (int) $data['branch_id'])
+                    ? (int) $app->assigned_officer_id : (int) auth()->id();
                 $app->update([
                     'branch_id' => $data['branch_id'],
                     'client_id' => $data['client_id'],
@@ -89,7 +98,8 @@ class LoanApplicationService
                     'term_unit' => $product->term_unit,
                     'purpose' => $data['purpose'] ?? null,
                     'interest_rate' => $product->annual_interest_rate,
-                    'metadata' => $data['metadata'] ?? null,
+                    'assigned_officer_id' => $officer,
+                    'metadata' => $this->metadata($data, $this->access->id(), $product),
                 ]);
                 $this->syncSecurity($app, $data, $uploadedPaths);
                 $this->access->record('loan.application.updated', 'loan_applications', $app->id, $before, $this->auditValues($app));
@@ -109,7 +119,22 @@ class LoanApplicationService
             $app = LoanApplication::query()->where('tenant_id', $this->access->id())
                 ->lockForUpdate()->findOrFail($app->id);
             $this->assertEditable($app);
-            $product = $this->product($app->loan_product_id, $this->access->id());
+            $tenantId = (int) $this->access->id();
+            $this->assertBranchPermission('loans.applications.submit', (int) $app->branch_id);
+            $product = $this->product($app->loan_product_id, $tenantId);
+            // Re-validate everything that may have changed since the draft was saved.
+            $data = ['branch_id' => $app->branch_id, 'client_id' => $app->client_id, 'group_id' => $app->group_id,
+                'requested_amount' => (string) $app->requested_amount, 'term' => $app->term];
+            $this->checkReferences($data, $tenantId);
+            $this->validateTerms($data, $product);
+            if (DB::table('branch_offices')->where('tenant_id', $tenantId)->where('id', $app->branch_id)->where('status', 'active')->doesntExist()) {
+                throw ValidationException::withMessages(['branch_id' => 'The branch is not active.']);
+            }
+            if (!$this->officerEligible((int) $app->assigned_officer_id, (int) $app->branch_id)) {
+                throw ValidationException::withMessages(['assigned_officer_id' =>
+                    'The assigned loan officer is no longer an active officer of this branch. Edit and save the application to take it over.']);
+            }
+            $metadata = $this->metadata(['metadata' => $app->metadata] + $data, $tenantId, $product);
             if ($product->requires_guarantor && !$app->loanApplicationGuarantors()->exists()) {
                 throw ValidationException::withMessages(['guarantors' => 'This product requires at least one guarantor.']);
             }
@@ -117,7 +142,8 @@ class LoanApplicationService
                 throw ValidationException::withMessages(['collaterals' => 'This product requires at least one collateral.']);
             }
             $before = $this->auditValues($app);
-            $app->update(['status' => 'submitted', 'submitted_at' => now()]);
+            $app->update(['status' => 'submitted', 'submitted_at' => now(), 'approved_amount' => null,
+                'rejection_reason' => null, 'metadata' => $metadata]);
             $this->access->record('loan.application.submitted', 'loan_applications', $app->id, $before, $this->auditValues($app));
             return $app->fresh();
         }, 3);
@@ -197,15 +223,40 @@ class LoanApplicationService
         $client = DB::table('client_profiles')->where('tenant_id', $tenantId)
             ->where('branch_id', $data['branch_id'])->where('id', $data['client_id'])->first(['id']);
         if (!$client) throw ValidationException::withMessages(['client_id' => 'Select a client in the chosen branch.']);
+        ClientEligibility::assertCredit($tenantId, (int) $data['client_id'], 'client_id');
         if (!empty($data['group_id'])) {
             $group = DB::table('client_groups')->where('tenant_id', $tenantId)
-                ->where('branch_id', $data['branch_id'])->where('id', $data['group_id'])->first(['id']);
+                ->where('branch_id', $data['branch_id'])->where('id', $data['group_id'])->first(['id', 'status']);
             if (!$group) throw ValidationException::withMessages(['group_id' => 'The group must belong to the selected branch.']);
+            if ($group->status !== 'active') throw ValidationException::withMessages(['group_id' => 'The group is not active.']);
             $member = DB::table('client_group_members')->where('tenant_id', $tenantId)
                 ->where('group_id', $data['group_id'])->where('client_id', $data['client_id'])
+                ->where(function ($q) { $q->whereNull('joined_at')->orWhereDate('joined_at', '<=', today()); })
                 ->where(function ($q) { $q->whereNull('left_at')->orWhereDate('left_at', '>=', today()); })->exists();
             if (!$member) throw ValidationException::withMessages(['group_id' => 'The applicant must be a current member of the selected group.']);
         }
+    }
+
+    private function assertBranchPermission(string $code, int $branchId): void
+    {
+        abort_unless(app(PermissionResolver::class)->allows((int) $this->access->id(), (int) auth()->id(), $code, $branchId), 403,
+            'You are not authorized for loan applications in this branch.');
+    }
+
+    /** An officer is an active member who may originate applications in the branch. */
+    private function officerEligible(int $userId, int $branchId): bool
+    {
+        return $userId > 0 && app(PermissionResolver::class)->allows((int) $this->access->id(), $userId, 'loans.applications.create', $branchId);
+    }
+
+    /** Free-form metadata is kept; the fee schedule is always the server's quote for the product. */
+    private function metadata(array $data, int $tenantId, LoanProduct $product): array
+    {
+        $metadata = is_array($data['metadata'] ?? null) ? $data['metadata'] : [];
+        unset($metadata['fees'], $metadata['fees_upfront_total'], $metadata['fees_quoted_at']);
+        $quote = LoanFees::quote($tenantId, (int) $product->id, (string) $data['requested_amount']);
+        LoanFees::assertAffordable($quote, (string) $data['requested_amount']);
+        return $metadata + ['fees' => $quote['fees'], 'fees_upfront_total' => $quote['upfront_total'], 'fees_quoted_at' => now()->toIso8601String()];
     }
 
     private function product(int $id, int $tenantId): LoanProduct

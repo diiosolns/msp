@@ -21,7 +21,7 @@ class LoanAppraisalService
             $tenantId = $this->access->id();
             $application = LoanApplication::query()->where('tenant_id', $tenantId)
                 ->whereKey($data['application_id'])->lockForUpdate()->firstOrFail();
-            $this->assertCanAppraise($application);
+            $this->assertCanAppraise($application, 'loans.appraisals.create');
             if (LoanAppraisal::query()->where('tenant_id', $tenantId)
                 ->where('application_id', $application->id)->exists()) {
                 throw ValidationException::withMessages(['application_id' => 'This application already has an appraisal. Edit the existing appraisal.']);
@@ -58,12 +58,17 @@ class LoanAppraisalService
                 ->whereKey($appraisal->id)->lockForUpdate()->firstOrFail();
             $application = LoanApplication::query()->where('tenant_id', $this->access->id())
                 ->whereKey($appraisal->application_id)->lockForUpdate()->firstOrFail();
-            $this->assertCanAppraise($application);
-            abort_unless((int) $appraisal->officer_id === (int) auth()->id(), 403, 'Only the original appraising officer may edit this appraisal.');
+            $this->assertCanAppraise($application, 'loans.appraisals.update');
+            // Within a submission only the original appraiser edits. An appraisal from an earlier
+            // submission is stale: any authorised appraiser re-appraises and becomes its officer.
+            $stale = $application->submitted_at !== null && $appraisal->appraised_at !== null
+                && $appraisal->appraised_at->lt($application->submitted_at);
+            abort_unless($stale || (int) $appraisal->officer_id === (int) auth()->id(), 403, 'Only the original appraising officer may edit this appraisal.');
             $this->assertAmounts($application, $data);
             $before = $this->auditData($appraisal);
-            // Application and officer are immutable after appraisal creation.
+            // The application is immutable; the officer changes only when a stale appraisal is redone.
             $appraisal->update([
+                'officer_id' => auth()->id(),
                 'income' => $data['income'],
                 'expenses' => $data['expenses'],
                 'existing_debt' => $data['existing_debt'],
@@ -73,21 +78,30 @@ class LoanAppraisalService
                 'notes' => $data['notes'] ?? null,
                 'appraised_at' => now(),
             ]);
+            if ($application->status === 'submitted') {
+                $application->update(['status' => 'under_review']);
+            }
             $this->access->record('loan.appraisal.updated', 'loan_appraisals', $appraisal->id, $before, $this->auditData($appraisal));
             return $appraisal->fresh();
         }, 3);
     }
 
-    private function assertCanAppraise(LoanApplication $application): void
+    private function assertCanAppraise(LoanApplication $application, string $code): void
     {
         abort_unless((int) $application->tenant_id === (int) $this->access->id(), 404);
         $this->assertBranchAccess((int) $application->branch_id);
+        abort_unless(app(\App\Services\Access\PermissionResolver::class)->allows((int) $this->access->id(), (int) auth()->id(), $code, (int) $application->branch_id),
+            403, 'You cannot appraise applications in this branch.');
         if (!in_array($application->status, ['submitted', 'under_review'], true)) {
             throw ValidationException::withMessages(['application_id' => 'Only submitted or under-review applications may be appraised.']);
         }
-        if ($application->loanApprovals()->exists()) {
-            throw ValidationException::withMessages(['application_id' => 'This application has approval history. Its appraisal is locked.']);
+        // Only decisions in the current approval cycle lock the appraisal: after a return and
+        // resubmission the application is appraised again.
+        if (app(LoanApprovalService::class)->currentCycle((int) $application->tenant_id, (int) $application->id) !== []) {
+            throw ValidationException::withMessages(['application_id' => 'This submission already has an approval decision. Its appraisal is locked.']);
         }
+        // The assigned officer may appraise; the appraiser and the assigned officer are both
+        // barred from deciding (LoanApprovalService::eligibility).
         // Assigned officer or an authorized supervisor can appraise (both require loans.update).
     }
 

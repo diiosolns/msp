@@ -32,6 +32,7 @@ final class NextOfKinController extends Controller
     {
         $this->access->manage('clients.update');
         $record=$this->client($client); $data=$this->validated($request);
+        $this->access->manage('clients.update', $record->branch_id === null ? null : (int) $record->branch_id);
         $existing=$record->clientContacts()->where('is_emergency',true)->get()->map(fn($c)=>[
             'id'=>$c->id,'full_name'=>$c->full_name,'relationship'=>$c->relationship,'phone'=>$c->phone,
             'email'=>$c->email,'address'=>$c->address])->all();
@@ -43,6 +44,7 @@ final class NextOfKinController extends Controller
     {
         $this->access->manage('clients.update');
         $record=$this->client($client); $data=$this->validated($request);
+        $this->access->manage('clients.update', $record->branch_id === null ? null : (int) $record->branch_id);
         $items=$record->clientContacts()->where('is_emergency',true)->get()->map(function($c)use($contact,$data){
             return ['id'=>$c->id]+((int)$c->id===(int)$contact?$data:[
                 'full_name'=>$c->full_name,'relationship'=>$c->relationship,'phone'=>$c->phone,

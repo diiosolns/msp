@@ -6,6 +6,7 @@ use App\Support\Money\Decimal;
 use App\Models\Loans\LoanAccount;
 use App\Models\Loans\LoanApplication;
 use App\Models\Loans\LoanDisbursement;
+use App\Services\Clients\ClientEligibility;
 use App\Support\TenantAccess;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -59,6 +60,8 @@ class LoanDisbursementService
                 !Decimal::eq($application->approved_amount, $locked->principal_amount)) {
                 throw ValidationException::withMessages(['loan_id' => 'The loan must match a finally approved application.']);
             }
+            // The borrower must still be active with approved KYC when money is about to move.
+            ClientEligibility::assertCredit($tenantId, (int) $application->client_id, 'loan_id');
             // Full single disbursement only. A unique index on (tenant_id, loan_id)
             // is recommended for an additional database-level concurrency guarantee.
             if (LoanDisbursement::query()->where('tenant_id', $tenantId)
@@ -112,6 +115,7 @@ class LoanDisbursementService
             if ($loan->status !== 'pending_disbursement') {
                 throw ValidationException::withMessages(['loan_id' => 'The loan is no longer awaiting disbursement.']);
             }
+            ClientEligibility::assertCredit($tenantId, (int) $loan->client_id, 'loan_id');
             $record->update(['status' => 'approved', 'approved_by' => auth()->id()]);
             $this->access->record('loan.disbursement.approved', 'loan_disbursements', $record->id,
                 ['status' => 'pending_approval'], ['status' => 'approved', 'approved_by' => auth()->id()]);

@@ -29,10 +29,15 @@
                 <div class="card-header"><h3 class="card-title">Decision panel</h3></div>
                 <div class="card-body">
                     @if($eligibility['allowed'])
-                        <div class="alert alert-success">Authorized for approval level {{ $eligibility['level'] }}. Your maximum configured authority is <strong>{{ $record->currency_code }} {{ number_format((float)$eligibility['limit'], 2) }}</strong>.</div>
+                        @if($eligibility['can_approve'])
+                            <div class="alert alert-success">Authorized for approval level {{ $eligibility['level'] }} of {{ $requiredLevels }}. Your maximum configured authority is <strong>{{ $record->currency_code }} {{ number_format((float)$eligibility['limit'], 2) }}</strong>.</div>
+                        @else
+                            <div class="alert alert-warning">You may return or reject at level {{ $eligibility['level'] }}. Approval is blocked: {{ $eligibility['approve_reason'] }}</div>
+                        @endif
                         <form method="POST" action="{{ route('approvals.decide', $record->id) }}" id="approvalDecisionForm">
                             @csrf
-                            <div class="mb-3"><label for="decision" class="form-label required">Decision</label><select class="form-select" id="decision" name="decision" required><option value="">Select decision</option><option value="approved" @selected(old('decision') === 'approved')>Approve</option><option value="returned" @selected(old('decision') === 'returned')>Return for correction</option><option value="rejected" @selected(old('decision') === 'rejected')>Reject</option></select></div>
+                            <input type="hidden" name="decision_token" value="{{ $decisionToken }}">
+                            <div class="mb-3"><label for="decision" class="form-label required">Decision</label><select class="form-select" id="decision" name="decision" required><option value="">Select decision</option>@if($eligibility['can_approve'])<option value="approved" @selected(old('decision') === 'approved')>Approve</option>@endif<option value="returned" @selected(old('decision') === 'returned')>Return for correction</option><option value="rejected" @selected(old('decision') === 'rejected')>Reject</option></select></div>
                             <div class="mb-3"><label for="approved_amount" class="form-label">Approved amount ({{ $record->currency_code }})</label><input class="form-control" id="approved_amount" name="approved_amount" inputmode="decimal" value="{{ old('approved_amount', $record->requested_amount) }}" pattern="[0-9]+(\.[0-9]{1,4})?" maxlength="22"><div class="form-hint">Required for approval; cannot exceed the requested amount, previous stage or your limit.</div></div>
                             <div class="mb-3"><label for="notes" class="form-label">Decision notes</label><textarea id="notes" name="notes" class="form-control" rows="4" maxlength="2000" placeholder="Explain the decision, especially when returning or rejecting">{{ old('notes') }}</textarea></div>
                             <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="confirmDecision" required><label class="form-check-label" for="confirmDecision">I have reviewed the application and confirm this decision.</label></div>

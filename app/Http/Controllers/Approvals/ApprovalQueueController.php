@@ -140,6 +140,7 @@ final class ApprovalQueueController extends Controller
             'record' => $record,
             'decisions' => $this->queue->decisions($applicationId),
             'eligibility' => $this->queue->eligibility($record),
+            'decisionToken' => $this->queue->decisionToken($record),
         ]);
     }
 
@@ -150,6 +151,7 @@ final class ApprovalQueueController extends Controller
             'decision' => ['required', Rule::in(['approved', 'rejected', 'returned'])],
             'approved_amount' => ['required_if:decision,approved', 'nullable', 'regex:/^\d{1,16}(?:\.\d{1,4})?$/'],
             'notes' => ['required_if:decision,rejected,returned', 'nullable', 'string', 'max:2000'],
+            'decision_token' => ['required', 'string', 'size:64'],
         ]);
         $applicationId = $this->applicationId($application);
         $this->queue->decide($applicationId, $data);

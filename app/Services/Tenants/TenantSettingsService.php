@@ -19,7 +19,7 @@ final class TenantSettingsService
         foreach ($this->definitions() as $key => $definition) {
             $value = $stored->get($key)?->setting_value;
             $out[$key] = is_array($value) && array_key_exists('value', $value)
-                ? $value['value'] : ($definition['default'] ?? null);
+                ? $value['value'] : ($definition['default'] ?? \App\Support\TenantPolicy::installationDefault($key));
         }
         return $out;
     }
@@ -38,7 +38,16 @@ final class TenantSettingsService
             foreach ($values as $key => $value) {
                 $type = $definitions[$key]['type'] ?? 'text';
                 if ($type === 'boolean') $value = filter_var($value, FILTER_VALIDATE_BOOLEAN);
-                if ($type === 'integer') $value = (int) $value;
+                if ($type === 'integer') {
+                    if (!preg_match('/^-?\d+$/', trim((string) $value))) {
+                        throw ValidationException::withMessages(["settings.{$key}" => 'Enter a whole number.']);
+                    }
+                    $value = (int) $value;
+                    if ((isset($definitions[$key]['min']) && $value < $definitions[$key]['min'])
+                        || (isset($definitions[$key]['max']) && $value > $definitions[$key]['max'])) {
+                        throw ValidationException::withMessages(["settings.{$key}" => "Allowed range: {$definitions[$key]['min']}-{$definitions[$key]['max']}."]);
+                    }
+                }
                 $record = TenantSetting::query()->where('tenant_id', $this->access->id())
                     ->where('setting_key', $key)->lockForUpdate()->first();
                 $before = $record?->setting_value ?? null;

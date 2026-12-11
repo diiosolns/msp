@@ -189,7 +189,8 @@ class LoanApplicationController extends Controller
         return [
             'branches' => $this->accessibleBranches(),
             'clients' => DB::table('client_profiles')->where('tenant_id', $tenantId)->whereIn('branch_id', $branchIds)->where('status', 'active')
-                ->where('kyc_status', 'approved')->orderBy('client_number')->limit(1000)
+                ->whereIn('kyc_status', \App\Support\TenantPolicy::legacyVerifiedEligible($tenantId) ? ['approved', 'verified'] : ['approved'])
+                ->orderBy('client_number')->limit(1000)
                 ->get(['id', 'branch_id', 'client_number', 'client_type', 'first_name', 'middle_name', 'last_name', 'business_name']),
             'groups' => DB::table('client_groups')->where('tenant_id', $tenantId)
                 ->whereIn('branch_id', $branchIds)->where('status', 'active')->orderBy('name')->limit(1000)

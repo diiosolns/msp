@@ -53,16 +53,21 @@
         @endif
 
         @php
-            $isOwner = \Illuminate\Support\Facades\DB::table('tenant_users')->where('tenant_id',$record->tenant_id)->where('user_id',auth()->id())->where('status','active')->where('is_owner',1)->exists();
+            $isOwner = app(\App\Support\TenantAccess::class)->isOwner();
             $isAssigned = (int)($record->kyc_assigned_to ?? 0) === (int)auth()->id();
             $kycAccess = app(\App\Support\TenantAccess::class);
             $kycBranch = $record->branch_id === null ? null : (int) $record->branch_id;
             $canVerifyKyc = $kycAccess->canManage('clients.kyc.verify', $kycBranch);
             $canSubmitKyc = $kycAccess->canManage('clients.update', $kycBranch);
             // Mirrors ClientKycWorkflowService::decide/reassign: permission in the client's branch plus owner/assignee rule.
-            $canDecide = $record->kyc_status === 'submitted' && $canVerifyKyc && ($isOwner || $isAssigned);
+            $kycSelfMade = (int) $record->kyc_submitted_by === (int) auth()->id() || (int) $record->registered_by === (int) auth()->id();
+            $kycOverride = \App\Support\TenantPolicy::kycOwnerOverride((int) $record->tenant_id);
+            // Mirrors ClientKycWorkflowService::decisionAuthority.
+            $canDecide = $record->kyc_status === 'submitted' && $canVerifyKyc
+                && (($isAssigned && !$kycSelfMade) || ($isOwner && $kycOverride));
             $isOwner = $isOwner && $canVerifyKyc;
-            $reviewers = app(\App\Services\Clients\ClientKycWorkflowService::class)->candidates();
+            $reviewers = app(\App\Services\Clients\ClientKycWorkflowService::class)->reviewersFor($record);
+            $kycUnmet = \App\Services\Clients\KycRequirements::unmet((int) $record->tenant_id, (int) $record->id);
             $events = \Illuminate\Support\Facades\DB::table('client_kyc_events')->where('tenant_id',$record->tenant_id)->where('client_id',$record->id)->orderByDesc('id')->limit(25)->get();
         @endphp
         <div class="card mb-4" id="kyc-workflow">
@@ -71,7 +76,7 @@
                 <div class="row g-3 mb-3"><div class="col-md-4"><div class="text-secondary small">Registered by</div>{{ $record->registeredBy?->name ?? '—' }}</div><div class="col-md-4"><div class="text-secondary small">Assigned reviewer ID</div>{{ $reviewers->firstWhere('id',$record->kyc_assigned_to)?->name ?? 'Not assigned' }}</div><div class="col-md-4"><div class="text-secondary small">KYC submission</div>{{ $record->kyc_submitted_at?->format('d M Y H:i') ?? 'Not submitted' }}</div></div>
                 @if($record->kyc_status !== 'submitted' && $canSubmitKyc)
                     <form method="POST" action="{{ route('clients.kyc.submit',$record) }}" class="row g-2 align-items-end">@csrf
-                        <div class="col-md-8"><label class="form-label required">Assign KYC Reviewer</label><select name="reviewer_id" class="form-select js-kyc-select" required><option value="">Select reviewer</option>@foreach($reviewers as $reviewer)<option value="{{ $reviewer->id }}" @selected((int)old('reviewer_id') === (int)$reviewer->id)>{{ $reviewer->name }} {{ $reviewer->is_owner ? '(Institution Owner)' : '(Tenant Administrator)' }} {{ (int)$reviewer->id === (int)auth()->id() ? '— You' : '' }}</option>@endforeach</select></div>
+                        <div class="col-md-8"><label class="form-label required">Assign KYC Reviewer</label><select name="reviewer_id" class="form-select js-kyc-select" required><option value="">Select reviewer</option>@foreach($reviewers as $reviewer)<option value="{{ $reviewer->id }}" @selected((int)old('reviewer_id') === (int)$reviewer->id)>{{ $reviewer->name }} {{ $reviewer->is_owner ? '(Institution Owner)' : '(KYC Reviewer)' }} {{ (int)$reviewer->id === (int)auth()->id() ? '— You' : '' }}</option>@endforeach</select></div>
                         <div class="col-md-4"><button type="submit" class="btn btn-primary w-100">Submit KYC for Review</button></div>
                     </form>
                 @elseif($record->kyc_status === 'submitted')
@@ -323,8 +328,9 @@
 @endif
 
 @if($record->kyc_status === 'submitted' && $canDecide)
-<div class="modal modal-blur fade" id="kycDecisionModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-centered"><form class="modal-content" method="POST" action="{{ route('clients.kyc.decision',$record) }}">@csrf
+<div class="modal modal-blur fade" id="kycDecisionModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-centered"><form class="modal-content" method="POST" action="{{ route('clients.kyc.decision',$record) }}">@csrf<input type="hidden" name="kyc_version" value="{{ (int) $record->kyc_version }}">
     <div class="modal-header"><h5 class="modal-title">KYC Review & Decision</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    @if(!empty($kycUnmet))<div class="alert alert-warning m-3 mb-0"><strong>Approval blocked until:</strong><ul class="mb-0">@foreach($kycUnmet as $reason)<li>{{ $reason }}</li>@endforeach</ul></div>@endif
     <div class="modal-body"><div class="row g-3">
         <div class="col-md-6"><label class="form-label required">Decision</label><select name="decision" class="form-select js-kyc-select" required><option value="approved">Approve</option><option value="needs_review">Needs Further Review</option><option value="rejected">Reject</option></select></div>
         <div class="col-md-6"><label class="form-label required">Review Type</label><select name="review_type" class="form-select js-kyc-select" required><option value="initial">Initial</option><option value="periodic">Periodic</option><option value="enhanced">Enhanced</option><option value="event_driven">Event Driven</option></select></div>
@@ -337,7 +343,7 @@
 </form></div></div>
 @endif
 @if($record->kyc_status === 'submitted' && $isOwner)
-<div class="modal modal-blur fade" id="kycReassignModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><form class="modal-content" method="POST" action="{{ route('clients.kyc.reassign',$record) }}">@csrf
+<div class="modal modal-blur fade" id="kycReassignModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><form class="modal-content" method="POST" action="{{ route('clients.kyc.reassign',$record) }}">@csrf<input type="hidden" name="kyc_version" value="{{ (int) $record->kyc_version }}">
 <div class="modal-header"><h5 class="modal-title">Reassign KYC Reviewer</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body">
 <label class="form-label required">Reviewer</label><select name="reviewer_id" class="form-select js-kyc-select" required><option value="">Select reviewer</option>@foreach($reviewers as $reviewer)<option value="{{ $reviewer->id }}" @selected((int)$record->kyc_assigned_to === (int)$reviewer->id)>{{ $reviewer->name }} {{ $reviewer->is_owner ? '(Institution Owner)' : '' }} {{ (int)$reviewer->id === (int)auth()->id() ? '— You' : '' }}</option>@endforeach</select>
 <label class="form-label required mt-3">Reason</label><textarea name="reason" class="form-control" required minlength="10" rows="3"></textarea>
@@ -346,7 +352,7 @@
 @if($record->kyc_status === 'submitted' && $canDecide)
 @foreach($documents as $document)
 @if($document->status !== 'verified')
-<div class="modal modal-blur fade" id="verifyDocument{{ $document->id }}" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><form class="modal-content" method="POST" action="{{ route('clients.documents.verify',[$record,$document]) }}">@csrf
+<div class="modal modal-blur fade" id="verifyDocument{{ $document->id }}" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><form class="modal-content" method="POST" action="{{ route('clients.documents.verify',[$record,$document]) }}">@csrf<input type="hidden" name="kyc_version" value="{{ (int) $record->kyc_version }}">
 <div class="modal-header"><h5 class="modal-title">Verify {{ $document->document_type }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body">
 <label class="form-label required">Verification Decision</label><select name="decision" class="form-select js-kyc-select" required><option value="verified">Verified</option><option value="rejected">Rejected</option></select>
 <label class="form-label required mt-3">Verification Notes</label><textarea name="notes" class="form-control" required minlength="5" rows="3"></textarea>

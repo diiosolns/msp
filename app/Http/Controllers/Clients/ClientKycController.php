@@ -50,7 +50,7 @@ final class ClientKycController extends Controller
 
     public function submit(Request $request,int $client)
     {
-        $this->client($client);
+        $this->access->manage('clients.update',(int)$this->client($client)->branch_id);
         $data=$request->validate(['reviewer_id'=>['required','integer','min:1']]);
         $this->workflow->submit($client,(int)$data['reviewer_id']);
         return redirect()->route('clients.show',$client)->with('success','KYC submitted for review.');
@@ -58,15 +58,18 @@ final class ClientKycController extends Controller
 
     public function reassign(Request $request,int $client)
     {
-        $this->client($client);
-        $data=$request->validate(['reviewer_id'=>['required','integer','min:1'],'reason'=>['required','string','min:10','max:2000']]);
-        $this->workflow->reassign($client,(int)$data['reviewer_id'],$data['reason']);
+        // Authorise before validating, so a refused user learns nothing from validation messages.
+        $this->access->manage('clients.kyc.verify',(int)$this->client($client)->branch_id);
+        $data=$request->validate(['reviewer_id'=>['required','integer','min:1'],'reason'=>['required','string','min:10','max:2000'],
+            'kyc_version'=>['required','integer','min:0']]);
+        $this->workflow->reassign($client,(int)$data['reviewer_id'],$data['reason'],$data['kyc_version']);
         return redirect()->route('clients.show',$client)->with('success','KYC reviewer reassigned.');
     }
 
     public function decide(Request $request,int $client)
     {
-        $this->client($client);
+        // Authorise before validating, so a refused user learns nothing from validation messages.
+        $this->access->manage('clients.kyc.verify',(int)$this->client($client)->branch_id);
         $data=$request->validate([
             'decision'=>['required',Rule::in(['approved','rejected','needs_review'])],
             'review_type'=>['required',Rule::in(['initial','periodic','enhanced','event_driven'])],
@@ -74,6 +77,8 @@ final class ClientKycController extends Controller
             'findings'=>['required','string','min:10','max:20000'],
             'next_review_at'=>['nullable','date','after:today'],
             'override_reason'=>['nullable','string','max:2000'],
+            // The version the reviewer saw; a different current version means the record changed (stale decision).
+            'kyc_version'=>['required','integer','min:0'],
         ]);
         $id=$this->workflow->decide($client,$data);
         return redirect()->route('clients.kyc.show',$id)->with('success','KYC decision recorded and client status updated.');
@@ -81,10 +86,11 @@ final class ClientKycController extends Controller
 
     public function verifyDocument(Request $request,int $client,int $document)
     {
-        $this->client($client);
+        // Authorise before validating, so a refused user learns nothing from validation messages.
+        $this->access->manage('clients.kyc.verify',(int)$this->client($client)->branch_id);
         $data=$request->validate(['decision'=>['required',Rule::in(['verified','rejected'])],
-            'notes'=>['required','string','min:5','max:2000']]);
-        $this->workflow->verifyDocument($client,$document,$data['decision'],$data['notes']);
+            'notes'=>['required','string','min:5','max:2000'],'kyc_version'=>['required','integer','min:0']]);
+        $this->workflow->verifyDocument($client,$document,$data['decision'],$data['notes'],$data['kyc_version']);
         return redirect()->route('clients.show',$client)->with('success','Document verification recorded.');
     }
 }
