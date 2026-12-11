@@ -15,9 +15,9 @@ class SavingsInterestAccrual extends Model
     protected $guarded = ['id'];
     protected function casts(): array { return [
         'accrual_date' => 'immutable_date',
-        'opening_balance' => 'decimal:2',
-        'interest_amount' => 'decimal:2',
-        'annual_rate' => 'decimal:2',
+        'opening_balance' => 'decimal:4',
+        'interest_amount' => 'decimal:4',
+        'annual_rate' => 'decimal:8',
         'posted' => 'boolean',
     ]; }
 

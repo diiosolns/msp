@@ -14,7 +14,7 @@ class ClientCollateral extends Model
     protected $table = 'client_collaterals';
     protected $guarded = ['id'];
     protected function casts(): array { return [
-        'estimated_value' => 'decimal:2',
+        'estimated_value' => 'decimal:4',
         'valuation_date' => 'immutable_date',
     ]; }
 

@@ -14,7 +14,7 @@ class ClientKycReview extends Model
     protected $table = 'client_kyc_reviews';
     protected $guarded = ['id'];
     protected function casts(): array { return [
-        'risk_score' => 'decimal:2',
+        'risk_score' => 'decimal:8',
         'reviewed_at' => 'immutable_datetime',
         'next_review_at' => 'immutable_date',
     ]; }

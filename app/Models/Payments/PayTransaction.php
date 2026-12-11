@@ -14,8 +14,8 @@ class PayTransaction extends Model
     protected $table = 'pay_transactions';
     protected $guarded = ['id'];
     protected function casts(): array { return [
-        'amount' => 'decimal:2',
-        'fee_amount' => 'decimal:2',
+        'amount' => 'decimal:4',
+        'fee_amount' => 'decimal:4',
         'initiated_at' => 'immutable_datetime',
         'completed_at' => 'immutable_datetime',
         'raw_metadata' => 'array',

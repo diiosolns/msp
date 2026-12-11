@@ -2,6 +2,7 @@
 
 namespace App\Services\Loans;
 
+use App\Support\Money\Decimal;
 use App\Models\Loans\LoanAccount;
 use App\Support\TenantAccess;
 use Illuminate\Support\Facades\DB;
@@ -72,7 +73,7 @@ class LoanScheduleService
         $existing = DB::table('loan_schedules')->where('tenant_id', $tenantId)
             ->where('loan_id', $lockedLoan->id)->orderBy('installment_number')->get();
         $protected = $existing->filter(fn ($r) => $r->status === 'paid' || $r->paid_at !== null
-            || ((float) $r->principal_paid + (float) $r->interest_paid + (float) $r->fees_paid + (float) $r->penalty_paid) > 0);
+            || Decimal::add($r->principal_paid, $r->interest_paid, $r->fees_paid, $r->penalty_paid)->isPositive());
         $maxProtected = (int) ($protected->max('installment_number') ?? 0);
         $unprotected = $existing->filter(fn ($r) => (int) $r->installment_number > $maxProtected);
         // No earlier installment may be replaced if it has any payment activity.
@@ -83,7 +84,7 @@ class LoanScheduleService
         $lastDate = $protected->isNotEmpty()
             ? CarbonImmutable::parse($protected->last()->due_date)->startOfDay()
             : null;
-        $totalPrincipal = 0.0;
+        $totalPrincipal = Decimal::of('0');
         $rows = [];
         foreach ($installments as $i => $item) {
             $n = (int) ($item['installment_number'] ?? 0);
@@ -100,12 +101,13 @@ class LoanScheduleService
             $values = [];
             foreach (['opening_principal','principal_due','interest_due','fees_due','penalty_due'] as $field) {
                 $value = $item[$field] ?? null;
-                if (!is_numeric($value) || !is_finite((float) $value) || (float) $value < 0) {
+                // Exact DECIMAL(20,4) values: no float conversion and no silent rounding to cents.
+                if (!Decimal::isValid(is_float($value) ? Decimal::fmt($value) : $value)) {
                     throw ValidationException::withMessages(['schedule' => "Invalid {$field} in installment " . ($i + 1)]);
                 }
-                $values[$field] = round((float) $value, 2);
+                $values[$field] = Decimal::fmt($value);
             }
-            $totalPrincipal += $values['principal_due'];
+            $totalPrincipal = $totalPrincipal->plus($values['principal_due']);
             $rows[] = array_merge($values, [
                 'tenant_id' => $tenantId, 'loan_id' => $lockedLoan->id,
                 'installment_number' => $n, 'due_date' => $due->toDateString(),
@@ -121,7 +123,7 @@ class LoanScheduleService
             throw ValidationException::withMessages(['schedule' => 'Installment numbers must be consecutive.']);
         }
         // The principal component of the replacement plan must reconcile with the loan ledger.
-        if (abs($totalPrincipal - (float) $lockedLoan->principal_outstanding) > 0.01) {
+        if (!Decimal::eq($totalPrincipal, $lockedLoan->principal_outstanding)) {
             throw ValidationException::withMessages(['schedule' => 'Scheduled principal does not equal outstanding loan principal.']);
         }
         // Delete only unpaid installments after the protected payment boundary.

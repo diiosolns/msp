@@ -14,8 +14,8 @@ class SavingsTransaction extends Model
     protected $table = 'savings_transactions';
     protected $guarded = ['id'];
     protected function casts(): array { return [
-        'amount' => 'decimal:2',
-        'balance_after' => 'decimal:2',
+        'amount' => 'decimal:4',
+        'balance_after' => 'decimal:4',
         'value_date' => 'immutable_date',
         'posted_at' => 'immutable_datetime',
     ]; }

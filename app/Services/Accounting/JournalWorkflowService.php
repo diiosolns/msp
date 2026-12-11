@@ -18,7 +18,7 @@ final class JournalWorkflowService
     {
         abort_unless(extension_loaded('bcmath'),503,'PHP BCMath extension is required for exact financial arithmetic.');
         $this->auth->assertWriter();
-        if (DB::getDriverName()==='mysql') {
+        if (\App\Support\Database\MySqlFamily::is()) {
             foreach (['acc_journal_entries','acc_journal_lines','acc_account_balances','acc_fiscal_periods','acc_chart_of_accounts','acc_journal_events'] as $table) {
                 $engine=DB::selectOne('SELECT ENGINE AS engine FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?',[$table]);
                 abort_unless($engine && strtoupper($engine->engine)==='INNODB',503,$table.' must use InnoDB for safe journal posting.');

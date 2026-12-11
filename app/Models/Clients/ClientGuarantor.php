@@ -14,7 +14,7 @@ class ClientGuarantor extends Model
     protected $table = 'client_guarantors';
     protected $guarded = ['id'];
     protected function casts(): array { return [
-        'monthly_income' => 'decimal:2',
+        'monthly_income' => 'decimal:4',
     ]; }
 
     public function tenant(): BelongsTo { return $this->belongsTo(\App\Models\Tenancy\TenantInstitution::class, 'tenant_id'); }

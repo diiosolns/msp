@@ -110,7 +110,7 @@ final class BranchAssignmentService
     private function requireTransactions(): void
     {
         // Locking and rollback are essential for one-primary-per-user integrity.
-        if (DB::getDriverName() !== 'mysql') {
+        if (!\App\Support\Database\MySqlFamily::is()) {
             throw new RuntimeException('Branch assignment writes require a MySQL/MariaDB InnoDB database.');
         }
         foreach (['branch_user_assignments','tenant_users','branch_offices'] as $table) {

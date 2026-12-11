@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
-        if (DB::getDriverName() !== 'mysql') {
+        if (!\App\Support\Database\MySqlFamily::is()) {
             return;
         }
 

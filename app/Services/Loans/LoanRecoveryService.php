@@ -2,6 +2,7 @@
 namespace App\Services\Loans;
 
 use App\Models\Loans\{LoanRecovery, LoanWriteOff};
+use App\Support\Money\Decimal;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -22,7 +23,7 @@ final class LoanRecoveryService
     public function recordConfirmed(int $writeOffId, string $amount, int $paymentId, int $journalId): LoanRecovery
     {
         $this->scope->authorize('loans.update');
-        abort_unless(preg_match('/^\d{1,16}(?:\.\d{1,4})?$/', $amount) && (float) $amount > 0, 422);
+        abort_unless(Decimal::isValid($amount) && Decimal::isPositive($amount), 422);
         return DB::transaction(function () use ($writeOffId, $amount, $paymentId, $journalId) {
             $writeOff = LoanWriteOff::query()->where('tenant_id', $this->scope->tenantId())
                 ->whereKey($writeOffId)->lockForUpdate()->firstOrFail();
@@ -31,7 +32,7 @@ final class LoanRecoveryService
             $existing = LoanRecovery::query()->where('tenant_id', $this->scope->tenantId())
                 ->where('payment_transaction_id', $paymentId)->first();
             if ($existing) {
-                abort_unless((int) $existing->write_off_id === $writeOffId && abs((float) $existing->amount - (float) $amount) <= 0.00005, 422,
+                abort_unless((int) $existing->write_off_id === $writeOffId && Decimal::eq($existing->amount, $amount), 422,
                     'Payment is already linked to another recovery.');
                 return $existing;
             }
@@ -40,21 +41,22 @@ final class LoanRecoveryService
                 ->where('id', $paymentId)->where('status', 'completed')->whereNotNull('completed_at')
                 ->where('purpose', 'loan_recovery')->where('source_type', 'loan_write_off')
                 ->where('source_id', $writeOff->id)->first();
-            abort_unless($payment && abs((float) $payment->amount - (float) $amount) <= 0.00005, 422,
+            abort_unless($payment && Decimal::eq($payment->amount, $amount), 422,
                 'A confirmed payment of the matching amount is required.');
             $journal = DB::table('acc_journal_entries')->where('tenant_id', $this->scope->tenantId())
                 ->where('branch_id', $loan->branch_id)->where('currency_code', $loan->currency_code)
                 ->where('id', $journalId)->where('status', 'posted')->whereNotNull('posted_at')
                 ->where('source_module', 'loans')->where('source_type', 'loan_recovery')
                 ->where('source_id', $writeOff->id)->first();
-            abort_unless($journal && abs((float) $journal->total_debit - (float) $amount) <= 0.00005
-                && abs((float) $journal->total_credit - (float) $amount) <= 0.00005, 422, 'Matching posted recovery journal required.');
+            abort_unless($journal && Decimal::eq($journal->total_debit, $amount)
+                && Decimal::eq($journal->total_credit, $amount), 422, 'Matching posted recovery journal required.');
             abort_if(LoanRecovery::query()->where('tenant_id', $this->scope->tenantId())
                 ->where('journal_entry_id', $journalId)->exists(), 422, 'Journal already used.');
-            $totalWrittenOff = array_sum(array_map(fn ($c) => (float) $writeOff->{$c.'_amount'}, ['principal', 'interest', 'fees', 'penalty']));
-            $already = (float) LoanRecovery::query()->where('tenant_id', $this->scope->tenantId())
-                ->where('write_off_id', $writeOffId)->sum('amount');
-            abort_unless($already + (float) $amount <= $totalWrittenOff + 0.00005, 422, 'Recovery exceeds written-off balance.');
+            $totalWrittenOff = Decimal::add(...array_map(fn ($c) => $writeOff->{$c.'_amount'}, ['principal', 'interest', 'fees', 'penalty']));
+            // SUM() of a DECIMAL column is an exact decimal string; never cast it to float.
+            $already = (string) (LoanRecovery::query()->where('tenant_id', $this->scope->tenantId())
+                ->where('write_off_id', $writeOffId)->sum('amount') ?? '0');
+            abort_unless(Decimal::cmp(Decimal::add($already, $amount), $totalWrittenOff) <= 0, 422, 'Recovery exceeds written-off balance.');
             $record = LoanRecovery::query()->create([
                 'tenant_id' => $this->scope->tenantId(), 'loan_id' => $loan->id,
                 'write_off_id' => $writeOff->id, 'amount' => $amount, 'recovered_at' => $payment->completed_at,

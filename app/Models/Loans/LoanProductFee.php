@@ -14,8 +14,8 @@ class LoanProductFee extends Model
     protected $table = 'loan_product_fees';
     protected $guarded = ['id'];
     protected function casts(): array { return [
-        'amount' => 'decimal:2',
-        'percentage' => 'decimal:2',
+        'amount' => 'decimal:4',
+        'percentage' => 'decimal:8',
         'is_refundable' => 'boolean',
         'active' => 'boolean',
     ]; }

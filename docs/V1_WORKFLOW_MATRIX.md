@@ -182,6 +182,8 @@ Probe on a disposable copy of the masked dump (`msp_probe`), GET only, in-proces
 
 ## 6. Data and schema findings (production vs. fresh install)
 
+> Phase 2 outcome: all rows below are handled by `2026_12_11_000001_v1_database_compatibility` except the seed residue (reported only). Evidence and runbook: [`V1_DATABASE_UPGRADE.md`](V1_DATABASE_UPGRADE.md).
+
 | Finding | Evidence | Risk | Planned handling |
 |---|---|---|---|
 | **62 of 118 production tables are MyISAM**, including every `loan_*`, `savings_*`, `pay_*` table, `sys_permissions`, `report_exports`, `sys_api_clients`, `sys_webhook_*`, `migrations` | `information_schema.tables` on restored dump | `DB::transaction()` and `lockForUpdate()` give **no atomicity or locking** on money tables; partial writes possible on failure | Phase 2: guarded `ALTER TABLE … ENGINE=InnoDB` migration (pre-check, no data change), backup instructions |
@@ -193,7 +195,7 @@ Probe on a disposable copy of the masked dump (`msp_probe`), GET only, in-proces
 
 ---
 
-## 7. Defect register (confirmed in Phase 1)
+## 7. Defect register (Phase 1, updated in Phase 2)
 
 Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = broken screen/feature, **L** = hygiene. Tests in `tests/Feature/V1/*Baseline*` pin each confirmed defect and are inverted by the fixing phase.
 
@@ -214,14 +216,21 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | V1‑D13 | L | `ScopedRecords::tenantId()` reads request attribute `tenant_id` never set by `ResolveTenant`; the 10 controllers using it are unrouted dead code and would always 403 if routed | source, matrix (no route) | 2 |
 | V1‑D14 | **B** | Settlement/posting paths have no caller: `LoanDisbursementService::finalizeConfirmedSettlement`, `LoanRepaymentService::postConfirmed|reverseConfirmed`, `SavingsTransactionService::postConfirmed`, `SavingsInterestService::recordCalculated|postConfirmed`, `PaymentTransactionService::confirmFromProvider|markFailedFromProvider`, `PaymentWebhookService::ingestVerified`; no provider callback route | grep: 0 callers | 4 (needs D‑1) |
 | V1‑D15 | M | No scheduler: notification dispatch, overdue, penalties, interest never run | `routes/console.php`, no `withSchedule` | 5 |
-| V1‑D16 | M | Driver checks hard-code `mysql`; `mariadb` driver breaks a migration and skips engine safeguards | migrate under `mariadb` | 2 |
-| V1‑D17 | **B** | 62 production tables MyISAM (all loan/savings/payment), 0 FKs; schema drift (9 indexes, `report_exports.tenant_id`) | §6 | 2 |
+| V1‑D16 | M | Driver checks hard-code `mysql`; `mariadb` driver breaks a migration and skips engine safeguards (11 checks, incl. journal/cashbox InnoDB guards) | migrate under `mariadb` | 2 ✔ (`MySqlFamily`) |
+| V1‑D17 | **B** | 62 production tables MyISAM (all loan/savings/payment), 0 FKs; schema drift (9 indexes, `report_exports.tenant_id`) | §6 | 2 ✔ (`2026_12_11_000001`, rehearsed; deploy pending approval) |
 | V1‑D18 | M | No supported way to create the first platform administrator on an empty install | empty install | 2 |
 | V1‑D19 | L | `composer.json` PHP constraint did not match lock (**fixed in Phase 1**) | composer install on 8.3 | 1 ✔ |
 | V1‑D20 | M | 73 dependency advisories; abandoned `phpoffice/phpexcel` via `maatwebsite/excel ^1.1` | `composer audit` | 5 (needs D‑3) |
 | V1‑D21 | L | Layouts reference missing `assets/tabler/preview/css/demo.min.css` (404 on every page) | release tree | 3 |
 | V1‑D22 | M | Owner explicit **deny** grants are ignored (`is_owner` short-circuits before deny) | `TenantAccess::canManage`, dump user 5 | 2 (needs D‑2) |
 | V1‑D23 | L | Test suite cannot exercise the database: `phpunit.xml` uses SQLite and the KYC migration refuses non-MySQL; `TenantIsolationTest` is a placeholder | baseline run | 1 ✔ (MariaDB config added) |
+| V1‑D24 | M | Production holds factory-generated rows (ids 1–3, tenants 1–3): `Effect n`, `Scope n`, `SYS_PE-0001`, `Provider 1`, and status `active` (never written by code) on ids 1–3 of `loan_repayments`, `loan_disbursements`, `savings_transactions`, `pay_transactions`, `acc_journal_entries` | `v1:schema-audit` (54 seed-like, 11 unexpected values) | reported only (D‑7) |
+| V1‑D25 | **B** | 89 model casts `decimal:2` on DECIMAL(20,4) money and DECIMAL(18,8) rates: reads rounded to cents, rates to two decimals, and rewrites persisted the rounding | `MoneyPrecisionTest` | 2 ✔ |
+| V1‑D26 | **B** | Float arithmetic on money: penalties, recoveries, write-offs, schedule replacement (2-dp rounding, ±0.01 tolerance on principal), schedule generator, platform journals (`(int)round(float*10000)` wrong above ~9×10¹¹), journal lines silently truncated a fifth decimal, report/dashboard totals | `DecimalTest`, `ScheduleGeneratorTest` | 2 ✔ |
+| V1‑D27 | M | A fresh install on a server whose default engine is MyISAM fails at `2026_11_19_000001` (key > 1000 bytes) — the way production was built | `msp_fresh_myisam` | 2 ✔ (`DB_ENGINE` default InnoDB) |
+| V1‑D28 | M | No unique keys for numbers the app treats as unique (`acc_expenses.expense_number`, `acc_expense_categories.code` — validated in code only; `pay_refunds.refund_reference`) → concurrent duplicates | audit `unenforced_reference` | 2 ✔ (added when data passes) |
+| V1‑D29 | L | Views format amounts with `number_format((float) …, 2)`: display shows two of four decimals | grep views | 3 |
+| V1‑D30 | M | Report summaries (`ReportBuilder::summary`, `PortfolioReportService`) add amounts across currencies | source | 5 |
 
 ---
 
@@ -237,6 +246,7 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | D‑6 | Run `boost:install` (rewrites AGENTS.md/CLAUDE.md)? | Repository guidance files |
 | D‑7 | Production seed residue (`SYS_PE-*`, `Effect n`) — leave, or mark inactive via migration (no deletes) | Data hygiene |
 | D‑8 | Mapping between legacy codes (`loans.approve`, `loans.create`…) and catalogue codes: map in code (preferred) or add legacy codes to the catalogue and grant them | Direction for D05 fix |
+| D‑9 | Which reference numbers must be unique per institution (vendor/client tax and registration numbers, bank-statement and provider references; 15 `unenforced_reference` findings) | Business rule; not enforced until decided |
 
 ---
 
@@ -247,6 +257,9 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | Baseline release suite, SQLite (`vendor/bin/pest`) before changes | 11 tests: 10 passed, 1 incomplete (`TenantIsolationTest` placeholder), 0 skipped. No test touched a database. |
 | After Phase 1, SQLite (`vendor/bin/pest`) | 33 tests: 19 passed, 13 skipped (MariaDB-only), 1 incomplete, 0 failed |
 | After Phase 1, MariaDB (`vendor/bin/pest -c phpunit.mariadb.xml`, db `msp_test`) | 33 tests: 32 passed, 1 incomplete, 0 failed |
+| After Phase 2, SQLite | 50 tests: 24 passed, 25 skipped (MariaDB-only), 1 incomplete, 0 failed |
+| After Phase 2, MariaDB | 50 tests: 49 passed, 1 incomplete, 0 failed (944 assertions) |
+| Phase 2 upgrade rehearsal (`tools/v1/upgrade_rehearsal.sh msp_upgrade`) | passed: two interruptions, resume, 0 fingerprint differences after upgrade and after backup restore |
 
 New tests (`tests/Feature/V1`): `FreshInstallTest` (migrations on production driver, all InnoDB, catalogue seeded, no financial rows), `RouteInventoryTest` (every runtime route present; shadowed registrations detected; committed matrix current), `TenantAccessBaselineTest` (guest redirect, own vs. foreign client, session tenant spoof, suspended membership, suspended institution, platform guard, role grant, defects D03/D05), `ReleaseDefectBaselineTest` (D01, D02, D04, D06, D07, D08). `MariaDbTestCase` refuses any database not named `msp_*test*`.
 
@@ -254,12 +267,18 @@ Missing services in this environment: none required for Phase 1 (mail = array, q
 
 ---
 
-## 10. Next phase handoff (Phase 2 — access & integrity foundations, proposed)
+## 10. Next phase handoff
 
-1. Convert MyISAM tables to InnoDB (guarded, no data change) and add the 249 FKs (0 orphans verified) plus production-only indexes; `report_exports.tenant_id` nullable (D17).
-2. Permission-code reconciliation (D05/D08 decision): map legacy codes to catalogue codes in `TenantAccess` and update checks; regenerate matrix; invert D05 tests; re-run probe expecting role-appropriate 200s.
-3. Remove duplicate/order-captured route registrations without changing URIs or names used by callers (D03/D04); restore `loans.approvals.decide` name for the view.
-4. Register `AuthServiceProvider` after fixing policy types and columns, or delete dead policies (D01); define `api` limiter (D07); fix `ScopedRecords` tenant attribute (D13); `mariadb` driver acceptance (D16).
-5. Password reset wiring, guarded `DatabaseSeeder`, platform-admin bootstrap command, registration status per D‑4.
+Phase 2 (database compatibility) is complete locally; see [`V1_DATABASE_UPGRADE.md`](V1_DATABASE_UPGRADE.md). New Phase 2 tests: `SchemaUpgradeTest`, `MoneyPrecisionTest`, `MoneyRollbackTest`, `Unit/DecimalTest`, extended `Unit/ScheduleGeneratorTest`.
 
-Artifacts to carry forward: `docs/v1/*`, `tools/v1/*`, `phpunit.mariadb.xml`, disposable DBs are recreated with the commands in §1.
+Carried forward (access and integrity items originally listed for Phase 2, not part of the database phase):
+
+1. Permission-code reconciliation (D05/D08 decision D‑8): map legacy codes to catalogue codes in `TenantAccess`; regenerate matrix; invert D05 tests; re-run probe.
+2. Remove duplicate/order-captured route registrations without changing URIs or names used by callers (D03/D04); restore `loans.approvals.decide`.
+3. Register `AuthServiceProvider` after fixing policy types and columns, or delete dead policies (D01); define the `api` limiter (D07); fix `ScopedRecords` tenant attribute (D13).
+4. Password reset wiring, guarded `DatabaseSeeder`, platform-admin bootstrap command, registration status per D‑4 (D06, D08, D09, D18).
+5. Display precision (D29) and per-currency report totals (D30).
+
+Production upgrade (D17) requires a separate deployment instruction; the procedure is in `V1_DATABASE_UPGRADE.md` §3.
+
+Artifacts to carry forward: `docs/v1/*`, `tools/v1/*`, `phpunit.mariadb.xml`, `database/schema/v1_release_schema.json`; disposable DBs are recreated with the commands in §1 and `tools/v1/upgrade_rehearsal.sh`.

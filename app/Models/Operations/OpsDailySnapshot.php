@@ -17,12 +17,12 @@ class OpsDailySnapshot extends Model
         'snapshot_date' => 'immutable_date',
         'active_clients' => 'integer',
         'active_loans' => 'integer',
-        'gross_loan_portfolio' => 'decimal:2',
-        'par_1' => 'decimal:2',
-        'par_30' => 'decimal:2',
-        'par_90' => 'decimal:2',
-        'collections' => 'decimal:2',
-        'savings_balance' => 'decimal:2',
+        'gross_loan_portfolio' => 'decimal:4',
+        'par_1' => 'decimal:4',
+        'par_30' => 'decimal:4',
+        'par_90' => 'decimal:4',
+        'collections' => 'decimal:4',
+        'savings_balance' => 'decimal:4',
     ]; }
 
     public function tenant(): BelongsTo { return $this->belongsTo(\App\Models\Tenancy\TenantInstitution::class, 'tenant_id'); }

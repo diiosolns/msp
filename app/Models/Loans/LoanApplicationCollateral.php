@@ -14,7 +14,7 @@ class LoanApplicationCollateral extends Model
     protected $table = 'loan_application_collaterals';
     protected $guarded = ['id'];
     protected function casts(): array { return [
-        'pledged_value' => 'decimal:2',
+        'pledged_value' => 'decimal:4',
     ]; }
 
     public function tenant(): BelongsTo { return $this->belongsTo(\App\Models\Tenancy\TenantInstitution::class, 'tenant_id'); }

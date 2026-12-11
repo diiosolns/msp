@@ -15,8 +15,8 @@ class AccExpense extends Model
     protected $guarded = ['id'];
     protected function casts(): array { return [
         'expense_date' => 'immutable_date',
-        'amount' => 'decimal:2',
-        'tax_amount' => 'decimal:2',
+        'amount' => 'decimal:4',
+        'tax_amount' => 'decimal:4',
         'paid_at' => 'immutable_datetime',
     ]; }
 

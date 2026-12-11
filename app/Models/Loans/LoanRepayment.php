@@ -14,7 +14,7 @@ class LoanRepayment extends Model
     protected $table = 'loan_repayments';
     protected $guarded = ['id'];
     protected function casts(): array { return [
-        'amount' => 'decimal:2',
+        'amount' => 'decimal:4',
         'received_at' => 'immutable_datetime',
         'value_date' => 'immutable_date',
     ]; }

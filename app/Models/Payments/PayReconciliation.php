@@ -15,9 +15,9 @@ class PayReconciliation extends Model
     protected $guarded = ['id'];
     protected function casts(): array { return [
         'reconciliation_date' => 'immutable_date',
-        'expected_amount' => 'decimal:2',
-        'settled_amount' => 'decimal:2',
-        'difference' => 'decimal:2',
+        'expected_amount' => 'decimal:4',
+        'settled_amount' => 'decimal:4',
+        'difference' => 'decimal:4',
     ]; }
 
     public function tenant(): BelongsTo { return $this->belongsTo(\App\Models\Tenancy\TenantInstitution::class, 'tenant_id'); }

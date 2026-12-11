@@ -12,7 +12,7 @@ class SubPlan extends Model
     protected $table = 'sub_plans';
     protected $guarded = ['id'];
     protected function casts(): array { return [
-        'price' => 'decimal:2',
+        'price' => 'decimal:4',
         'max_branches' => 'integer',
         'max_users' => 'integer',
         'max_clients' => 'integer',

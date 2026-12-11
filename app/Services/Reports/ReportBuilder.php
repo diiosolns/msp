@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Reports;
 
+use App\Support\Money\Decimal;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -115,17 +116,17 @@ final class ReportBuilder
         $result = ['Records' => (clone $q)->count()];
         foreach ($this->catalog->definition($type)['money'] as $label) {
             $column = $this->catalog->fields($type)[$label] ?? null;
-            if ($column) $result[$label] = (float) (clone $q)->sum($table.'.'.$column);
+            if ($column) $result[$label] = Decimal::fmt((clone $q)->sum($table.'.'.$column));
         }
         if ($type === 'portfolio' || $type === 'arrears') {
             $column = $this->catalog->column($table, ['days_past_due']);
             $balance = $this->catalog->column($table, ['principal_outstanding']);
             if ($column && $balance) {
-                $atRisk = (float) (clone $q)->where($table.'.'.$column, '>=', 30)->sum($table.'.'.$balance);
+                $atRisk = Decimal::fmt((clone $q)->where($table.'.'.$column, '>=', 30)->sum($table.'.'.$balance));
                 $result['PAR30 amount'] = $atRisk;
                 if ($type === 'portfolio') {
-                    $denominator = (float) (clone $q)->sum($table.'.'.$balance);
-                    $result['PAR30 %'] = $denominator > 0 ? round(100 * $atRisk / $denominator, 2) : 0.0;
+                    $denominator = (clone $q)->sum($table.'.'.$balance);
+                    $result['PAR30 %'] = Decimal::isPositive($denominator) ? Decimal::fmt(Decimal::div(Decimal::mul($atRisk, '100', 8), $denominator, 2), 2) : '0.00';
                 }
             }
         }
@@ -147,7 +148,7 @@ final class ReportBuilder
             $table = $this->catalog->definition($type)['table'];
             if (!Schema::hasTable($table)) continue;
             $col = $this->catalog->fields($type)[$metric[0]] ?? null;
-            if ($col) $output->push(['Indicator' => $metric[1], 'Value' => (float) $this->query($type, $filters)->sum($table.'.'.$col), 'Unit' => 'currency']);
+            if ($col) $output->push(['Indicator' => $metric[1], 'Value' => Decimal::fmt($this->query($type, $filters)->sum($table.'.'.$col)), 'Unit' => 'currency']);
         }
         return $output;
     }

@@ -14,7 +14,7 @@ class ClientEmployment extends Model
     protected $table = 'client_employment';
     protected $guarded = ['id'];
     protected function casts(): array { return [
-        'monthly_income' => 'decimal:2',
+        'monthly_income' => 'decimal:4',
         'start_date' => 'immutable_date',
         'verified_at' => 'immutable_datetime',
     ]; }

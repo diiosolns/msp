@@ -14,7 +14,7 @@ class LoanRecovery extends Model
     protected $table = 'loan_recoveries';
     protected $guarded = ['id'];
     protected function casts(): array { return [
-        'amount' => 'decimal:2',
+        'amount' => 'decimal:4',
         'recovered_at' => 'immutable_datetime',
     ]; }
 
