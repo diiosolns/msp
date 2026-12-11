@@ -212,8 +212,16 @@ final class JournalWorkflowService
     /** Called inside locked transaction; verifies posted amounts and all ledger controls. */
     private function validatePosting(object $j,int $tenant,bool $lock): array
     {
-        abort_unless(in_array($j->source_module,['manual','accounting'],true),422,'System-generated journals require their source posting engine.');
+        $domain=in_array($j->source_module,DomainJournalService::MODULES,true);
+        abort_unless($domain || in_array($j->source_module,['manual','accounting'],true),422,'System-generated journals require their source posting engine.');
         if ($j->source_module==='accounting') abort_unless($j->source_type==='reversal_draft',422,'Unsupported accounting journal source.');
+        // Account rule: manual journals need manual-posting, non-control accounts; domain journals (and reversals of
+        // them) may use control accounts because the accounts come from the institution's GL mapping, not a user.
+        $domainAccounts=$domain;
+        if ($j->source_type==='reversal_draft') {
+            $origin=DB::table('acc_journal_entries')->where('tenant_id',$tenant)->where('id',$j->source_id)->value('source_module');
+            $domainAccounts=in_array($origin,DomainJournalService::MODULES,true);
+        }
         $periodQ=DB::table('acc_fiscal_periods as p')->join('acc_fiscal_years as y',function($x){$x->on('y.id','=','p.fiscal_year_id')->on('y.tenant_id','=','p.tenant_id');})
             ->where('p.tenant_id',$tenant)->where('p.status','open')->where('y.status','open')
             ->where('p.start_date','<=',$j->posting_date)->where('p.end_date','>=',$j->posting_date)
@@ -231,7 +239,8 @@ final class JournalWorkflowService
         abort_unless(bccomp((string)$j->exchange_rate,'0',8)>0,422,'Invalid exchange rate.');
         foreach($lines as $line) {
             $account=$accounts[$line->account_id];
-            abort_unless($account->status==='active' && $account->allow_manual_posting && !$account->is_control_account,422,'A GL account is inactive, a control account, or disallows manual posting.');
+            abort_unless($account->status==='active',422,'A GL account is inactive.');
+            abort_unless($domainAccounts || ($account->allow_manual_posting && !$account->is_control_account),422,'A GL account is inactive, a control account, or disallows manual posting.');
             abort_unless(!$account->currency_code || strtoupper($account->currency_code)===strtoupper($j->currency_code),422,'GL account currency mismatch.');
             abort_unless(strtoupper($line->currency_code)===strtoupper($j->currency_code),422,'Journal line currency mismatch.');
             $d=(string)$line->debit; $c=(string)$line->credit;
@@ -244,6 +253,7 @@ final class JournalWorkflowService
         abort_unless(bccomp($debit,'0',4)>0 && bccomp($debit,$credit,4)===0,422,'Journal is not balanced.');
         abort_unless(bccomp($debit,(string)$j->total_debit,4)===0 && bccomp($credit,(string)$j->total_credit,4)===0,422,'Journal header totals do not match lines.');
         abort_unless(bccomp($baseDebit,$baseCredit,4)===0,422,'Base-currency debits and credits differ after FX precision. Adjust lines or exchange rate before posting.');
+        if ($domain) app(DomainJournalService::class)->assertPostable($j,$lines,$tenant);
         return [(int)$period->first()->id,$lines,$accounts];
     }
 
@@ -308,6 +318,10 @@ final class JournalWorkflowService
             }
             $this->auth->event($id,'posted',null,null,'Fiscal period '.$period.'; branch '.$j->branch_id);
             if ($isOwner) $this->auth->event($id,'owner_posting_override',null,null,$ownerReason);
+            if ($j->source_module==='settlement') app(\App\Services\Settlement\SettlementService::class)->journalPosted($j);
         },3);
+        // Outside the posting transaction: completing the business record must never roll back a posted journal.
+        $posted=DB::table('acc_journal_entries')->where('tenant_id',$tenant)->where('id',$id)->first();
+        if ($posted && $posted->source_module==='settlement') app(\App\Services\Settlement\SettlementService::class)->completeAfterPosting($posted);
     }
 }
