@@ -12,7 +12,7 @@ final class LoanWriteOffService
     public function __construct(private readonly LoanCollectionsAccess $scope) {}
     public function query(): Builder
     {
-        $this->scope->authorize();
+        $this->scope->authorize('loans.write_offs.view');
         return $this->scope->scoped(LoanWriteOff::class);
     }
     public function find(int $id): LoanWriteOff
@@ -23,7 +23,7 @@ final class LoanWriteOffService
     /** Request only. Does not reduce outstanding balances. */
     public function request(int $loanId, string $reason): LoanWriteOff
     {
-        $this->scope->authorize('loans.update');
+        $this->scope->authorize('loans.write_offs.create');
         abort_unless(mb_strlen(trim($reason)) >= 10, 422, 'Provide a reason of at least ten characters.');
         return DB::transaction(function () use ($loanId, $reason) {
             $loan = $this->scope->loans()->whereKey($loanId)->lockForUpdate()->firstOrFail();
@@ -45,7 +45,7 @@ final class LoanWriteOffService
 
     public function decide(int $id, string $decision): LoanWriteOff
     {
-        $this->scope->authorize('loans.approve');
+        $this->scope->authorize('loans.write_offs.decide');
         abort_unless(in_array($decision, ['approved', 'rejected'], true), 422);
         return DB::transaction(function () use ($id, $decision) {
             $record = $this->query()->whereKey($id)->lockForUpdate()->firstOrFail();
@@ -63,7 +63,7 @@ final class LoanWriteOffService
     /** Call only from a trusted accounting posting callback, not from a web form. */
     public function finalizePosted(int $id, int $journalId): LoanWriteOff
     {
-        $this->scope->authorize('loans.approve');
+        $this->scope->authorize('loans.write_offs.decide');
         return DB::transaction(function () use ($id, $journalId) {
             $record = $this->query()->whereKey($id)->lockForUpdate()->firstOrFail();
             if ($record->status === 'posted' && (int) $record->journal_entry_id === $journalId) return $record;

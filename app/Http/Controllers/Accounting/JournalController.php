@@ -18,7 +18,7 @@ final class JournalController extends Controller
 
     public function index(Request $request)
     {
-        if (!$this->workflowAccess->owner((int)auth()->id())) $this->access->view();
+        if (!$this->workflowAccess->owner((int)auth()->id())) $this->access->view('accounting.journals.view');
         $request->validate([
             'q'=>'nullable|string|max:150','status'=>'nullable|in:draft,pending_approval,approved,posted,rejected',
             'branch_id'=>'nullable|integer','assigned_to'=>'nullable|integer',

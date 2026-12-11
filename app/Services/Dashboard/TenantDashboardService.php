@@ -52,25 +52,17 @@ final class TenantDashboardService
         $membership = DB::table('tenant_users')->where('tenant_id', $tenantId)
             ->where('user_id', $userId)->where('status', 'active')->first(['is_owner']);
         abort_unless($membership, 403, 'Active institution membership required.');
-        $owner = (bool) $membership->is_owner;
-        $roles = $owner ? [] : $this->roles($tenantId, $userId);
-        $group = $owner ? 'tenant' : $this->groupFromRoles($roles);
-        // Permission grants are authoritative; role names only select the presentation.
-        // A generic dashboard grant defaults to a branch-scoped staff view.
-        $genericGrant = $access->canManage('tenant.dashboard.view');
-        $groupGrants = [];
-        foreach (self::GROUPS as $candidate) {
-            $groupGrants[$candidate] = $access->canManage('dashboard.' . $candidate . '.view');
-        }
-        if (!$owner && $group === null) {
-            foreach (['branch', 'accountant', 'cashier', 'loan-officer', 'client'] as $candidate) {
-                if ($groupGrants[$candidate]) { $group = $candidate; break; }
-            }
-            if ($group === null && $genericGrant) $group = 'branch';
-        }
-        $allowed = $owner || ($group !== null && ($genericGrant || $groupGrants[$group]));
-        $canExport = $allowed && $group !== 'client' && ($owner || $access->canManage('dashboard.export'));
-        $assigned = $owner ? [] : $this->assignedBranchIds($tenantId, $userId);
+        // Owners and institution-wide roles see every branch ('owner' below means institution-wide view).
+        $owner = $access->hasInstitutionWideAccess();
+        $roles = (bool) $membership->is_owner ? [] : $this->roles($tenantId, $userId);
+        // Permission grants are authoritative (tenant.dashboard.view / .export, PermissionResolver);
+        // role names only select the presentation. Retired dynamic dashboard.<group>.view codes are not consulted.
+        $allowed = $access->canManage('tenant.dashboard.view');
+        $group = $owner ? 'tenant' : ($this->groupFromRoles($roles) ?? ($allowed ? 'branch' : null));
+        $allowed = $allowed && $group !== null;
+        $canExport = $allowed && $group !== 'client' && $access->canManage('tenant.dashboard.export');
+        $assigned = $owner ? [] : array_values(array_intersect(
+            $this->assignedBranchIds($tenantId, $userId), $access->branchIdsFor('tenant.dashboard.view')));
         $branches = $this->branches($tenantId, $owner ? null : $assigned);
         $clientId = null;
         if ($group === 'client' && $allowed) {
@@ -336,8 +328,8 @@ final class TenantDashboardService
             ->join('branch_offices as b', function ($join) {
                 $join->on('b.id', '=', 'a.branch_id')->on('b.tenant_id', '=', 'a.tenant_id');
             })->where('a.tenant_id', $tenantId)->where('a.user_id', $userId);
-        if ($this->column('branch_user_assignments', 'ended_at')) $q->whereNull('a.ended_at');
-        if ($this->column('branch_user_assignments', 'assigned_at')) $q->where('a.assigned_at', '<=', now());
+        if ($this->column('branch_user_assignments', 'ended_at')) $q->where(fn ($w) => $w->whereNull('a.ended_at')->orWhere('a.ended_at', '>', now()));
+        if ($this->column('branch_user_assignments', 'assigned_at')) $q->where(fn ($w) => $w->whereNull('a.assigned_at')->orWhere('a.assigned_at', '<=', now()));
         if ($this->column('branch_offices', 'status')) $q->where('b.status', 'active');
         return array_map('intval', $q->distinct()->pluck('a.branch_id')->all());
     }

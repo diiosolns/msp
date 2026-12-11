@@ -4,7 +4,7 @@
 <div class="container-xl py-3">
     <div class="d-flex justify-content-between align-items-center gap-2 mb-3"><div><h2 class="page-title">{{ $record->name }}</h2><div class="text-secondary">{{ $record->code }} · {{ $record->branch?->name ?? 'Branch unavailable' }}</div></div>
         <div class="btn-list"><a class="btn btn-outline-secondary" href="{{ route('accounting.cashboxes.index') }}">Back</a>
-            @if(app(\App\Support\TenantAccess::class)->canManage('accounting.update'))<a class="btn btn-primary" href="{{ route('accounting.cashboxes.edit',$record->id) }}">Edit cashbox</a>@endif
+            @if(app(\App\Support\TenantAccess::class)->canManage('accounting.cashboxes.update'))<a class="btn btn-primary" href="{{ route('accounting.cashboxes.edit',$record->id) }}">Edit cashbox</a>@endif
         </div>
     </div>
     @include('accounting.partials.banking-alerts')

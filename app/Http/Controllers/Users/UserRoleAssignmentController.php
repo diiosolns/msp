@@ -9,10 +9,10 @@ final class UserRoleAssignmentController extends Controller
 {
     public function __construct(private readonly Access $access) {}
     public function index(Request $request) {
-        $this->access->viewGrants();
+        $this->access->viewRoleAssignments();
         return view('access.assignments.index',['assignments'=>$this->access->roleAssignments($request),
             'users'=>$this->access->users(),'roles'=>$this->access->roles(),'branches'=>$this->access->branches(),
-            'canManage'=>$this->access->canManageGrants()]);
+            'canManage'=>$this->access->canAssignRoles()]);
     }
     public function store(Request $request) {
         $data=$request->validate(['user_id'=>'required|integer','role_id'=>'required|integer','branch_id'=>'nullable|integer']);

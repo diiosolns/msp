@@ -36,3 +36,11 @@ No messages are persisted as tickets. If ticketing is required later, add a `sup
 - Test WhatsApp deep link and destination.
 - Check throttle behavior, CSRF and required field validation.
 - Confirm printed guides have no sensitive live data.
+
+## V1 access bootstrap (Phase 3)
+
+- First platform administrator on an empty install: `php artisan v1:platform-admin admin@example.org --name="Name"` (password prompted, never passed on the command line). A second one needs `--additional`.
+- `php artisan db:seed` loads reference data, the permission catalogue and default institution roles only. Development sample data requires `MF_SEED_DEVELOPMENT_DATA=true` in a local or testing environment.
+- Self-registration: `MF_SELF_REGISTRATION=pending` (default; platform approval required), `active`, or `disabled`.
+- Owners are bound by explicit denies (`MF_OWNER_BOUND_BY_DENIES=true`). API rate: `MF_API_RATE_PER_MINUTE` (60).
+- Rules and the persona matrix: `docs/V1_ACCESS.md`.

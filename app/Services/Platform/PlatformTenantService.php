@@ -53,6 +53,8 @@ class PlatformTenantService
                 'timezone' => $data['timezone'], 'status' => 'pending', 'metadata' => json_encode([]),
                 'created_at' => now(), 'updated_at' => now(),
             ]);
+            // Every new institution gets the catalogue and default roles (idempotent, no user assignments).
+            app(\App\Services\Access\TenantRoleProvisioner::class)->provision((int) $id);
             Log::notice('platform.tenant.created', ['tenant_id'=>$id, 'actor_id'=>auth()->id()]);
             return (int) $id;
         });

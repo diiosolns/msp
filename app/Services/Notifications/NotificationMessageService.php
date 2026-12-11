@@ -12,8 +12,13 @@ final class NotificationMessageService
 {
     public function __construct(private readonly NotificationAccess $access, private readonly NotificationTemplateService $templates) {}
     public function tenantId(): int { return $this->access->tenantId(); }
-    public function view(): void { $this->access->view(); }
-    public function manage(): void { $this->access->manage(); }
+    public function view(?string $channel): void { $this->access->view($channel ? 'notifications.'.$channel.'.view' : 'notifications.view'); }
+    public function manage(?string $channel): void
+    {
+        // Composing needs notifications.create; a fixed-channel composer also needs that channel's send code.
+        $this->access->manage('notifications.create');
+        if ($channel) $this->access->manage('notifications.'.$channel.'.send');
+    }
     public function find(int $id): object
     { return DB::table('notif_messages')->where('tenant_id',$this->tenantId())->where('id',$id)->first() ?? abort(404); }
     public function list(Request $request, ?string $channel = null): array
@@ -58,7 +63,7 @@ final class NotificationMessageService
     }
     public function create(array $data): int
     {
-        $this->access->manage(); $this->access->assertTransactional(['notif_messages']);
+        $this->manage(in_array($data['channel']??null,['email','sms'],true) ? $data['channel'] : null); $this->access->assertTransactional(['notif_messages']);
         return DB::transaction(function() use ($data){
             $id=(int)DB::table('notif_messages')->insertGetId(['tenant_id'=>$this->tenantId(),'client_id'=>null,'reference_type'=>null,'reference_id'=>null,
                 'status'=>!empty($data['scheduled_at'])?'scheduled':'queued','sent_at'=>null,'failure_reason'=>null,'created_at'=>now(),'updated_at'=>now()]+$data);
@@ -68,7 +73,7 @@ final class NotificationMessageService
     }
     public function cancel(int $id): void
     {
-        $this->access->manage(); $this->access->assertTransactional(['notif_messages']);
+        $this->access->manage('notifications.cancel'); $this->access->assertTransactional(['notif_messages']);
         DB::transaction(function() use($id){
             $message=DB::table('notif_messages')->where('tenant_id',$this->tenantId())->where('id',$id)->lockForUpdate()->first()??abort(404);
             if (!in_array($message->status,['queued','scheduled'],true)) throw ValidationException::withMessages(['status'=>'Only pending messages can be cancelled.']);
@@ -78,7 +83,7 @@ final class NotificationMessageService
     }
     public function retry(int $id): void
     {
-        $this->access->manage(); $this->access->assertTransactional(['notif_messages']);
+        $this->access->manage('notifications.retry'); $this->access->assertTransactional(['notif_messages']);
         DB::transaction(function() use($id){
             $message=DB::table('notif_messages')->where('tenant_id',$this->tenantId())->where('id',$id)->lockForUpdate()->first()??abort(404);
             if ($message->status!=='failed') throw ValidationException::withMessages(['status'=>'Only failed messages can be retried.']);

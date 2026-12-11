@@ -11,8 +11,7 @@ final class JournalWorkflowAccess
 
     public function assertWriter(): void
     {
-        if ($this->owner((int)auth()->id())) return;
-        $this->access->update();
+        $this->access->update('accounting.journals.create');
     }
 
     /** Institution ownership is tenant-scoped, active, and never inferred from a platform role. */
@@ -24,44 +23,26 @@ final class JournalWorkflowAccess
 
     public function manager(int $userId): bool
     {
-        $tenant=$this->access->tenantId();
-        $member=DB::table('tenant_users')->where('tenant_id',$tenant)->where('user_id',$userId)->where('status','active')->first(['is_owner']);
-        if (!$member) return false;
-        if ((bool)$member->is_owner) return true;
-        return DB::table('sys_user_roles as ur')->join('sys_roles as r',function($j){
-            $j->on('r.id','=','ur.role_id')->on('r.tenant_id','=','ur.tenant_id');
-        })->where('ur.tenant_id',$tenant)->where('ur.user_id',$userId)
-          ->where('r.name','tenant_admin')->exists();
+        // Workflow configuration and reassignment need institution-wide period management.
+        $resolver = app(\App\Services\Access\PermissionResolver::class);
+        $tenant = $this->access->tenantId();
+        return $resolver->isOwner($tenant, $userId) || $resolver->allowsInstitutionWide($tenant, $userId, 'accounting.periods.manage');
     }
 
+    /**
+     * A checker/poster must be an active member (active login) who may approve journals in this branch.
+     * Delegates to PermissionResolver: direct deny wins, ended/future assignments do not count.
+     */
     public function eligible(int $userId, int $branchId): bool
     {
-        $tenant=$this->access->tenantId();
-        $member=DB::table('tenant_users')->where('tenant_id',$tenant)->where('user_id',$userId)->where('status','active')->first(['is_owner']);
-        if (!$member) return false;
-        // An inactive login must not remain an eligible checker even with an active membership.
-        if (!DB::table($this->userTable())->where('id',$userId)->where('status','active')->exists()) return false;
-        if ((bool)$member->is_owner) return true; // Active owner may act across their own branches.
-        $permission=DB::table('sys_permissions')->where('code','accounting.update')->value('id');
-        if (!$permission) return false;
-        // Match TenantAccess::canManage(): direct deny wins, followed by user/role allow.
-        // Do not ignore direct grants merely because their branch_id is non-null.
-        $direct=DB::table('sys_user_permissions')->where('tenant_id',$tenant)->where('user_id',$userId)
-            ->where('permission_id',$permission);
-        if ((clone $direct)->where('effect','deny')->exists()) return false;
-        $hasGrant=(clone $direct)->where('effect','allow')->exists() || DB::table('sys_user_roles as ur')
-            ->join('sys_role_permissions as rp',function($j){$j->on('rp.tenant_id','=','ur.tenant_id')->on('rp.role_id','=','ur.role_id');})
-            ->where('ur.tenant_id',$tenant)->where('ur.user_id',$userId)->where('rp.permission_id',$permission)->exists();
-        if (!$hasGrant) return false;
-        if ($this->manager($userId)) return true;
-        return DB::table('branch_user_assignments')->where('tenant_id',$tenant)->where('user_id',$userId)
-            ->where('branch_id',$branchId)->where(function($q){$q->whereNull('ended_at')->orWhere('ended_at','>',now());})->exists();
+        return app(\App\Services\Access\PermissionResolver::class)
+            ->allows($this->access->tenantId(), $userId, 'accounting.journals.approve', $branchId);
     }
 
     public function assertEligible(int $userId,int $branchId,string $field='assigned_to'): void
     {
         if (!$this->eligible($userId,$branchId)) {
-            throw ValidationException::withMessages([$field=>'Select an active institution user with accounting.update permission and access to this branch.']);
+            throw ValidationException::withMessages([$field=>'Select an active institution user who may approve journals (accounting.journals.approve) in this branch.']);
         }
     }
 

@@ -45,14 +45,17 @@ final class RouteInventoryTest extends TestCase
         }
     }
 
-    public function test_inventory_records_registrations_that_disappear_at_runtime(): void
+    /** Phase 3 (V1-D03/D04/D12): no duplicate, shadowed, renamed, order-captured or handler-less routes remain. */
+    public function test_no_registration_is_shadowed_captured_or_missing_its_handler(): void
     {
         $counts = $this->fresh()['counts'];
-        $this->assertGreaterThan($counts['runtime_routes'], $counts['source_registrations']);
-        $this->assertSame(
-            $counts['shadowed_registrations'],
-            count(array_filter($this->fresh()['routes'], fn ($r) => !$r['runtime_active']))
-        );
+        $this->assertSame($counts['runtime_routes'], $counts['source_registrations']);
+        $this->assertSame(0, $counts['shadowed_registrations']);
+        $this->assertSame(0, $counts['overwritten_names']);
+        $this->assertSame(0, $counts['order_captured']);
+        $this->assertSame(0, $counts['missing_actions']);
+        $this->assertSame(0, $counts['routes_checking_non_catalogue_codes']);
+        $this->assertSame([], $this->fresh()['order_captures']);
     }
 
     public function test_committed_matrix_matches_the_current_routes(): void

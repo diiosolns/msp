@@ -1,13 +1,12 @@
 <?php
 namespace App\Policies;
-use App\Models\System\SysUser;
-use App\Models\Savings\SavingsAccount;
+
 use App\Policies\Concerns\ChecksTenantAccess;
-class SavingsAccountPolicy {
+
+/** Savings account records: abilities map to catalogue codes; see ChecksTenantAccess. */
+class SavingsAccountPolicy
+{
     use ChecksTenantAccess;
-    public function viewAny(SysUser $user): bool { return $this->permitted($user,'savings.view'); }
-    public function view(SysUser $user,SavingsAccount $record): bool { return $this->sameTenant($user,$record) && $this->permitted($user,'savings.view'); }
-    public function create(SysUser $user): bool { return $this->permitted($user,'savings.create'); }
-    public function update(SysUser $user,SavingsAccount $record): bool { return $this->sameTenant($user,$record) && $this->permitted($user,'savings.update'); }
-    public function delete(SysUser $user,SavingsAccount $record): bool { return $this->sameTenant($user,$record) && $this->permitted($user,'savings.delete'); }
+
+    protected function codes(): array { return ['viewAny' => 'savings.accounts.view', 'view' => 'savings.accounts.view', 'create' => 'savings.accounts.create', 'update' => null, 'delete' => null]; }
 }

@@ -9,7 +9,7 @@
                 <h2 class="page-title">Guarantor Details</h2>
                 <div class="text-secondary mt-1">View guarantor information and the associated client.</div>
             </div>
-            <div class="col-auto ms-auto d-print-none"><a href="{{ route('clients.guarantors.index') }}" class="btn btn-outline-secondary me-2">All Guarantors</a><a href="{{ route('clients.guarantors.edit', $record->id) }}" class="btn btn-primary">Edit Guarantor</a></div>
+            <div class="col-auto ms-auto d-print-none"><a href="{{ route('clients.guarantors.index') }}" class="btn btn-outline-secondary me-2">All Guarantors</a>@if(app(\App\Support\TenantAccess::class)->canManage('clients.guarantors.update', ($record->client?->branch_id) === null ? null : (int) $record->client->branch_id))<a href="{{ route('clients.guarantors.edit', $record->id) }}" class="btn btn-primary">Edit Guarantor</a>@endif</div>
         </div>
     </div>
 </div>

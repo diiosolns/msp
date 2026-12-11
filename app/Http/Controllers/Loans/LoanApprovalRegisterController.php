@@ -27,7 +27,7 @@ class LoanApprovalRegisterController extends Controller
 
     public function index(Request $request): View
     {
-        $this->access->manage('loans.view');
+        $this->access->manage('loans.approvals.view');
         $tenantId = $this->access->id();
         $branchIds = $this->accessibleBranchIds();
         $query = LoanApplication::query()
@@ -56,7 +56,7 @@ class LoanApprovalRegisterController extends Controller
         return view('loans.approvals.index', [
             'records' => $query->orderBy('submitted_at')->orderBy('id')->paginate(20)->withQueryString(),
             'branches' => $this->accessibleBranches($branchIds),
-            'canApprove' => $this->access->canManage('loans.approve'),
+            'canApprove' => $this->access->canManage('loans.approvals.decide'),
             'requiredLevels' => max(1, min(10, (int) config('loans.approval_levels', 1))),
         ]);
     }
@@ -64,7 +64,7 @@ class LoanApprovalRegisterController extends Controller
     /** Approval history, not a resource method; requires its own named GET route. */
     public function history(Request $request): View
     {
-        $this->access->manage('loans.view');
+        $this->access->manage('loans.approvals.view');
         $tenantId = $this->access->id();
         $branchIds = $this->accessibleBranchIds();
 
@@ -95,7 +95,7 @@ class LoanApprovalRegisterController extends Controller
     /** Show a single approval record, using the resource show route. */
     public function show(int $id): View
     {
-        $this->access->manage('loans.view');
+        $this->access->manage('loans.approvals.view');
         $record = LoanApproval::query()
             ->where('tenant_id', $this->access->id())
             ->whereHas('application', fn ($app) => $app
@@ -118,7 +118,7 @@ class LoanApprovalRegisterController extends Controller
     /** POST /loans/applications/{application}/approval */
     public function decide(ApproveLoanRequest $request, LoanApplication $application): RedirectResponse
     {
-        $this->access->manage('loans.approve');
+        $this->access->manage('loans.approvals.decide');
         abort_unless((int) $application->tenant_id === $this->access->id(), 404);
         $this->assertBranchAccess((int) $application->branch_id);
 
@@ -136,30 +136,7 @@ class LoanApprovalRegisterController extends Controller
 
     private function accessibleBranchIds(): array
     {
-        $tenantId = $this->access->id();
-        $userId = (int) auth()->id();
-        $member = DB::table('tenant_users')->where('tenant_id', $tenantId)
-            ->where('user_id', $userId)->where('status', 'active')->first(['is_owner']);
-        abort_unless($member, 403, 'Active institution membership is required.');
-
-        $admin = DB::table('sys_user_roles as ur')
-            ->join('sys_roles as r', function ($join) {
-                $join->on('r.id', '=', 'ur.role_id')->on('r.tenant_id', '=', 'ur.tenant_id');
-            })->where('ur.tenant_id', $tenantId)->where('ur.user_id', $userId)
-            ->where('r.name', 'tenant_admin')->exists();
-
-        if ($member->is_owner || $admin) {
-            return BranchOffice::query()->where('tenant_id', $tenantId)
-                ->pluck('id')->map(fn ($id) => (int) $id)->all();
-        }
-
-        return DB::table('branch_user_assignments as bua')
-            ->join('branch_offices as b', function ($join) {
-                $join->on('b.id', '=', 'bua.branch_id')->on('b.tenant_id', '=', 'bua.tenant_id');
-            })->where('bua.tenant_id', $tenantId)->where('bua.user_id', $userId)
-            ->where(function ($q) {
-                $q->whereNull('bua.ended_at')->orWhere('bua.ended_at', '>', now());
-            })->distinct()->pluck('bua.branch_id')->map(fn ($id) => (int) $id)->all();
+        return app(\App\Support\TenantAccess::class)->accessibleBranchIds();
     }
 
     private function assertBranchAccess(int $branchId): void

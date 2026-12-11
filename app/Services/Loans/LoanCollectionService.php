@@ -12,7 +12,7 @@ final class LoanCollectionService
 
     public function query(): Builder
     {
-        $this->scope->authorize();
+        $this->scope->authorize('loans.collections.view');
         return $this->scope->scoped(LoanCollectionCase::class);
     }
 
@@ -24,7 +24,7 @@ final class LoanCollectionService
 
     public function open(array $data): LoanCollectionCase
     {
-        $loan = $this->scope->loan((int) $data['loan_id'], 'loans.update');
+        $loan = $this->scope->loan((int) $data['loan_id'], 'loans.collections.create');
         if (!in_array($loan->status, ['active', 'overdue', 'in_arrears', 'written_off'], true)) {
             throw ValidationException::withMessages(['loan_id' => 'Loan is not eligible for a collection case.']);
         }
@@ -47,7 +47,7 @@ final class LoanCollectionService
 
     public function addAction(int $caseId, array $data): LoanCollectionAction
     {
-        $this->scope->authorize('loans.update');
+        $this->scope->authorize('loans.collections.manage');
         return DB::transaction(function () use ($caseId, $data) {
             $case = $this->query()->whereKey($caseId)->lockForUpdate()->firstOrFail();
             if (!in_array($case->case_status, ['open', 'in_progress'], true)) {
@@ -71,7 +71,7 @@ final class LoanCollectionService
 
     public function close(int $id): LoanCollectionCase
     {
-        $this->scope->authorize('loans.update');
+        $this->scope->authorize('loans.collections.close');
         return DB::transaction(function () use ($id) {
             $case = $this->query()->whereKey($id)->lockForUpdate()->firstOrFail();
             abort_unless(in_array($case->case_status, ['open', 'in_progress'], true), 422);

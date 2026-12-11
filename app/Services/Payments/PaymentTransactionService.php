@@ -10,7 +10,7 @@ final class PaymentTransactionService
     /** Create a payment instruction only. Do not infer gateway success from a user-submitted form. */
     public function initiate(array $data): PayTransaction
     {
-        $this->a->write();$this->a->branch((int)$data['branch_id']);$this->a->transactionalTables(['pay_transactions','pay_methods']);
+        $this->a->write('payments.create');$this->a->branch((int)$data['branch_id']);$this->a->transactionalTables(['pay_transactions','pay_methods']);
         $amount=PaymentMoney::units($data['amount']);$fee=PaymentMoney::units($data['fee_amount']??'0');
         if($amount<=0||$fee<0)throw ValidationException::withMessages(['amount'=>'Amount must be positive; fee must not be negative.']);
         return DB::transaction(function()use($data){

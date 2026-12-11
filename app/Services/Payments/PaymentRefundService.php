@@ -8,7 +8,7 @@ final class PaymentRefundService
     public function __construct(private readonly PaymentsAccess $a) {}
     public function request(array $data): PayRefund
     {
-        $this->a->write();$this->a->transactionalTables(['pay_refunds','pay_transactions']);
+        $this->a->write('payments.refunds.create');$this->a->transactionalTables(['pay_refunds','pay_transactions']);
         return DB::transaction(function()use($data){
             $p=$this->a->transactions(PayTransaction::query())->lockForUpdate()->findOrFail($data['payment_transaction_id']);
             if($p->status!=='completed')throw ValidationException::withMessages(['payment_transaction_id'=>'Only completed payments can be refunded.']);
@@ -23,7 +23,7 @@ final class PaymentRefundService
     }
     public function decide(PayRefund $refund,bool $approve): PayRefund
     {
-        $this->a->approve();$this->a->transactionalTables(['pay_refunds']);
+        $this->a->approve('payments.refunds.decide');$this->a->transactionalTables(['pay_refunds']);
         return DB::transaction(function()use($refund,$approve){
             $r=PayRefund::where('tenant_id',$this->a->tenant())->lockForUpdate()->findOrFail($refund->id);
             $this->a->transactions(PayTransaction::query())->findOrFail($r->payment_transaction_id);

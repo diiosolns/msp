@@ -14,7 +14,7 @@
             <div class="col-auto ms-auto d-print-none">
                 <div class="btn-list">
                     <a href="{{ route('clients.groups.index') }}" class="btn btn-outline-secondary">Back to Groups</a>
-                    <a href="{{ route('clients.groups.edit', $record->id) }}" class="btn btn-primary">Edit Group</a>
+                    @if(app(\App\Support\TenantAccess::class)->canManage('clients.groups.update', $record->branch_id === null ? null : (int) $record->branch_id))<a href="{{ route('clients.groups.edit', $record->id) }}" class="btn btn-primary">Edit Group</a>@endif
                 </div>
             </div>
         </div>
@@ -92,7 +92,7 @@
                     <div class="card-header"><h3 class="card-title">Group Management</h3></div>
                     <div class="card-body">
                         <p class="text-secondary">Edit group details or change its status to inactive when it is no longer operational.</p>
-                        <a href="{{ route('clients.groups.edit', $record->id) }}" class="btn btn-outline-primary w-100">Edit Group Details</a>
+                        @if(app(\App\Support\TenantAccess::class)->canManage('clients.groups.update', $record->branch_id === null ? null : (int) $record->branch_id))<a href="{{ route('clients.groups.edit', $record->id) }}" class="btn btn-outline-primary w-100">Edit Group Details</a>@endif
                         @if (Route::has('clients.groups.members'))
                             <a href="{{ route('clients.groups.members', $record->id) }}" class="btn btn-outline-secondary w-100 mt-2">Manage Members</a>
                         @endif

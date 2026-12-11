@@ -10,9 +10,9 @@ final class NotificationAccess
 {
     public function __construct(private readonly TenantAccess $access) {}
     public function tenantId(): int { return $this->access->id(); }
-    public function canManage(): bool { return $this->access->canManage('communications.manage'); }
-    public function view(): void { abort_unless($this->canManage() || $this->access->canManage('communications.view'), 403); }
-    public function manage(): void { $this->access->manage('communications.manage'); }
+    public function can(string $code): bool { return $this->access->canManage($code); }
+    public function view(string $code): void { $this->access->manage($code); }
+    public function manage(string $code): void { $this->access->manage($code); }
     public function audit(string $event, string $table, int $id, array $before = [], array $after = []): void
     { $this->access->record($event, $table, $id, $before, $after); }
     public function assertTransactional(array $tables): void

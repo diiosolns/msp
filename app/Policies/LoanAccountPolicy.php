@@ -1,13 +1,12 @@
 <?php
 namespace App\Policies;
-use App\Models\System\SysUser;
-use App\Models\Loans\LoanAccount;
+
 use App\Policies\Concerns\ChecksTenantAccess;
-class LoanAccountPolicy {
+
+/** Loan account (opened only by the approval/disbursement workflow) records: abilities map to catalogue codes; see ChecksTenantAccess. */
+class LoanAccountPolicy
+{
     use ChecksTenantAccess;
-    public function viewAny(SysUser $user): bool { return $this->permitted($user,'loans.view'); }
-    public function view(SysUser $user,LoanAccount $record): bool { return $this->sameTenant($user,$record) && $this->permitted($user,'loans.view'); }
-    public function create(SysUser $user): bool { return $this->permitted($user,'loans.create'); }
-    public function update(SysUser $user,LoanAccount $record): bool { return $this->sameTenant($user,$record) && $this->permitted($user,'loans.update'); }
-    public function delete(SysUser $user,LoanAccount $record): bool { return $this->sameTenant($user,$record) && $this->permitted($user,'loans.delete'); }
+
+    protected function codes(): array { return ['viewAny' => 'loans.accounts.view', 'view' => 'loans.accounts.view', 'create' => null, 'update' => null, 'delete' => null]; }
 }

@@ -19,14 +19,14 @@ final class BranchAssignmentService
 
     public function tenantId(): int { return $this->access->id(); }
 
-    public function canManage(): bool { return $this->access->canManage('branches.assignments.manage'); }
+    public function canManage(): bool { return $this->access->canManage('branches.assign_users'); }
 
     public function authorizeView(): void
     {
-        abort_unless($this->canManage() || $this->access->canManage('branches.assignments.view'), 403);
+        abort_unless($this->canManage() || $this->access->canManage('branches.view'), 403);
     }
 
-    public function authorizeWrite(): void { $this->access->manage('branches.assignments.manage'); }
+    public function authorizeWrite(): void { $this->access->manage('branches.assign_users'); }
 
     public function find(int $id): BranchUserAssignment
     {

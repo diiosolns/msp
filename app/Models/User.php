@@ -8,7 +8,8 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use App\Models\Tenancy\TenantUser;
 
-class User extends Authenticatable
+/** The authentication model (config auth.providers.users). Email verification: V1 phase 3. */
+class User extends Authenticatable implements \Illuminate\Contracts\Auth\MustVerifyEmail
 {
     use HasFactory, Notifiable;
 

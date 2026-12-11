@@ -25,7 +25,7 @@ class LoanDisbursementRegisterController extends Controller
 
     public function index(Request $request): View
     {
-        $this->access->manage('loans.view');
+        $this->access->manage('loans.disbursements.view');
         $tenantId = (int) $this->access->id();
         $branches = $this->service->accessibleBranchIds();
         $filters = $request->validate([
@@ -70,7 +70,7 @@ class LoanDisbursementRegisterController extends Controller
 
     public function show(Request $request, int $id): View
     {
-        $this->access->manage('loans.view');
+        $this->access->manage('loans.disbursements.view');
         $record = LoanDisbursement::query()->where('tenant_id', $this->access->id())
             ->whereIn('branch_id', $this->service->accessibleBranchIds())
             ->with(['loan.client', 'loan.loanProduct', 'branch', 'initiatedBy',
@@ -82,7 +82,7 @@ class LoanDisbursementRegisterController extends Controller
     /** Optional route: loans.disbursements.create */
     public function create(Request $request): View
     {
-        $this->access->manage('loans.update');
+        $this->access->manage('loans.disbursements.create');
         $tenantId = (int) $this->access->id();
         $loans = LoanAccount::query()->where('tenant_id', $tenantId)
             ->whereIn('branch_id', $this->service->accessibleBranchIds())
@@ -95,7 +95,7 @@ class LoanDisbursementRegisterController extends Controller
     /** Optional route: loans.disbursements.store */
     public function store(Request $request): RedirectResponse
     {
-        $this->access->manage('loans.update');
+        $this->access->manage('loans.disbursements.create');
         $data = $request->validate([
             'loan_id' => ['required', 'integer'],
             'payment_method' => ['required', 'string', 'max:80'],
@@ -112,7 +112,7 @@ class LoanDisbursementRegisterController extends Controller
     /** Optional POST route: loans.disbursements.approve */
     public function approve(Request $request, int $id): RedirectResponse
     {
-        $this->access->manage('loans.approve');
+        $this->access->manage('loans.applications.disburse');
         $record = LoanDisbursement::query()->where('tenant_id', $this->access->id())
             ->whereIn('branch_id', $this->service->accessibleBranchIds())
             ->findOrFail($id);

@@ -1,13 +1,12 @@
 <?php
 namespace App\Policies;
-use App\Models\System\SysUser;
-use App\Models\Payments\PayTransaction;
+
 use App\Policies\Concerns\ChecksTenantAccess;
-class PaymentPolicy {
+
+/** Payment transaction (state changes come from the provider workflow) records: abilities map to catalogue codes; see ChecksTenantAccess. */
+class PaymentPolicy
+{
     use ChecksTenantAccess;
-    public function viewAny(SysUser $user): bool { return $this->permitted($user,'payments.view'); }
-    public function view(SysUser $user,PayTransaction $record): bool { return $this->sameTenant($user,$record) && $this->permitted($user,'payments.view'); }
-    public function create(SysUser $user): bool { return $this->permitted($user,'payments.create'); }
-    public function update(SysUser $user,PayTransaction $record): bool { return $this->sameTenant($user,$record) && $this->permitted($user,'payments.update'); }
-    public function delete(SysUser $user,PayTransaction $record): bool { return $this->sameTenant($user,$record) && $this->permitted($user,'payments.delete'); }
+
+    protected function codes(): array { return ['viewAny' => 'payments.view', 'view' => 'payments.view', 'create' => null, 'update' => null, 'delete' => null]; }
 }

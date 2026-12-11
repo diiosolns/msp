@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Support\Seeders\ExistingAccessSchema;
-use App\Support\Seeders\PermissionCatalogue;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -19,19 +18,7 @@ final class MicrofinancePermissionSeeder extends Seeder
         ]);
         ExistingAccessSchema::assertNoDuplicates('sys_permissions', ['code']);
 
-        $now = now();
-        $created = 0;
-        foreach (PermissionCatalogue::all() as $code => $item) {
-            if (DB::table('sys_permissions')->where('code', $code)->exists()) continue;
-            DB::table('sys_permissions')->insert([
-                'code' => $code,
-                'module' => $item['module'],
-                'description' => $item['description'],
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
-            $created++;
-        }
+        $created = app(\App\Services\Access\TenantRoleProvisioner::class)->syncCatalogue();
         $this->command?->info("sys_permissions: {$created} new permission codes.");
     }
 }

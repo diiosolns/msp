@@ -25,7 +25,7 @@ class LoanRepaymentService
         return $this->accounts->accessibleBranchIds();
     }
 
-    public function accessibleLoan(int $id, string $permission = 'loans.view'): LoanAccount
+    public function accessibleLoan(int $id, string $permission = 'loans.accounts.view'): LoanAccount
     {
         $this->access->manage($permission);
         return LoanAccount::query()->where('tenant_id', $this->access->id())
@@ -34,7 +34,7 @@ class LoanRepaymentService
 
     public function accessibleRepayment(int $id): LoanRepayment
     {
-        $this->access->manage('loans.view');
+        $this->access->manage('loans.repayments.view');
         return LoanRepayment::query()->where('tenant_id', $this->access->id())
             ->whereIn('branch_id', $this->accessibleBranchIds())
             ->with(['loan.client', 'loan.branch', 'receivedBy', 'paymentTransaction', 'journalEntry',
@@ -45,9 +45,9 @@ class LoanRepaymentService
     /** Records a pending instruction only. Does not update balances or schedules. */
     public function createPending(array $data): LoanRepayment
     {
-        $this->access->manage('loans.update');
+        $this->access->manage('loans.repayments.create');
         $tenantId = $this->access->id();
-        $loan = $this->accessibleLoan((int) $data['loan_id'], 'loans.update');
+        $loan = $this->accessibleLoan((int) $data['loan_id'], 'loans.repayments.create');
         if (!in_array($loan->status, ['active', 'overdue', 'in_arrears'], true)) {
             throw ValidationException::withMessages(['loan_id' => 'Loan is not currently repayable.']);
         }
@@ -89,7 +89,7 @@ class LoanRepaymentService
      */
     public function postConfirmed(int $repaymentId, int $paymentTransactionId, int $journalEntryId): LoanRepayment
     {
-        $this->access->manage('loans.update');
+        $this->access->manage('loans.repayments.create');
         $tenantId = $this->access->id();
         return DB::transaction(function () use ($repaymentId, $paymentTransactionId, $journalEntryId, $tenantId) {
             // Lock loan first to serialize all postings and reversals for the same loan.
@@ -178,7 +178,7 @@ class LoanRepaymentService
      */
     public function reverseConfirmed(int $repaymentId, int $reversalJournalId, string $reason): LoanRepayment
     {
-        $this->access->manage('loans.update');
+        $this->access->manage('loans.repayments.reverse');
         if (mb_strlen(trim($reason)) < 10) {
             throw ValidationException::withMessages(['reason' => 'A reversal reason of at least 10 characters is required.']);
         }

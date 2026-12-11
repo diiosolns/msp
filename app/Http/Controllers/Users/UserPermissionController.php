@@ -13,7 +13,7 @@ final class UserPermissionController extends Controller
         $this->access->viewGrants();
         return view('access.grants.index',['grants'=>$this->access->directGrants($request),
             'users'=>$this->access->users(),'permissions'=>$this->access->permissions(),
-            'branches'=>$this->access->branches(),'canManage'=>$this->access->canManageGrants()]);
+            'branches'=>$this->access->branches(),'canManage'=>$this->access->canGrantPermissions()]);
     }
     public function store(Request $request) {
         $data=$request->validate(['user_id'=>'required|integer','permission_id'=>'required|integer',

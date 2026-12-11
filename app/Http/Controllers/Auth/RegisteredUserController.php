@@ -23,6 +23,7 @@ final class RegisteredUserController extends Controller
 {
     public function create(): View
     {
+        abort_if(self::mode() === 'disabled', 404);
         return view('auth.register');
     }
 
@@ -38,6 +39,7 @@ final class RegisteredUserController extends Controller
             'terms' => ['required', 'accepted'],
         ]);
 
+        abort_if(self::mode() === 'disabled', 404);
         // Never let an authenticated session silently acquire another institution.
         abort_if(Auth::check(), 403, 'Sign out before registering another institution.');
 
@@ -68,7 +70,8 @@ final class RegisteredUserController extends Controller
 
         // Mail delivery failure should not roll back a committed registration.
         try {
-            event(new Registered($user));
+            // Dispatch with the authentication model so the verification mail (MustVerifyEmail) is sent.
+            event(new Registered(\App\Models\User::query()->findOrFail($user->getKey())));
         } catch (Throwable $exception) {
             Log::warning('Registration verification notification failed.', [
                 'user_id' => $user->getKey(),
@@ -136,17 +139,17 @@ final class RegisteredUserController extends Controller
             'currency_code' => 'TZS',
             'timezone' => 'Africa/Dar_es_Salaam',
     
-            // Institution status
-            'status' => 'active',
+            // Institution status (decision D-4): 'pending' awaits platform approval unless configured 'active'.
+            'status' => self::mode() === 'active' ? 'active' : 'pending',
     
             // Registration and license dates
-            'onboarded_at' => $now,
+            'onboarded_at' => self::mode() === 'active' ? $now : null,
             'license_expiry' => $now->copy()->addDays(30)->toDateString(),
     
             // Additional institution metadata
             'metadata' => [
                 'registration_source' => 'self_registration',
-                'onboarding_status' => 'completed',
+                'onboarding_status' => self::mode() === 'active' ? 'completed' : 'pending_approval',
                 'license_duration_days' => 30,
             ],
     
@@ -201,52 +204,25 @@ final class RegisteredUserController extends Controller
     }
 
 
+    /** config('microfinance_access.self_registration'): pending (default) | active | disabled */
+    private static function mode(): string
+    {
+        $mode = (string) config('microfinance_access.self_registration', 'pending');
+        return in_array($mode, ['pending', 'active', 'disabled'], true) ? $mode : 'pending';
+    }
+
     private function assignOwnerRole(TenantInstitution $institution, SysUser $user): void
     {
         $tenantId = (int) $institution->getKey();
-
-        // Grant the baseline ability required by the tenant dashboard.
-        DB::table('sys_permissions')->insertOrIgnore([
-            'code' => 'tenant.view',
-            'module' => 'tenant',
-            'description' => 'View the institution dashboard',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        $roleId = DB::table('sys_roles')->insertGetId([
-            'tenant_id' => $tenantId,
-            'name' => 'tenant_admin',
-            'description' => 'Initial institution owner and administrator',
-            'scope' => 'tenant',
-            'is_system' => true,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        DB::table('sys_user_roles')->insert([
-            'tenant_id' => $tenantId,
-            'user_id' => $user->getKey(),
-            'role_id' => $roleId,
-            'assigned_at' => now(),
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        // Avoid granting platform permissions to tenant administrators.
-        // Extend this list as new modules are enabled; the owner gate in
-        // TenantPermissionGate allows future tenant abilities in this tenant.
-        $permissionIds = DB::table('sys_permissions')
-            ->where('code', 'tenant.view')
-            ->pluck('id');
-
-        foreach ($permissionIds as $permissionId) {
-            DB::table('sys_role_permissions')->insert([
-                'tenant_id' => $tenantId,
-                'role_id' => $roleId,
-                'permission_id' => $permissionId,
-                'created_at' => now(),
-                'updated_at' => now(),
+        // Same idempotent catalogue + default roles as platform onboarding; the owner holds the
+        // institution-wide "Institution Owner" role (is_owner already grants every catalogue code).
+        $provisioner = app(\App\Services\Access\TenantRoleProvisioner::class);
+        $provisioner->provision($tenantId);
+        $roleId = DB::table('sys_roles')->where('tenant_id', $tenantId)->where('name', 'Institution Owner')->value('id');
+        if ($roleId && !DB::table('sys_user_roles')->where('tenant_id', $tenantId)->where('user_id', $user->getKey())->where('role_id', $roleId)->exists()) {
+            DB::table('sys_user_roles')->insert([
+                'tenant_id' => $tenantId, 'user_id' => $user->getKey(), 'role_id' => $roleId, 'branch_id' => null,
+                'assigned_at' => now(), 'created_at' => now(), 'updated_at' => now(),
             ]);
         }
     }

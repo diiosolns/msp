@@ -1,15 +1,37 @@
 <?php
 namespace App\Policies\Concerns;
-use App\Models\System\SysUser;
-trait ChecksTenantAccess {
-    protected function sameTenant(SysUser $user, object $model): bool {
-        if($user->isPlatformAdmin()) return true;
-        if(!isset($model->tenant_id)) return true;
-        return $user->tenantUsers()->where('tenant_id',$model->tenant_id)->where('status','active')->exists();
-    }
-    protected function permitted(SysUser $user,string $permission): bool {
-        if($user->isPlatformAdmin()) return true;
-        return $user->sysUserPermissions()->whereHas('permission',fn($q)=>$q->where('name',$permission))->where('is_allowed',true)->exists()
-            || $user->sysUserRoles()->whereHas('role.sysRolePermissions.permission',fn($q)=>$q->where('name',$permission))->exists();
+
+use App\Services\Access\PermissionResolver;
+use App\Support\TenantContext;
+use Illuminate\Contracts\Auth\Authenticatable;
+
+/**
+ * Tenant policies resolve catalogue codes through PermissionResolver in the current
+ * institution only. A record of another institution is always denied (no platform bypass:
+ * platform administrators work through platform routes).
+ */
+trait ChecksTenantAccess
+{
+    /** @return array<string, string|null> ability => catalogue code (null = never through this policy) */
+    abstract protected function codes(): array;
+
+    public function viewAny(Authenticatable $user): bool { return $this->permitted($user, 'viewAny'); }
+    public function view(Authenticatable $user, object $record): bool { return $this->permitted($user, 'view', $record); }
+    public function create(Authenticatable $user): bool { return $this->permitted($user, 'create'); }
+    public function update(Authenticatable $user, object $record): bool { return $this->permitted($user, 'update', $record); }
+    public function delete(Authenticatable $user, object $record): bool { return $this->permitted($user, 'delete', $record); }
+
+    protected function permitted(Authenticatable $user, string $ability, ?object $record = null): bool
+    {
+        $code = $this->codes()[$ability] ?? null;
+        $tenantId = app(TenantContext::class)->id();
+        if ($code === null || $tenantId === null) {
+            return false;
+        }
+        if ($record !== null && (int) ($record->tenant_id ?? 0) !== (int) $tenantId) {
+            return false;
+        }
+        $branchId = $record !== null && isset($record->branch_id) ? (int) $record->branch_id : null;
+        return app(PermissionResolver::class)->allows((int) $tenantId, (int) $user->getAuthIdentifier(), $code, $branchId);
     }
 }

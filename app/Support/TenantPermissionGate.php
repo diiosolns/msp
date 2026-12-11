@@ -4,29 +4,28 @@ declare(strict_types=1);
 
 namespace App\Support;
 
-use App\Services\Platform\TenantEffectivePermissionService;
+use App\Services\Access\PermissionResolver;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\DB;
 
-/** Optional replacement for an existing TenantPermissionGate; merge custom logic first. */
+/** Resolves catalogue permission codes for Gate/@can in the current institution; null for anything else. */
 final class TenantPermissionGate
 {
     public function __invoke(Authenticatable $user, string $ability): ?bool
     {
-        $tenantId = app(TenantContext::class)->id();
-        if (!$tenantId || str_starts_with($ability, 'platform.')) {
+        if (!preg_match('/^[a-z_]+(\.[a-z_]+)+$/', $ability) || str_starts_with($ability, 'platform.')) {
             return null;
         }
-        // Let standard Eloquent policies handle view/create/update etc.
-        $registered = DB::table('sys_permissions')->where('code', $ability)
-            ->where('code', 'not like', 'platform.%')->exists();
-        if (!$registered) {
+        if (!DB::table('sys_permissions')->where('code', $ability)->exists()) {
             return null;
+        }
+        $tenantId = app(TenantContext::class)->id();
+        if (!$tenantId) {
+            return false;
         }
         $branchId = data_get(request()->attributes->get('branch'), 'id');
-        return app(TenantEffectivePermissionService::class)->allows(
-            (int) $tenantId, (int) $user->getAuthIdentifier(), $ability,
-            is_numeric($branchId) ? (int) $branchId : null
+        return app(PermissionResolver::class)->allows(
+            (int) $tenantId, (int) $user->getAuthIdentifier(), $ability, is_numeric($branchId) ? (int) $branchId : null
         );
     }
 }

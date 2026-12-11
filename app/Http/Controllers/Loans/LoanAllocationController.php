@@ -21,7 +21,7 @@ class LoanAllocationController extends Controller
 
     public function index(Request $request): View
     {
-        $this->access->manage('loans.view');
+        $this->access->manage('loans.allocations.view');
         $tenantId = $this->access->id();
         $branchIds = $this->service->accessibleBranchIds();
         $filters = $request->validate([
@@ -48,7 +48,7 @@ class LoanAllocationController extends Controller
 
     public function show(int $allocation): View
     {
-        $this->access->manage('loans.view');
+        $this->access->manage('loans.allocations.view');
         $record = LoanRepaymentAllocation::query()
             ->join('loan_repayments as r', function ($join) {
                 $join->on('r.id', '=', 'loan_repayment_allocations.repayment_id')

@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 final class PaymentDashboardController extends Controller
 {
     public function __construct(private readonly PaymentsAccess $a) {}
-    public function index(Request $r){$this->a->view();$f=$this->a->filters($r);
+    public function index(Request $r){$this->a->view('payments.view');$f=$this->a->filters($r);
         $q=$this->a->transactions(PayTransaction::query());$this->a->dates($q,$f,'initiated_at');
         $totals=(clone $q)->selectRaw('currency_code, direction, status, COUNT(*) as transaction_count, SUM(amount) as amount_total')->groupBy('currency_code','direction','status')->get();
         $recent=(clone $q)->latest('initiated_at')->limit(12)->get();

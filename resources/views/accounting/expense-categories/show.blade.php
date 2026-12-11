@@ -6,7 +6,7 @@
         <div><div class="text-secondary">{{ $spec['title'] }} / #{{ $record->id }}</div><h2 class="page-title">Record details</h2></div>
         <div class="d-flex gap-2">
             <a class="btn btn-outline-secondary" href="{{ route($spec['route'].'.index') }}"><i class="ti ti-arrow-left me-1"></i> Back</a>
-            @if(!empty($spec['write']) && $spec['route']!=='accounting.journals' && app(\App\Support\TenantAccess::class)->canManage('accounting.update'))
+            @if(!empty($spec['write']) && $spec['route']!=='accounting.journals' && app(\App\Support\TenantAccess::class)->canManage(\App\Services\Accounting\BankingAccess::code($spec['route'],'update')))
                 <a class="btn btn-primary" href="{{ route($spec['route'].'.edit',$record->id) }}">Edit</a>
             @endif
         </div>

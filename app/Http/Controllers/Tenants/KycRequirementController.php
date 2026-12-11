@@ -32,7 +32,7 @@ class KycRequirementController extends Controller
 
     public function create(): View
     {
-        $this->access->manage('kyc');
+        $this->access->manage('kyc', 'create');
         $record = null;
         return view('tenants.kyc-requirements.form', compact('record'));
     }

@@ -18,17 +18,27 @@ final class AuditAccess
 
     public function viewAudit(): void
     {
-        abort_unless($this->access->canManage('audit.view') || $this->access->canManage('audit.manage'), 403);
+        abort_unless($this->access->canManage('audit.view'), 403);
     }
 
     public function viewSecurity(): void
     {
-        abort_unless($this->access->canManage('audit.security.view') || $this->access->canManage('audit.manage'), 403);
+        abort_unless($this->access->canManage('audit.security.view'), 403);
+    }
+
+    public function exportAudit(): void
+    {
+        abort_unless($this->access->canManage('audit.view') && $this->access->canManage('audit.export'), 403);
+    }
+
+    public function exportSecurity(): void
+    {
+        abort_unless($this->access->canManage('audit.security.view') && $this->access->canManage('audit.security.export'), 403);
     }
 
     public function viewCompliance(): void
     {
-        abort_unless($this->access->canManage('compliance.view') || $this->access->canManage('audit.manage'), 403);
+        abort_unless($this->access->canManage('compliance.view'), 403);
     }
 
     public static function id($raw): int

@@ -42,7 +42,7 @@ class LoanDisbursementService
     /** Create a pending instruction, not a completed financial transaction. */
     public function initiate(LoanAccount $loan, array $data): LoanDisbursement
     {
-        $this->access->manage('loans.update');
+        $this->access->manage('loans.disbursements.create');
         $tenantId = $this->tenantId();
         abort_unless((int) $loan->tenant_id === $tenantId, 404);
         $this->assertBranch((int) $loan->branch_id);
@@ -94,7 +94,7 @@ class LoanDisbursementService
     /** Maker-checker approval. Does not initiate an external payment. */
     public function approve(LoanDisbursement $disbursement): LoanDisbursement
     {
-        $this->access->manage('loans.approve');
+        $this->access->manage('loans.applications.disburse');
         $tenantId = $this->tenantId();
         abort_unless((int) $disbursement->tenant_id === $tenantId, 404);
         $this->assertBranch((int) $disbursement->branch_id);
@@ -131,7 +131,7 @@ class LoanDisbursementService
         int $journalEntryId,
         string $externalReference
     ): LoanDisbursement {
-        $this->access->manage('loans.update');
+        $this->access->manage('loans.applications.disburse');
         $tenantId = $this->tenantId();
         abort_unless((int) $disbursement->tenant_id === $tenantId, 404);
         $this->assertBranch((int) $disbursement->branch_id);

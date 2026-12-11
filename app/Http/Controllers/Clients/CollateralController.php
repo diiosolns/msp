@@ -25,7 +25,7 @@ class CollateralController extends Controller
     /** GET /clients/collaterals */
     public function index(Request $request): View
     {
-        $this->access->manage('clients.view');
+        $this->authorizeCode('clients.collaterals.view');
         $query = $this->accessibleCollaterals()->with('client');
 
         if ($request->filled('search')) {
@@ -60,7 +60,7 @@ class CollateralController extends Controller
     /** GET /clients/collaterals/create */
     public function create(Request $request): View
     {
-        $this->access->manage('clients.create');
+        $this->authorizeCode('clients.collaterals.create');
 
         return view('clients.collaterals.create', [
             'clients' => $this->selectableClients($request->integer('client_id') ?: null),
@@ -70,7 +70,7 @@ class CollateralController extends Controller
     /** POST /clients/collaterals */
     public function store(Request $request): RedirectResponse
     {
-        $this->access->manage('clients.create');
+        $this->authorizeCode('clients.collaterals.create');
         $data = $this->validatedData($request);
         $data['tenant_id'] = $this->access->id();
         $upload = $request->file('ownership_document');
@@ -97,7 +97,7 @@ class CollateralController extends Controller
     /** GET /clients/collaterals/{collateral}; ?download=ownership securely downloads the document. */
     public function show(Request $request, int $collateral): View|StreamedResponse
     {
-        $this->access->manage('clients.view');
+        $this->authorizeCode('clients.collaterals.view');
         $record = $this->findAccessibleCollateral($collateral);
 
         if ($request->query('download') === 'ownership') {
@@ -115,7 +115,7 @@ class CollateralController extends Controller
     /** GET /clients/collaterals/{collateral}/edit */
     public function edit(Request $request, int $collateral): View
     {
-        $this->access->manage('clients.update');
+        $this->authorizeCode('clients.collaterals.update');
         $record = $this->findAccessibleCollateral($collateral);
 
         return view('clients.collaterals.edit', [
@@ -127,7 +127,7 @@ class CollateralController extends Controller
     /** PUT/PATCH /clients/collaterals/{collateral} */
     public function update(Request $request, int $collateral): RedirectResponse
     {
-        $this->access->manage('clients.update');
+        $this->authorizeCode('clients.collaterals.update');
         $record = $this->findAccessibleCollateral($collateral);
         $data = $this->validatedData($request);
         $oldPath = $record->ownership_document_path;
@@ -241,43 +241,25 @@ class CollateralController extends Controller
         return $clients;
     }
 
-    private function hasAllBranchAccess(): bool
+    /** Permission exercised by the current action: record scope follows it (PermissionResolver). */
+    private string $code = 'clients.collaterals.view';
+
+    private function authorizeCode(string $code): void
     {
-        $tenantId = $this->access->id();
-        $userId = auth()->id();
-        $membership = DB::table('tenant_users')
-            ->where('tenant_id', $tenantId)
-            ->where('user_id', $userId)
-            ->where('status', 'active')
-            ->first(['is_owner']);
-
-        abort_unless($membership, 403, 'Active institution membership is required.');
-        if ((bool) $membership->is_owner) return true;
-
-        return DB::table('sys_user_roles as ur')
-            ->join('sys_roles as r', function ($join) {
-                $join->on('r.id', '=', 'ur.role_id')
-                    ->on('r.tenant_id', '=', 'ur.tenant_id');
-            })
-            ->where('ur.tenant_id', $tenantId)
-            ->where('ur.user_id', $userId)
-            ->where('r.name', 'tenant_admin')
-            ->exists();
+        $this->code = $code;
+        $this->access->manage($code);
     }
 
+    private function hasAllBranchAccess(): bool
+    {
+        $user = auth()->user();
+        return $user !== null && app(\App\Services\Access\PermissionResolver::class)
+            ->allowsInstitutionWide($this->access->id(), (int) $user->getAuthIdentifier(), $this->code);
+    }
+
+    /** Branches where the current action's permission is held; ended/future assignments excluded. */
     private function accessibleBranchIds(): array
     {
-        return DB::table('branch_user_assignments as bua')
-            ->join('branch_offices as b', function ($join) {
-                $join->on('b.id', '=', 'bua.branch_id')
-                    ->on('b.tenant_id', '=', 'bua.tenant_id');
-            })
-            ->where('bua.tenant_id', $this->access->id())
-            ->where('bua.user_id', auth()->id())
-            ->whereNull('bua.ended_at')
-            ->distinct()
-            ->pluck('bua.branch_id')
-            ->map(fn ($id) => (int) $id)
-            ->all();
+        return $this->access->branchIdsFor($this->code);
     }
 }

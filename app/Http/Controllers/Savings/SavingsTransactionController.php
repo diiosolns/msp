@@ -14,7 +14,7 @@ final class SavingsTransactionController extends Controller
     public function __construct(private readonly SavingsAccess $scope, private readonly SavingsTransactionService $service) {}
     public function index(Request $request)
     {
-        $this->scope->authorize(); $f=$this->filters($request,true);
+        $this->scope->authorize('savings.transactions.view'); $f=$this->filters($request,true);
         $q=$this->scope->related(SavingsTransaction::class)->with('savingsAccount');
         if (!empty($f['search'])) $q->where(fn ($q) => $q->where('transaction_number','like','%'.$f['search'].'%')
             ->orWhereHas('savingsAccount',fn ($a) => $a->where('account_number','like','%'.$f['search'].'%')));
@@ -26,9 +26,9 @@ final class SavingsTransactionController extends Controller
     }
     public function show(int $transaction)
     {
-        $this->scope->authorize();
+        $this->scope->authorize('savings.transactions.view');
         return view('savings.transactions.show',['record'=>$this->scope->related(SavingsTransaction::class)->with(['savingsAccount','initiatedBy','approvedBy'])->findOrFail($transaction),
-            'canApprove'=>$this->scope->can('savings.approve'), 'canCancel'=>$this->scope->can('savings.transact')]);
+            'canApprove'=>$this->scope->can('savings.transactions.approve'), 'canCancel'=>$this->scope->can('savings.transactions.cancel')]);
     }
     public function approve(int $transaction)
     {

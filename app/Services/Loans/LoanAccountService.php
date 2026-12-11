@@ -27,7 +27,7 @@ class LoanAccountService
      */
     public function openFromApprovedApplication(LoanApplication $application): LoanAccount
     {
-        $this->access->manage('loans.create');
+        $this->access->manage('loans.applications.disburse');
         $tenantId = (int) $this->access->id();
         abort_unless((int) $application->tenant_id === $tenantId, 404);
 
@@ -122,7 +122,7 @@ class LoanAccountService
      */
     public function activateAfterConfirmedDisbursement(LoanAccount $account): LoanAccount
     {
-        $this->access->manage('loans.update');
+        $this->access->manage('loans.applications.disburse');
         $tenantId = (int) $this->access->id();
         abort_unless((int) $account->tenant_id === $tenantId, 404);
 
@@ -195,7 +195,7 @@ class LoanAccountService
      */
     public function closeIfFullySettled(LoanAccount $account): LoanAccount
     {
-        $this->access->manage('loans.update');
+        $this->access->manage('loans.repayments.create');
         $tenantId = (int) $this->access->id();
         abort_unless((int) $account->tenant_id === $tenantId, 404);
 
@@ -230,35 +230,10 @@ class LoanAccountService
     }
 
     /** The same branch visibility rules used in other loan modules. */
-    public function accessibleBranchIds(): array
+    public function accessibleBranchIds(?string $permission = null): array
     {
-        $tenantId = (int) $this->access->id();
-        $userId = (int) auth()->id();
-        $membership = DB::table('tenant_users')->where('tenant_id', $tenantId)
-            ->where('user_id', $userId)->where('status', 'active')->first(['is_owner']);
-        abort_unless($membership, 403, 'Active institution membership is required.');
-
-        $isAdmin = DB::table('sys_user_roles as ur')
-            ->join('sys_roles as r', function ($join) {
-                $join->on('r.id', '=', 'ur.role_id')->on('r.tenant_id', '=', 'ur.tenant_id');
-            })
-            ->where('ur.tenant_id', $tenantId)->where('ur.user_id', $userId)
-            ->where('r.name', 'tenant_admin')->exists();
-
-        if ($membership->is_owner || $isAdmin) {
-            return DB::table('branch_offices')->where('tenant_id', $tenantId)
-                ->pluck('id')->map(fn ($id) => (int) $id)->all();
-        }
-
-        return DB::table('branch_user_assignments as bua')
-            ->join('branch_offices as b', function ($join) {
-                $join->on('b.id', '=', 'bua.branch_id')->on('b.tenant_id', '=', 'bua.tenant_id');
-            })
-            ->where('bua.tenant_id', $tenantId)->where('bua.user_id', $userId)
-            ->where(function ($query) {
-                $query->whereNull('bua.ended_at')->orWhere('bua.ended_at', '>', now());
-            })
-            ->distinct()->pluck('bua.branch_id')->map(fn ($id) => (int) $id)->all();
+        // Branches where $permission is held, or every branch the member works in.
+        return $permission !== null ? $this->access->branchIdsFor($permission) : $this->access->accessibleBranchIds();
     }
 
     private function assertBranchAccess(int $branchId): void

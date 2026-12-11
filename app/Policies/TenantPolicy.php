@@ -1,13 +1,18 @@
 <?php
 namespace App\Policies;
-use App\Models\System\SysUser;
-use App\Models\Tenancy\TenantInstitution;
-use App\Policies\Concerns\ChecksTenantAccess;
-class TenantPolicy {
-    use ChecksTenantAccess;
-    public function viewAny(SysUser $user): bool { return $this->permitted($user,'tenants.view'); }
-    public function view(SysUser $user,TenantInstitution $record): bool { return $this->sameTenant($user,$record) && $this->permitted($user,'tenants.view'); }
-    public function create(SysUser $user): bool { return $this->permitted($user,'tenants.create'); }
-    public function update(SysUser $user,TenantInstitution $record): bool { return $this->sameTenant($user,$record) && $this->permitted($user,'tenants.update'); }
-    public function delete(SysUser $user,TenantInstitution $record): bool { return $this->sameTenant($user,$record) && $this->permitted($user,'tenants.delete'); }
+
+use Illuminate\Contracts\Auth\Authenticatable;
+
+/** Institutions are administered on platform routes by active platform administrators only. */
+class TenantPolicy
+{
+    private function platform(Authenticatable $user): bool
+    {
+        return method_exists($user, 'isPlatformAdmin') && $user->isPlatformAdmin() && ($user->status ?? 'active') === 'active';
+    }
+    public function viewAny(Authenticatable $user): bool { return $this->platform($user); }
+    public function view(Authenticatable $user, object $record): bool { return $this->platform($user); }
+    public function create(Authenticatable $user): bool { return $this->platform($user); }
+    public function update(Authenticatable $user, object $record): bool { return $this->platform($user); }
+    public function delete(Authenticatable $user, object $record): bool { return false; }
 }

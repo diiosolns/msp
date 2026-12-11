@@ -21,7 +21,7 @@ final class AccountingRegisterService
     }
     public function list(Request $request,string $key): array
     {
-        $this->access->view(); $spec=$this->schema($key);
+        $this->access->view(BankingAccess::code($key,'view')); $spec=$this->schema($key);
         $dates=BankingDateFilter::resolve($request);
         $request->validate(['q'=>'nullable|string|max:150','status'=>'nullable|string|max:60','branch_id'=>'nullable|integer','account_id'=>'nullable|integer','per_page'=>'nullable|in:10,25,50,100']);
         $q=$this->base($key);
@@ -45,7 +45,7 @@ final class AccountingRegisterService
         return compact('records','dates','spec');
     }
     public function find(string $key,int $id): object
-    { $this->access->view(); return $this->base($key)->where('id',$id)->first() ?? abort(404); }
+    { $this->access->view(BankingAccess::code($key,'view')); return $this->base($key)->where('id',$id)->first() ?? abort(404); }
     public function options(): array
     {
         $tenant=$this->access->tenantId();

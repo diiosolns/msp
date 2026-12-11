@@ -10,13 +10,13 @@ final class SavingsWithdrawalController extends Controller
     public function __construct(private readonly SavingsAccess $scope, private readonly SavingsTransactionService $service) {}
     public function create(Request $request)
     {
-        $this->scope->authorize('savings.transact');
+        $this->scope->authorize('savings.withdrawals.create');
         return view('savings.transactions.create', ['type'=>'withdrawal', 'accounts'=>$this->scope->accounts()->where('status','active')->orderBy('account_number')->limit(500)->get(),
             'selected'=>(int) $request->query('account_id')]);
     }
     public function store(Request $request)
     {
-        $this->scope->authorize('savings.transact');
+        $this->scope->authorize('savings.withdrawals.create');
         $data=$request->validate(['savings_account_id'=>['required','integer'],
             'amount'=>['required','numeric','gt:0','decimal:0,4'], 'value_date'=>['required','date_format:Y-m-d']]);
         $tx=$this->service->initiate((int) $data['savings_account_id'],'withdrawal',$data);

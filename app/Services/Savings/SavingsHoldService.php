@@ -9,7 +9,7 @@ final class SavingsHoldService
     public function __construct(private readonly SavingsAccess $scope) {}
     public function place(int $accountId, array $data): SavingsHold
     {
-        $this->scope->authorize('savings.holds.manage');
+        $this->scope->authorize('savings.holds.create');
         $amount = SavingsMoney::units((string) $data['amount']);
         abort_unless($amount > 0, 422);
         return DB::transaction(function () use ($accountId, $data, $amount) {
@@ -30,7 +30,7 @@ final class SavingsHoldService
     }
     public function release(int $id): SavingsHold
     {
-        $this->scope->authorize('savings.holds.manage');
+        $this->scope->authorize('savings.holds.release');
         return DB::transaction(function () use ($id) {
             $hold = $this->scope->related(SavingsHold::class)->findOrFail($id);
             $account = $this->scope->accounts()->whereKey($hold->savings_account_id)->lockForUpdate()->firstOrFail();

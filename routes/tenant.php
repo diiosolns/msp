@@ -100,12 +100,8 @@ Route::middleware(['auth', 'tenant'])->group(function () {
     Route::redirect('/tenant/dashboard', '/dashboard')->name('dashboard');
 
     // Branch Overview uses branches.index, registered in section 06.
-    Route::get('/approvals', [ApprovalQueueController::class, 'index'])
-        ->name('approvals.index');
-    Route::get('/approvals/{id}', [ApprovalQueueController::class, 'show'])
-        ->name('approvals.show');
-        
-    //Approval and Tasks
+    // Approval and Tasks (V1-D03/D04: one registration each; /{application} is numeric so
+    // /approvals/mine, /history and /export are reachable).
     Route::prefix('approvals')->name('approvals.')->group(function () {
         Route::get('/', [ApprovalQueueController::class, 'index'])->name('index');
         Route::get('/mine', [ApprovalQueueController::class, 'myQueue'])->name('mine');
@@ -156,22 +152,29 @@ Route::middleware(['auth', 'tenant'])->group(function () {
         ->only(['index', 'show', 'create', 'store', 'edit', 'update'])->names('loans.applications');
     Route::resource('loans/appraisals', \App\Http\Controllers\Loans\LoanAppraisalController::class)
         ->only(['index', 'show', 'create', 'store', 'edit', 'update'])->names('loans.appraisals');
-    Route::resource('loans/approvals', \App\Http\Controllers\Loans\LoanApprovalRegisterController::class)
-        ->only(['index', 'show'])->names('loans.approvals');
     Route::get('loans/approvals/history', [\App\Http\Controllers\Loans\LoanApprovalRegisterController::class, 'history']
     )->name('loans.approvals.history');
+    Route::resource('loans/approvals', \App\Http\Controllers\Loans\LoanApprovalRegisterController::class)
+        ->only(['index', 'show'])->names('loans.approvals')->where(['approval' => '[0-9]+']);
     Route::post('loans/applications/{application}/approval',[\App\Http\Controllers\Loans\LoanApprovalRegisterController::class, 'decide']
     )->name('loans.approvals.decide');
 
     // Loan Accounts
     Route::resource('loans/accounts', \App\Http\Controllers\Loans\LoanAccountController::class)
         ->only(['index', 'show'])->names('loans.accounts');
+    // Disbursement instructions only: approval never transfers funds; settlement is confirmed by the provider workflow.
+    Route::get('loans/disbursements/create', [\App\Http\Controllers\Loans\LoanDisbursementRegisterController::class, 'create'])
+        ->name('loans.disbursements.create');
+    Route::post('loans/disbursements', [\App\Http\Controllers\Loans\LoanDisbursementRegisterController::class, 'store'])
+        ->middleware('throttle:20,1')->name('loans.disbursements.store');
+    Route::post('loans/disbursements/{id}/approve', [\App\Http\Controllers\Loans\LoanDisbursementRegisterController::class, 'approve'])
+        ->whereNumber('id')->middleware('throttle:20,1')->name('loans.disbursements.approve');
     Route::resource('loans/disbursements', \App\Http\Controllers\Loans\LoanDisbursementRegisterController::class)
-        ->only(['index', 'show'])->names('loans.disbursements');
+        ->only(['index', 'show'])->names('loans.disbursements')->where(['disbursement' => '[0-9]+']);
     Route::resource('loans/schedules', \App\Http\Controllers\Loans\LoanScheduleController::class)
         ->only(['index', 'show'])->names('loans.schedules');
     Route::resource('loans/reschedules', \App\Http\Controllers\Loans\LoanRescheduleController::class)
-        ->only(['index', 'show'])->names('loans.reschedules');
+        ->only(['index', 'show'])->names('loans.reschedules')->where(['reschedule' => '[0-9]+']);
     Route::get('loans/reschedules/create',[LoanRescheduleController::class, 'create'])->name('loans.reschedules.create');
     Route::post('loans/reschedules',[LoanRescheduleController::class, 'store'])->name('loans.reschedules.store');
     Route::post('loans/reschedules/{id}/decide',[LoanRescheduleController::class, 'decide'])->whereNumber('id')->name('loans.reschedules.decide');
@@ -217,17 +220,12 @@ Route::middleware(['auth', 'tenant'])->group(function () {
     Route::post('loans/applications/{application}/submit',
         [\App\Http\Controllers\Loans\LoanApplicationController::class, 'submit'])
         ->name('loans.applications.submit');
-    Route::post('loans/applications/{application}/approval',
-        [LoanApprovalController::class, 'store'])
-        ->name('loans.applications.approval');
     Route::post('loans/applications/{application}/disburse',
         [LoanDisbursementController::class, 'store'])
         ->name('loans.applications.disburse');
-    Route::post('loans/repayments', [LoanRepaymentEntryController::class, 'store'])
-        ->name('loans.repayments.store');
     Route::post('loans/repayments/{repayment}/reverse',
         [LoanRepaymentEntryController::class, 'reverse'])
-        ->name('loans.repayments.reverse');
+        ->whereNumber('repayment')->middleware('throttle:10,1')->name('loans.repayments.reverse');
 
     // =====================================================================
     // 04. SAVINGS & PAYMENTS
@@ -292,7 +290,7 @@ Route::middleware(['auth', 'tenant'])->group(function () {
     Route::resource('accounting/chart-of-accounts', \App\Http\Controllers\Accounting\ChartOfAccountController::class)
         ->only(['index', 'show', 'create', 'store', 'edit', 'update'])->names('accounting.chart-of-accounts');
     Route::resource('accounting/journals', \App\Http\Controllers\Accounting\JournalController::class)
-        ->only(['index', 'show', 'create', 'store'])->names('accounting.journals');
+        ->only(['index', 'show', 'create', 'store', 'edit', 'update'])->names('accounting.journals');
     Route::resource('accounting/balances', \App\Http\Controllers\Accounting\AccountBalanceController::class)
         ->only(['index', 'show'])->names('accounting.balances');
     Route::resource('accounting/mappings', \App\Http\Controllers\Accounting\GlMappingController::class)
@@ -321,25 +319,8 @@ Route::middleware(['auth', 'tenant'])->group(function () {
     // Accounting state transition
     Route::post('accounting/journals/{journal}/reverse',
         [\App\Http\Controllers\Accounting\JournalController::class, 'reverse'])
-        ->name('accounting.journals.reverse');
+        ->whereNumber('journal')->name('accounting.journals.reverse');
         
-    //Additional Routes
-    Route::resource('accounting/chart-of-accounts',ChartOfAccountController::class)->only(['index','show','create','store','edit','update'])->names('accounting.chart-of-accounts');
-    Route::resource('accounting/journals',JournalController::class)->only(['index','show','create','store','edit', 'update'])->names('accounting.journals');
-    Route::resource('accounting/balances',AccountBalanceController::class)->only(['index','show'])->names('accounting.balances');
-    Route::resource('accounting/mappings',GlMappingController::class)->only(['index','show','create','store','edit','update'])->names('accounting.mappings');
-    Route::resource('accounting/periods',FiscalPeriodController::class)->only(['index','show'])->names('accounting.periods');
-    Route::resource('accounting/expenses',ExpenseController::class)->only(['index','show','create','store','edit','update'])->names('accounting.expenses');
-    Route::resource('accounting/expense-categories',ExpenseCategoryController::class)->only(['index','show','create','store','edit','update'])->names('accounting.expense-categories');
-    Route::resource('accounting/vendors',VendorController::class)->only(['index','show','create','store','edit','update'])->names('accounting.vendors');
-    Route::resource('accounting/bank-accounts',BankAccountController::class)->only(['index','show'])->names('accounting.bank-accounts');
-    Route::resource('accounting/cashboxes',CashboxController::class)->only(['index','show','create','store','edit','update'])->names('accounting.cashboxes');
-    Route::resource('accounting/cash-movements',CashMovementController::class)->only(['index','show'])->names('accounting.cash-movements');
-    Route::resource('accounting/bank-reconciliations',BankReconciliationController::class)->only(['index','show'])->names('accounting.bank-reconciliations');
-    Route::post('accounting/journals/{journal}/reverse',[JournalController::class,'reverse'])->name('accounting.journals.reverse');
-
-    Route::resource('accounting/journals', \App\Http\Controllers\Accounting\JournalController::class)
-        ->only(['index','show','create','store','edit','update'])->names('accounting.journals');
     // Place the settings route BEFORE any catch-all /accounting/journals/{journal} route.
     Route::post('accounting/journals/workflow-settings', [\App\Http\Controllers\Accounting\JournalController::class,'settings'])
         ->name('accounting.journals.workflow-settings');
@@ -355,8 +336,6 @@ Route::middleware(['auth', 'tenant'])->group(function () {
         ->whereNumber('journal')->name('accounting.journals.approve');
     Route::post('accounting/journals/{journal}/post', [\App\Http\Controllers\Accounting\JournalController::class,'post'])
         ->whereNumber('journal')->name('accounting.journals.post');
-    Route::post('accounting/journals/{journal}/reverse', [\App\Http\Controllers\Accounting\JournalController::class,'reverse'])
-        ->whereNumber('journal')->name('accounting.journals.reverse');
 
    
    
@@ -392,7 +371,7 @@ Route::middleware(['auth', 'tenant'])->group(function () {
 
     // Users & Access
     Route::resource('users', \App\Http\Controllers\Users\UserController::class)
-        ->only(['index', 'show', 'create', 'store', 'edit', 'update'])->names('users');
+        ->only(['index', 'show', 'create', 'store', 'edit', 'update'])->names('users')->where(['user' => '[0-9]+']);
     Route::resource('roles', \App\Http\Controllers\Users\RoleController::class)
         ->only(['index','show','create','store','edit','update'])->names('roles');
     Route::resource('permissions', \App\Http\Controllers\Users\PermissionController::class)

@@ -11,7 +11,7 @@ final class LoanOverdueService
 
     public function query(): Builder
     {
-        $this->scope->authorize();
+        $this->scope->authorize('loans.overdue.view');
         // Do not rely on a possibly stale days_past_due field alone.
         return $this->scope->loans()->whereIn('status', ['active', 'overdue', 'in_arrears'])
             ->whereHas('loanSchedules', fn ($q) => $q->whereDate('due_date', '<', today())
@@ -27,7 +27,7 @@ final class LoanOverdueService
     /** Recompute DPD from the earliest unpaid past-due installment; no journal entries are touched. */
     public function refreshDaysPastDue(int $loanId): LoanAccount
     {
-        $this->scope->authorize('loans.update');
+        $this->scope->authorize('loans.collections.manage');
         return DB::transaction(function () use ($loanId) {
             $loan = $this->scope->loans()->whereKey($loanId)->lockForUpdate()->firstOrFail();
             if (!in_array($loan->status, ['active', 'overdue', 'in_arrears'], true)) return $loan;

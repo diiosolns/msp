@@ -17,6 +17,8 @@ class AppServiceProvider extends ServiceProvider
             TenantContext::class,
             fn ($app) => new TenantContext()
         );
+        // One resolver (and its per-user snapshot) per request; ResolveTenant also resets it.
+        $this->app->scoped(\App\Services\Access\PermissionResolver::class);
     }
 
     /**

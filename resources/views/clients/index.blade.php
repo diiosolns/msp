@@ -11,9 +11,11 @@
                 <h2 class="page-title">Clients</h2>
             </div>
             <div class="col-auto ms-auto">
+                @if(app(\App\Support\TenantAccess::class)->canManage('clients.create'))
                 <a href="{{ route('clients.create') }}" class="btn btn-primary">
                     Add New Client
                 </a>
+                @endif
             </div>
         </div>
     </div>
@@ -113,10 +115,12 @@
                                            class="btn btn-sm btn-outline-primary">
                                             View
                                         </a>
+                                        @if(app(\App\Support\TenantAccess::class)->canManage('clients.update', $record->branch_id === null ? null : (int) $record->branch_id))
                                         <a href="{{ route('clients.edit', $record->id) }}"
                                            class="btn btn-sm btn-outline-secondary">
                                             Edit
                                         </a>
+                                        @endif
                                     </div>
                                 </td>
                             </tr>

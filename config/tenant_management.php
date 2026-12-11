@@ -1,13 +1,15 @@
 <?php
 return [
     // Map these codes to your actual sys_permissions and role grants.
+    // Catalogue codes (config/microfinance_access.php). 'manage' kept as the update code for older callers.
     'permissions' => [
-        'profile' => ['view' => 'tenant.profile.view', 'manage' => 'tenant.profile.manage'],
-        'settings' => ['view' => 'tenant.settings.view', 'manage' => 'tenant.settings.manage'],
-        'integrations' => ['view' => 'tenant.integrations.view', 'manage' => 'tenant.integrations.manage'],
-        'sequences' => ['view' => 'tenant.sequences.view', 'manage' => 'tenant.sequences.manage'],
-        'kyc' => ['view' => 'tenant.kyc.view', 'manage' => 'tenant.kyc.manage'],
-        'subscription' => ['view' => 'tenant.subscription.view', 'manage' => 'tenant.subscription.manage'],
+        'profile' => ['view' => 'tenant.settings.view', 'create' => 'tenant.settings.update', 'update' => 'tenant.settings.update'],
+        'settings' => ['view' => 'tenant.settings.view', 'create' => 'tenant.settings.update', 'update' => 'tenant.settings.update'],
+        'integrations' => ['view' => 'tenant.integrations.view', 'create' => 'tenant.integrations.create', 'update' => 'tenant.integrations.update'],
+        'sequences' => ['view' => 'tenant.number_sequences.view', 'create' => 'tenant.number_sequences.create', 'update' => 'tenant.number_sequences.update'],
+        'kyc' => ['view' => 'tenant.kyc_requirements.view', 'create' => 'tenant.kyc_requirements.create', 'update' => 'tenant.kyc_requirements.update'],
+        // Subscription changes are a platform action: tenants may only view.
+        'subscription' => ['view' => 'tenant.subscription.view'],
     ],
     // Deliberately allowlisted; secrets belong in encrypted_credentials, never settings JSON.
     'settings' => [

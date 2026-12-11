@@ -16,7 +16,7 @@ final class TenantNumberSequenceService
 
     public function save(array $data, ?int $id = null): TenantNumberSequence
     {
-        $this->access->manage('sequences');
+        $this->access->manage('sequences', $id ? 'update' : 'create');
         $this->access->transactional(['tenant_number_sequences']);
         return DB::transaction(function () use ($data, $id) {
             $record = $id ? TenantNumberSequence::query()->where('tenant_id', $this->access->id())

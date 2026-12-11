@@ -11,8 +11,8 @@ final class SavingsTransactionService
     public function __construct(private readonly SavingsAccess $scope) {}
     public function initiate(int $accountId, string $type, array $data): SavingsTransaction
     {
-        $this->scope->authorize('savings.transact');
         abort_unless(in_array($type, ['deposit','withdrawal'], true), 422);
+        $this->scope->authorize($type === 'deposit' ? 'savings.deposits.create' : 'savings.withdrawals.create');
         $amount = SavingsMoney::units((string) $data['amount']);
         abort_unless($amount > 0, 422, 'Amount must be positive.');
         return DB::transaction(function () use ($accountId, $type, $data, $amount) {
@@ -50,7 +50,7 @@ final class SavingsTransactionService
     }
     public function approve(int $id): SavingsTransaction
     {
-        $this->scope->authorize('savings.approve');
+        $this->scope->authorize('savings.transactions.approve');
         return DB::transaction(function () use ($id) {
             $tx = $this->scope->related(SavingsTransaction::class)->lockForUpdate()->findOrFail($id);
             abort_unless($tx->status === 'pending', 422, 'Only pending transactions can be approved.');
@@ -62,7 +62,7 @@ final class SavingsTransactionService
     }
     public function cancel(int $id): SavingsTransaction
     {
-        $this->scope->authorize('savings.transact');
+        $this->scope->authorize('savings.transactions.cancel');
         return DB::transaction(function () use ($id) {
             $tx = $this->scope->related(SavingsTransaction::class)->lockForUpdate()->findOrFail($id);
             abort_unless(in_array($tx->status, ['pending','approved'], true), 422, 'Posted transactions cannot be cancelled.');
@@ -74,7 +74,7 @@ final class SavingsTransactionService
     /** Call only from a trusted settlement integration after verifying external evidence. */
     public function postConfirmed(int $id, int $paymentTransactionId, int $journalEntryId): SavingsTransaction
     {
-        $this->scope->authorize('savings.post');
+        $this->scope->authorize('savings.transactions.post');
         return DB::transaction(function () use ($id, $paymentTransactionId, $journalEntryId) {
             $tx = $this->scope->related(SavingsTransaction::class)->whereKey($id)->firstOrFail();
             $account = $this->scope->accounts()->whereKey($tx->savings_account_id)->lockForUpdate()->firstOrFail();

@@ -21,7 +21,7 @@ class LoanApprovalService
      */
     public function decide(LoanApplication $application, array $data): LoanApproval
     {
-        $this->access->manage('loans.approve');
+        $this->access->manage('loans.approvals.decide');
         $tenantId = $this->access->id();
         $userId = (int) auth()->id();
 
@@ -146,27 +146,9 @@ class LoanApprovalService
     /** Defense in depth: service calls must also enforce branch-level access. */
     private function assertBranchAccess(int $tenantId, int $userId, int $branchId): void
     {
-        $member = DB::table('tenant_users')->where('tenant_id', $tenantId)
-            ->where('user_id', $userId)->where('status', 'active')->first(['is_owner']);
-        abort_unless($member, 403);
-        if ($member->is_owner) {
-            return;
-        }
-        $admin = DB::table('sys_user_roles as ur')->join('sys_roles as r', function ($join) {
-            $join->on('r.id', '=', 'ur.role_id')->on('r.tenant_id', '=', 'ur.tenant_id');
-        })->where('ur.tenant_id', $tenantId)->where('ur.user_id', $userId)
-            ->where('r.name', 'tenant_admin')->exists();
-        if ($admin) {
-            return;
-        }
-        $assigned = DB::table('branch_user_assignments as bua')
-            ->join('branch_offices as b', function ($join) {
-                $join->on('b.id', '=', 'bua.branch_id')->on('b.tenant_id', '=', 'bua.tenant_id');
-            })->where('bua.tenant_id', $tenantId)->where('bua.user_id', $userId)
-            ->where('bua.branch_id', $branchId)
-            ->where(function ($q) { $q->whereNull('bua.ended_at')->orWhere('bua.ended_at', '>', now()); })
-            ->exists();
-        abort_unless($assigned, 403, 'You are not authorized to approve applications in this branch.');
+        $resolver = app(\App\Services\Access\PermissionResolver::class);
+        abort_unless($resolver->isActiveMember($tenantId, $userId), 403);
+        abort_unless($resolver->allows($tenantId, $userId, 'loans.approvals.decide', $branchId), 403, 'You are not authorized to approve applications in this branch.');
     }
 
     /**

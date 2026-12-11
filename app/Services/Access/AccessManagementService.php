@@ -15,21 +15,34 @@ final class AccessManagementService
 {
     public function __construct(private readonly TenantAccess $access) {}
     public function tenantId(): int { return $this->access->id(); }
-    public function canManage(): bool { return $this->access->canManage('access.roles.manage'); }
-    public function canManageGrants(): bool { return $this->access->canManage('access.grants.manage'); }
-    public function canManageLimits(): bool { return $this->access->canManage('settings.approval-limits.manage'); }
-    public function viewRoles(): void { abort_unless($this->canManage() || $this->canManageGrants() || $this->access->canManage('access.roles.view'), 403); }
-    public function viewPermissions(): void { abort_unless($this->canManage() || $this->canManageGrants() || $this->access->canManage('access.permissions.view'), 403); }
-    public function viewGrants(): void { abort_unless($this->canManageGrants() || $this->access->canManage('access.grants.view'), 403); }
-    public function viewLimits(): void { abort_unless($this->canManageLimits() || $this->access->canManage('settings.approval-limits.view'), 403); }
-    public function manageRoles(): void { $this->access->manage('access.roles.manage'); }
-    public function manageGrants(): void { $this->access->manage('access.grants.manage'); }
-    public function manageLimits(): void { $this->access->manage('settings.approval-limits.manage'); }
+    // Catalogue codes (config/microfinance_access.php); the retired access.* / settings.approval-limits.*
+    // codes are translated to these by the 2026_12_12 migration (see legacy_code_map).
+    public function canManage(): bool { return $this->access->canManage('roles.update'); }
+    public function canCreateRoles(): bool { return $this->access->canManage('roles.create'); }
+    public function canAssignPermissionsToRoles(): bool { return $this->access->canManage('roles.assign_permissions'); }
+    public function canManageGrants(): bool { return $this->canAssignRoles() || $this->canGrantPermissions(); }
+    public function canAssignRoles(): bool { return $this->access->canManage('users.assign_roles'); }
+    public function canGrantPermissions(): bool { return $this->access->canManage('users.grant_permissions'); }
+    public function canManageLimits(): bool { return $this->access->canManage('approvals.manage_limits'); }
+    public function viewRoles(): void { abort_unless($this->access->canManage('roles.view') || $this->canManage() || $this->canAssignRoles(), 403); }
+    public function viewPermissions(): void { abort_unless($this->access->canManage('permissions.view') || $this->canManage() || $this->canGrantPermissions(), 403); }
+    public function viewRoleAssignments(): void { abort_unless($this->canAssignRoles() || $this->access->canManage('roles.view'), 403); }
+    public function viewGrants(): void { abort_unless($this->canGrantPermissions() || $this->access->canManage('permissions.view'), 403); }
+    public function viewLimits(): void { abort_unless($this->canManageLimits() || $this->access->canManage('approvals.view'), 403); }
+    public function manageRoles(?SysRole $role = null): void
+    {
+        $this->access->manage($role ? 'roles.update' : 'roles.create');
+        // Changing which permissions a role carries is its own capability.
+        $this->access->manage('roles.assign_permissions');
+    }
+    public function manageGrants(): void { $this->access->manage('users.assign_roles'); }
+    public function manageDirectGrants(): void { $this->access->manage('users.grant_permissions'); }
+    public function manageLimits(): void { $this->access->manage('approvals.manage_limits'); }
 
     public function roles() { return SysRole::query()->where('tenant_id',$this->tenantId())->orderBy('name')->get(); }
     public function role(int $id): SysRole { return SysRole::query()->where('tenant_id',$this->tenantId())->findOrFail($id); }
-    public function permissions() { return SysPermission::query()->orderBy('module')->orderBy('code')->get(); }
-    public function permission(int $id): SysPermission { return SysPermission::query()->findOrFail($id); }
+    public function permissions() { return SysPermission::query()->where('code','not like','platform.%')->orderBy('module')->orderBy('code')->get(); }
+    public function permission(int $id): SysPermission { return SysPermission::query()->where('code','not like','platform.%')->findOrFail($id); }
     public function limit(int $id): SysApprovalLimit { return SysApprovalLimit::query()->where('tenant_id',$this->tenantId())->findOrFail($id); }
     public function userRole(int $id): SysUserRole { return SysUserRole::query()->where('tenant_id',$this->tenantId())->findOrFail($id); }
     public function userPermission(int $id): SysUserPermission { return SysUserPermission::query()->where('tenant_id',$this->tenantId())->findOrFail($id); }
@@ -87,8 +100,18 @@ final class AccessManagementService
     private function validPermissionIds(array $ids): array
     {
         $ids=array_values(array_unique(array_map('intval',$ids)));
-        if (SysPermission::query()->whereIn('id',$ids)->count() !== count($ids)) throw ValidationException::withMessages(['permission_ids'=>'One or more permissions do not exist.']);
+        $codes=SysPermission::query()->whereIn('id',$ids)->where('code','not like','platform.%')->pluck('code','id');
+        if ($codes->count() !== count($ids)) throw ValidationException::withMessages(['permission_ids'=>'One or more permissions do not exist or are reserved for the platform.']);
+        $this->assertDelegable($codes->all(),'permission_ids');
         return $ids;
+    }
+    /** A non-owner may only hand out institution codes they hold institution-wide themselves (no escalation). */
+    private function assertDelegable(array $codes,string $field): void
+    {
+        if ($this->access->isOwner()) return;
+        $resolver=app(PermissionResolver::class);
+        $missing=array_values(array_filter($codes,fn($c)=>!$resolver->allowsInstitutionWide($this->tenantId(),(int)auth()->id(),$c)));
+        if ($missing) throw ValidationException::withMessages([$field=>'You cannot delegate permissions you do not hold institution-wide: '.implode(', ',array_slice($missing,0,10)).'.']);
     }
     private function assertMutableRole(SysRole $role): void
     {
@@ -105,7 +128,7 @@ final class AccessManagementService
     }
     public function saveRole(array $data,?SysRole $role=null): SysRole
     {
-        $this->manageRoles();
+        $this->manageRoles($role);
         if ($role) $this->assertMutableRole($role);
         $this->requireInnoDB(['sys_roles','sys_role_permissions']);
         $ids=$this->validPermissionIds($data['permission_ids']??[]);
@@ -133,6 +156,8 @@ final class AccessManagementService
         $this->requireInnoDB(['sys_user_roles','tenant_users','branch_offices']);
         return DB::transaction(function() use($data) {
             $userId=(int)$data['user_id']; $role=$this->role((int)$data['role_id']);
+            $this->assertDelegable(DB::table('sys_role_permissions as rp')->join('sys_permissions as p','p.id','=','rp.permission_id')
+                ->where('rp.tenant_id',$this->tenantId())->where('rp.role_id',$role->id)->pluck('p.code')->all(),'role_id');
             $member=$this->member($userId);
             if ($userId === (int)auth()->id()) throw ValidationException::withMessages(['user_id'=>'You cannot change your own role assignments.']);
             if ($member->is_owner) throw ValidationException::withMessages(['user_id'=>'Owner role assignments are managed through institution ownership.']);
@@ -166,13 +191,14 @@ final class AccessManagementService
     }
     public function assignPermission(array $data): SysUserPermission
     {
-        $this->manageGrants();
+        $this->manageDirectGrants();
         $this->requireInnoDB(['sys_user_permissions','tenant_users','branch_offices']);
         return DB::transaction(function() use($data) {
             $userId=(int)$data['user_id']; $member=$this->member($userId);
             if ($userId === (int)auth()->id()) throw ValidationException::withMessages(['user_id'=>'You cannot change your own direct permissions.']);
             if ($member->is_owner) throw ValidationException::withMessages(['user_id'=>'Owner permissions cannot be overridden.']);
             $permission=$this->permission((int)$data['permission_id']);
+            if (($data['effect']??null)==='allow') $this->assertDelegable([$permission->code],'permission_id');
             $branchId=isset($data['branch_id']) && $data['branch_id']!=='' ? (int)$data['branch_id']:null;
             $this->branch($branchId);
             $this->assertAssignedBranch($userId,$branchId);
@@ -188,7 +214,7 @@ final class AccessManagementService
     }
     public function revokePermission(SysUserPermission $grant): void
     {
-        $this->manageGrants(); $this->requireInnoDB(['sys_user_permissions','tenant_users']);
+        $this->manageDirectGrants(); $this->requireInnoDB(['sys_user_permissions','tenant_users']);
         DB::transaction(function() use($grant) {
             $grant=$this->userPermission((int)$grant->id);
             $member=$this->member((int)$grant->user_id);

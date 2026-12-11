@@ -114,7 +114,7 @@ class ClientController extends Controller
     {
         $this->access->manage('clients.create');
 
-        $branches = $this->accessibleBranches($request)
+        $branches = $this->accessibleBranches($request, 'clients.create')
             ->where('status', 'active')
             ->orderBy('name')
             ->get(['id', 'name', 'code']);
@@ -152,7 +152,8 @@ class ClientController extends Controller
         $this->assertBranchAccess(
             $request,
             $branchId,
-            true
+            true,
+            'clients.create'
         );
 
         // Never trust tenant or ownership fields from input.
@@ -229,10 +230,11 @@ class ClientController extends Controller
 
         $client = $this->findAccessibleClient(
             $request,
-            $client
+            $client,
+            'clients.update'
         );
 
-        $branches = $this->accessibleBranches($request)
+        $branches = $this->accessibleBranches($request, 'clients.update')
             ->where('status', 'active')
             ->orderBy('name')
             ->get(['id', 'name', 'code']);
@@ -257,7 +259,8 @@ class ClientController extends Controller
 
         $client = $this->findAccessibleClient(
             $request,
-            $client
+            $client,
+            'clients.update'
         );
 
         $data = $this->profileData($request, $request->validated(), $client);
@@ -269,7 +272,8 @@ class ClientController extends Controller
             $this->assertBranchAccess(
                 $request,
                 (int) $data['branch_id'],
-                true
+                true,
+                'clients.update'
             );
         }
 
@@ -384,111 +388,41 @@ class ClientController extends Controller
      *
      * This method must be used for every client lookup.
      */
-    private function accessibleClients(Request $request): Builder
+    private function accessibleClients(Request $request, string $permission = 'clients.view'): Builder
     {
-        $tenantId = $this->access->id();
-
         $query = ClientProfile::query()
-            ->where('tenant_id', $tenantId);
+            ->where('tenant_id', $this->access->id());
 
-        if (!$this->hasInstitutionWideAccess($request)) {
-            $branchIds = $this->assignedBranchIds($request);
-
-            $query->whereIn('branch_id', $branchIds);
+        // Record scope follows the permission being exercised (PermissionResolver), so a user
+        // who is Cashier in one branch and Loan Officer in another edits only the latter's clients.
+        if (!$this->permittedInstitutionWide($permission)) {
+            $query->whereIn('branch_id', $this->access->branchIdsFor($permission));
         }
 
         return $query;
     }
 
     /**
-     * Return branches available to the authenticated user.
+     * Return branches in which the authenticated user may exercise $permission.
      */
-    private function accessibleBranches(Request $request): Builder
+    private function accessibleBranches(Request $request, string $permission = 'clients.view'): Builder
     {
-        $tenantId = $this->access->id();
-
         $query = BranchOffice::query()
-            ->where('tenant_id', $tenantId);
+            ->where('tenant_id', $this->access->id());
 
-        if (!$this->hasInstitutionWideAccess($request)) {
-            $query->whereIn(
-                'id',
-                $this->assignedBranchIds($request)
-            );
+        if (!$this->permittedInstitutionWide($permission)) {
+            $query->whereIn('id', $this->access->branchIdsFor($permission));
         }
 
         return $query;
     }
 
-    /**
-     * Determine whether the user has institution-wide access.
-     *
-     * Institution owner: all institution branches.
-     * Tenant administrator: all institution branches.
-     * Other staff: assigned branches only.
-     */
-    private function hasInstitutionWideAccess(Request $request): bool
+    /** Owner or institution-wide role holding $permission (not denied). Branch manager_user_id no longer grants access. */
+    private function permittedInstitutionWide(string $permission): bool
     {
-        $tenantId = $this->access->id();
-        $userId = $request->user()->getAuthIdentifier();
-
-        $membership = DB::table('tenant_users')
-            ->where('tenant_id', $tenantId)
-            ->where('user_id', $userId)
-            ->where('status', 'active')
-            ->first(['is_owner']);
-
-        abort_unless(
-            $membership,
-            403,
-            'Active institution membership is required.'
-        );
-
-        if ((bool) $membership->is_owner) {
-            return true;
-        }
-
-        // Institution-wide access for tenant administrators.
-        return DB::table('sys_user_roles as ur')
-            ->join('sys_roles as r', function ($join) {
-                $join->on('r.id', '=', 'ur.role_id')
-                    ->on('r.tenant_id', '=', 'ur.tenant_id');
-            })
-            ->where('ur.tenant_id', $tenantId)
-            ->where('ur.user_id', $userId)
-            ->where('r.name', 'tenant_admin')
-            ->where('r.scope', 'tenant')
-            ->exists();
-    }
-
-    /**
-     * Get all branches assigned to or managed by the user.
-     *
-     * Assignments that have ended are excluded.
-     */
-    private function assignedBranchIds(Request $request): array
-    {
-        $tenantId = $this->access->id();
-        $userId = $request->user()->getAuthIdentifier();
-
-        $assignedIds = DB::table('branch_user_assignments')
-            ->where('tenant_id', $tenantId)
-            ->where('user_id', $userId)
-            ->whereNull('ended_at')
-            ->pluck('branch_id');
-
-        // Also recognize the designated branch manager.
-        $managedIds = DB::table('branch_offices')
-            ->where('tenant_id', $tenantId)
-            ->where('manager_user_id', $userId)
-            ->pluck('id');
-
-        return $assignedIds
-            ->merge($managedIds)
-            ->unique()
-            ->map(fn ($id) => (int) $id)
-            ->values()
-            ->all();
+        $user = auth()->user();
+        return $user !== null && app(\App\Services\Access\PermissionResolver::class)
+            ->allowsInstitutionWide($this->access->id(), (int) $user->getAuthIdentifier(), $permission);
     }
 
     /**
@@ -498,7 +432,8 @@ class ClientController extends Controller
     private function assertBranchAccess(
         Request $request,
         int $branchId,
-        bool $requireActive = false
+        bool $requireActive = false,
+        string $permission = 'clients.view'
     ): void {
         abort_unless(
             $branchId > 0,
@@ -506,7 +441,7 @@ class ClientController extends Controller
             'A valid branch is required.'
         );
 
-        $query = $this->accessibleBranches($request)
+        $query = $this->accessibleBranches($request, $permission)
             ->whereKey($branchId);
 
         if ($requireActive) {
@@ -528,9 +463,10 @@ class ClientController extends Controller
      */
     private function findAccessibleClient(
         Request $request,
-        ClientProfile $client
+        ClientProfile $client,
+        string $permission = 'clients.view'
     ): ClientProfile {
-        return $this->accessibleClients($request)
+        return $this->accessibleClients($request, $permission)
             ->whereKey($client->getKey())
             ->firstOrFail();
     }

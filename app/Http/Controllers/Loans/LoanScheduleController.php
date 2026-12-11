@@ -20,7 +20,7 @@ class LoanScheduleController extends Controller
 
     public function index(Request $request): View
     {
-        $this->access->manage('loans.view');
+        $this->access->manage('loans.schedules.view');
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:150'],
             'loan_id' => ['nullable', 'integer'],
@@ -76,7 +76,7 @@ class LoanScheduleController extends Controller
     /** Show an individual installment by schedule row ID. */
     public function show(Request $request, int $id): View
     {
-        $this->access->manage('loans.view');
+        $this->access->manage('loans.schedules.view');
         $record = $this->service->installment($id);
         $loan = $this->service->accessibleLoan((int) $record->loan_id);
         $neighborRows = DB::table('loan_schedules')

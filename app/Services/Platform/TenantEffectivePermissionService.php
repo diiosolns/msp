@@ -99,16 +99,21 @@ final class TenantEffectivePermissionService
         $directByPermission = $direct->groupBy('permission_id');
         $counts = ['allowed' => 0, 'denied' => 0, 'unassigned' => 0];
 
-        $rows = $catalog->map(function ($permission) use ($active, $isOwner, $sourcesByPermission, $directByPermission, &$counts): object {
+        $resolver = app(\App\Services\Access\PermissionResolver::class);
+        $active = $resolver->isActiveMember($tenantId, $userId); // also requires an active login
+        $isOwner = $active && $isOwner;
+        $rows = $catalog->map(function ($permission) use ($active, $isOwner, $sourcesByPermission, $directByPermission, &$counts, $resolver, $tenantId, $userId, $branchId): object {
             $roles = $sourcesByPermission->get($permission->id, collect())
                 ->pluck('role_name')->unique()->values()->all();
             $overrides = $directByPermission->get($permission->id, collect());
             $denies = $overrides->where('effect', 'deny');
             $allows = $overrides->where('effect', 'allow');
 
-            // Explicit deny wins over any allow and any inherited role grant.
-            $status = !$active ? 'denied' : ($denies->isNotEmpty() ? 'denied'
-                : (($isOwner || $allows->isNotEmpty() || count($roles) > 0) ? 'allowed' : 'unassigned'));
+            // The decision is PermissionResolver's (the runtime rule); the sources above only explain it.
+            $granted = $active && ($branchId !== null
+                ? $resolver->allows($tenantId, $userId, $permission->code, $branchId)
+                : $resolver->allowsInstitutionWide($tenantId, $userId, $permission->code));
+            $status = $granted ? 'allowed' : ((!$active || $denies->isNotEmpty()) ? 'denied' : 'unassigned');
             $counts[$status]++;
 
             return (object) [
@@ -131,51 +136,28 @@ final class TenantEffectivePermissionService
         ];
     }
 
-    /**
-     * Returns the user's effective ability for a specific institution/branch.
-     * Uses the same deny-wins rules as the sidebar and role management UI.
-     */
+    /** Runtime decision: delegates to PermissionResolver (deny wins, current assignments only). */
     public function allows(int $tenantId, int $userId, string $permissionCode, ?int $branchId = null): bool
     {
-        if (str_starts_with($permissionCode, 'platform.')) {
-            return false;
-        }
-        $state = $this->resolve($tenantId, $userId, $branchId);
-        return $state['permissions']->contains(static fn (object $p): bool =>
-            $p->code === $permissionCode && $p->status === 'allowed'
-        );
+        return app(\App\Services\Access\PermissionResolver::class)->allows($tenantId, $userId, $permissionCode, $branchId);
     }
 
     /**
-     * Sidebar-only visibility. If no branch is selected, show links available
-     * institution-wide OR in at least one actively assigned branch. This does
-     * not grant branch access; controllers must authorize the requested branch.
+     * Navigation visibility: codes allowed institution-wide or in at least one current branch
+     * (or in $branchId when given). Controllers still authorize the requested branch.
      *
-     * @return array<string, bool> Map of allowed permission codes.
+     * @return array<string, bool>
      */
     public function navigationAbilities(int $tenantId, int $userId, ?int $branchId = null): array
     {
-        $states = [$this->resolve($tenantId, $userId, $branchId)];
-        if ($branchId === null && $states[0]['active'] && !$states[0]['is_owner']) {
-            $branchIds = DB::table('branch_user_assignments')
-                ->where('tenant_id', $tenantId)
-                ->where('user_id', $userId)
-                ->whereNull('ended_at')
-                ->distinct()
-                ->pluck('branch_id');
-            foreach ($branchIds as $id) {
-                if (is_numeric($id) && (int) $id > 0) {
-                    $states[] = $this->resolve($tenantId, $userId, (int) $id);
-                }
-            }
+        $resolver = app(\App\Services\Access\PermissionResolver::class);
+        if ($branchId === null) {
+            return $resolver->abilities($tenantId, $userId);
         }
-
         $allowed = [];
-        foreach ($states as $state) {
-            foreach ($state['permissions'] as $permission) {
-                if ($permission->status === 'allowed') {
-                    $allowed[$permission->code] = true;
-                }
+        foreach (DB::table('sys_permissions')->where('code', 'not like', 'platform.%')->pluck('code') as $code) {
+            if ($resolver->allows($tenantId, $userId, $code, $branchId)) {
+                $allowed[$code] = true;
             }
         }
         return $allowed;

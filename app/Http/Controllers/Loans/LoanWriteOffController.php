@@ -28,7 +28,7 @@ final class LoanWriteOffController extends Controller
     }
     public function create(): View
     {
-        $this->scope->authorize('loans.update');
+        $this->scope->authorize('loans.write_offs.create');
         return view('loans.write-offs.create',[
             'loans'=>$this->scope->loans()->whereIn('status',['active','overdue','in_arrears'])
                 ->orderByDesc('id')->limit(500)->get(),

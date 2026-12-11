@@ -63,10 +63,11 @@ final class ReportController extends Controller
         foreach (ReportCatalog::DEFINITIONS as $type => $definition) {
             if ($this->access->canView($type)) $available[$type] = $definition;
         }
-        abort_unless($available, 403, 'Reporting access required.');
+        // reports.view opens the hub (it is what the sidebar checks); each report needs its own code.
+        abort_unless($this->access->canGeneral(), 403, 'Reporting access required.');
         return view('reports.index', [
             'available' => $available,
-            'canSeeExports' => $this->access->owner() || collect(array_keys($available))->contains(fn($t) => $this->access->canExport($t)),
+            'canSeeExports' => collect(array_keys($available))->contains(fn($t) => $this->access->canExport($t)),
             'ownerScope' => $this->access->owner(),
             'branches' => $this->access->branches(),
         ]);
@@ -105,7 +106,8 @@ final class ReportController extends Controller
 
     public function exports(Request $request): \Illuminate\Contracts\View\View
     {
-        abort_unless($this->access->owner() || collect(array_keys(ReportCatalog::DEFINITIONS))
+        // owner() is institution-wide reach, not a permission: the export permission is always required.
+        abort_unless(collect(array_keys(ReportCatalog::DEFINITIONS))
             ->contains(fn ($t) => $this->access->canExport($t)), 403);
 
         $logs = null;

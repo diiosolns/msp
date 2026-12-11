@@ -4,9 +4,13 @@
 @include('reports.partials.header', ['title' => 'Reports & Analytics', 'subtitle' => 'Institution and branch performance, finance and regulatory monitoring'])
 <div class="page-body"><div class="container-xl">
     <div class="alert alert-info"><i class="ti ti-shield-lock me-2"></i>
-        {{ $ownerScope ? 'Institution owner: all-branch and individual-branch reports are available.' : 'Reports are restricted to your assigned branches and permissions.' }}
+        {{ $ownerScope ? 'Institution-wide access: all-branch and individual-branch reports are available.' : 'Reports are restricted to your assigned branches and permissions.' }}
     </div>
     <div class="row row-cards">
+        @if(empty($available))
+            <div class="col-12"><div class="empty"><p class="empty-title">No reports are assigned to your role</p>
+                <p class="empty-subtitle text-secondary">Ask an institution administrator to grant a specific report permission.</p></div></div>
+        @endif
         @foreach($available as $type => $definition)
             <div class="col-md-6 col-xl-4"><div class="card h-100">
                 <div class="card-body"><div class="d-flex align-items-center mb-3">

@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 final class NotificationDeliveryService
 {
     public function __construct(private readonly NotificationAccess $access) {}
-    public function view(): void { $this->access->view(); }
+    public function view(): void { $this->access->view('notifications.delivery.view'); }
     public function find(int $id): object
     {
         return DB::table('notif_delivery_logs as l')->join('notif_messages as m',function($j){$j->on('m.id','=','l.message_id')->on('m.tenant_id','=','l.tenant_id');})

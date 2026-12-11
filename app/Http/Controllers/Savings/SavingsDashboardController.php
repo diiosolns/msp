@@ -11,7 +11,7 @@ final class SavingsDashboardController extends Controller
     public function __construct(private readonly SavingsAccess $scope) {}
     public function index(Request $request)
     {
-        $this->scope->authorize();
+        $this->scope->authorize('savings.dashboard.view');
         $f=$request->validate(['date_from'=>['nullable','date_format:Y-m-d'],
             'date_to'=>['nullable','date_format:Y-m-d','after_or_equal:date_from']]);
         $accounts=$this->scope->accounts();

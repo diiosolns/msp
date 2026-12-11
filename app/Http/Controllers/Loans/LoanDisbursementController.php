@@ -24,7 +24,7 @@ class LoanDisbursementController extends Controller
 
     public function store(Request $request, LoanApplication $application): RedirectResponse
     {
-        $this->access->manage('loans.update');
+        $this->access->manage('loans.disbursements.create');
         abort_unless((int) $application->tenant_id === (int) $this->access->id(), 404);
         $data = $request->validate([
             'payment_method' => ['required', 'string', 'max:80'],

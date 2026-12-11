@@ -11,7 +11,7 @@
             </div>
             <div class="col-auto ms-auto d-flex gap-2">
                 <a href="{{ route('clients.collaterals.index') }}" class="btn btn-outline-secondary">Back</a>
-                <a href="{{ route('clients.collaterals.edit', $record->id) }}" class="btn btn-primary">Edit Collateral</a>
+                @if(app(\App\Support\TenantAccess::class)->canManage('clients.collaterals.update', ($record->client?->branch_id) === null ? null : (int) $record->client->branch_id))<a href="{{ route('clients.collaterals.edit', $record->id) }}" class="btn btn-primary">Edit Collateral</a>@endif
             </div>
         </div>
     </div>

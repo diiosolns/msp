@@ -23,7 +23,7 @@ class LoanRescheduleController extends Controller
 
     public function index(Request $request): View
     {
-        $this->access->manage('loans.view');
+        $this->access->manage('loans.reschedules.view');
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:150'],
             'status' => ['nullable', Rule::in(self::STATUSES)],
@@ -62,7 +62,7 @@ class LoanRescheduleController extends Controller
 
     public function show(Request $request, int $id): View
     {
-        $this->access->manage('loans.view');
+        $this->access->manage('loans.reschedules.view');
         $record = $this->service->accessibleReschedule($id);
         $loan = $this->service->accessibleLoan((int) $record->loan_id);
         $oldTerms = json_decode((string) $record->old_terms, true) ?: [];
@@ -76,7 +76,7 @@ class LoanRescheduleController extends Controller
     /** Optional GET loans.reschedules.create route. */
     public function create(Request $request): View
     {
-        $this->access->manage('loans.update');
+        $this->access->manage('loans.reschedules.create');
         $loans = LoanAccount::query()->where('tenant_id', (int) $this->access->id())
             ->whereIn('branch_id', $this->service->accessibleBranchIds())
             ->whereIn('status', ['active', 'in_arrears', 'overdue'])
@@ -88,7 +88,7 @@ class LoanRescheduleController extends Controller
     /** Optional POST loans.reschedules.store route. */
     public function store(Request $request): RedirectResponse
     {
-        $this->access->manage('loans.update');
+        $this->access->manage('loans.reschedules.create');
         $data = $request->validate([
             'loan_id' => ['required', 'integer'],
             'reason' => ['required', 'string', 'max:2000'],
@@ -105,7 +105,7 @@ class LoanRescheduleController extends Controller
     /** Optional POST loans.reschedules.decide route; status remains approved until schedule engine applies it. */
     public function decide(Request $request, int $id): RedirectResponse
     {
-        $this->access->manage('loans.approve');
+        $this->access->manage('loans.reschedules.decide');
         $data = $request->validate(['decision' => ['required', Rule::in(['approved', 'rejected'])]]);
         $this->service->decide($id, $data['decision']);
         return redirect()->route('loans.reschedules.show', $id)

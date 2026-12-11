@@ -27,7 +27,9 @@
             <div class="col-auto ms-auto d-print-none">
                 <div class="btn-list">
                     <a href="{{ route('clients.index') }}" class="btn btn-outline-secondary">Back to Clients</a>
+                    @if(app(\App\Support\TenantAccess::class)->canManage('clients.update', $record->branch_id === null ? null : (int) $record->branch_id))
                     <a href="{{ route('clients.edit', $record) }}" class="btn btn-primary">Edit Client Profile</a>
+                    @endif
                 </div>
             </div>
         </div>
@@ -53,7 +55,13 @@
         @php
             $isOwner = \Illuminate\Support\Facades\DB::table('tenant_users')->where('tenant_id',$record->tenant_id)->where('user_id',auth()->id())->where('status','active')->where('is_owner',1)->exists();
             $isAssigned = (int)($record->kyc_assigned_to ?? 0) === (int)auth()->id();
-            $canDecide = $record->kyc_status === 'submitted' && ($isOwner || $isAssigned);
+            $kycAccess = app(\App\Support\TenantAccess::class);
+            $kycBranch = $record->branch_id === null ? null : (int) $record->branch_id;
+            $canVerifyKyc = $kycAccess->canManage('clients.kyc.verify', $kycBranch);
+            $canSubmitKyc = $kycAccess->canManage('clients.update', $kycBranch);
+            // Mirrors ClientKycWorkflowService::decide/reassign: permission in the client's branch plus owner/assignee rule.
+            $canDecide = $record->kyc_status === 'submitted' && $canVerifyKyc && ($isOwner || $isAssigned);
+            $isOwner = $isOwner && $canVerifyKyc;
             $reviewers = app(\App\Services\Clients\ClientKycWorkflowService::class)->candidates();
             $events = \Illuminate\Support\Facades\DB::table('client_kyc_events')->where('tenant_id',$record->tenant_id)->where('client_id',$record->id)->orderByDesc('id')->limit(25)->get();
         @endphp
@@ -61,12 +69,12 @@
             <div class="card-header"><div><h3 class="card-title">KYC Onboarding & Approval</h3><div class="card-subtitle">Current status: <strong>{{ ucwords(str_replace('_',' ',(string)$record->kyc_status)) }}</strong></div></div><div class="card-actions"><a class="btn btn-outline-secondary btn-sm" href="{{ route('clients.kyc.index') }}">KYC Queue</a></div></div>
             <div class="card-body">
                 <div class="row g-3 mb-3"><div class="col-md-4"><div class="text-secondary small">Registered by</div>{{ $record->registeredBy?->name ?? '—' }}</div><div class="col-md-4"><div class="text-secondary small">Assigned reviewer ID</div>{{ $reviewers->firstWhere('id',$record->kyc_assigned_to)?->name ?? 'Not assigned' }}</div><div class="col-md-4"><div class="text-secondary small">KYC submission</div>{{ $record->kyc_submitted_at?->format('d M Y H:i') ?? 'Not submitted' }}</div></div>
-                @if($record->kyc_status !== 'submitted')
+                @if($record->kyc_status !== 'submitted' && $canSubmitKyc)
                     <form method="POST" action="{{ route('clients.kyc.submit',$record) }}" class="row g-2 align-items-end">@csrf
                         <div class="col-md-8"><label class="form-label required">Assign KYC Reviewer</label><select name="reviewer_id" class="form-select js-kyc-select" required><option value="">Select reviewer</option>@foreach($reviewers as $reviewer)<option value="{{ $reviewer->id }}" @selected((int)old('reviewer_id') === (int)$reviewer->id)>{{ $reviewer->name }} {{ $reviewer->is_owner ? '(Institution Owner)' : '(Tenant Administrator)' }} {{ (int)$reviewer->id === (int)auth()->id() ? '— You' : '' }}</option>@endforeach</select></div>
                         <div class="col-md-4"><button type="submit" class="btn btn-primary w-100">Submit KYC for Review</button></div>
                     </form>
-                @else
+                @elseif($record->kyc_status === 'submitted')
                     <div class="d-flex flex-wrap gap-2">
                         @if($canDecide)<button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#kycDecisionModal">Review / Approve KYC</button>@endif
                         @if($isOwner)<button class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#kycReassignModal">Reassign Reviewer</button>@endif
@@ -164,7 +172,7 @@
                 <div><h3 class="card-title">Guarantors</h3><div class="card-subtitle">People providing guarantees for this client.</div></div>
                 <div class="card-actions">
                     @if (Route::has('clients.guarantors.store'))
-                        <a class="btn btn-primary btn-sm" href="{{ route('clients.guarantors.create',['client_id'=>$record->id]) }}">Add Guarantor</a>
+                        @if(app(\App\Support\TenantAccess::class)->canManage('clients.guarantors.create', $record->branch_id === null ? null : (int) $record->branch_id))<a class="btn btn-primary btn-sm" href="{{ route('clients.guarantors.create',['client_id'=>$record->id]) }}">Add Guarantor</a>@endif
                     @endif
                 </div>
             </div>
@@ -181,7 +189,7 @@
                                 <td><span class="badge bg-secondary-lt">{{ ucfirst((string) $guarantor->status) }}</span></td>
                                 <td>
                                     @if (Route::has('clients.guarantors.update'))
-                                        <a class="btn btn-outline-primary btn-sm" href="{{ route('clients.guarantors.edit',$guarantor->id) }}">Edit</a>
+                                        @if(app(\App\Support\TenantAccess::class)->canManage('clients.guarantors.update', $record->branch_id === null ? null : (int) $record->branch_id))<a class="btn btn-outline-primary btn-sm" href="{{ route('clients.guarantors.edit',$guarantor->id) }}">Edit</a>@endif
                                     @endif
                                 </td>
                             </tr>
@@ -199,7 +207,7 @@
                 <div><h3 class="card-title">Client Documents</h3><div class="card-subtitle">Identification, KYC, and supporting documents.</div></div>
                 <div class="card-actions">
                     @if (Route::has('clients.documents.store'))
-                        <a class="btn btn-primary btn-sm" href="{{ route('clients.documents.create',['client_id'=>$record->id]) }}">Upload Document</a>
+                        @if(app(\App\Support\TenantAccess::class)->canManage('clients.documents.create', $record->branch_id === null ? null : (int) $record->branch_id))<a class="btn btn-primary btn-sm" href="{{ route('clients.documents.create',['client_id'=>$record->id]) }}">Upload Document</a>@endif
                     @endif
                 </div>
             </div>
@@ -221,7 +229,7 @@
                                         <button class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#verifyDocument{{ $document->id }}">Verify</button>
                                     @endif
                                     @if (Route::has('clients.documents.update'))
-                                        <a class="btn btn-outline-primary btn-sm" href="{{ route('clients.documents.edit',$document->id) }}">Edit</a>
+                                        @if(app(\App\Support\TenantAccess::class)->canManage('clients.documents.update', $record->branch_id === null ? null : (int) $record->branch_id))<a class="btn btn-outline-primary btn-sm" href="{{ route('clients.documents.edit',$document->id) }}">Edit</a>@endif
                                     @endif
                                 </div></td>
                             </tr>
@@ -239,7 +247,7 @@
                 <div><h3 class="card-title">Collaterals</h3><div class="card-subtitle">Assets pledged as security.</div></div>
                 <div class="card-actions">
                     @if (Route::has('clients.collaterals.store'))
-                        <a class="btn btn-primary btn-sm" href="{{ route('clients.collaterals.create',['client_id'=>$record->id]) }}">Add Collateral</a>
+                        @if(app(\App\Support\TenantAccess::class)->canManage('clients.collaterals.create', $record->branch_id === null ? null : (int) $record->branch_id))<a class="btn btn-primary btn-sm" href="{{ route('clients.collaterals.create',['client_id'=>$record->id]) }}">Add Collateral</a>@endif
                     @endif
                 </div>
             </div>
@@ -256,7 +264,7 @@
                                 <td><span class="badge bg-secondary-lt">{{ ucfirst((string) $collateral->status) }}</span></td>
                                 <td>
                                     @if (Route::has('clients.collaterals.update'))
-                                        <a class="btn btn-outline-primary btn-sm" href="{{ route('clients.collaterals.edit',$collateral->id) }}">Edit</a>
+                                        @if(app(\App\Support\TenantAccess::class)->canManage('clients.collaterals.update', $record->branch_id === null ? null : (int) $record->branch_id))<a class="btn btn-outline-primary btn-sm" href="{{ route('clients.collaterals.edit',$collateral->id) }}">Edit</a>@endif
                                     @endif
                                 </td>
                             </tr>

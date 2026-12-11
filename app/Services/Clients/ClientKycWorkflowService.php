@@ -22,17 +22,13 @@ final class ClientKycWorkflowService
     {
         $userTable = auth()->user()->getTable();
         if (!preg_match('/^[a-z_]+$/i', $userTable)) throw new \LogicException('Invalid user table.');
+        $tenant = $this->access->id();
+        $resolver = app(\App\Services\Access\PermissionResolver::class);
+        // Reviewers are active members who may verify KYC (owners included unless denied).
         return DB::table('tenant_users as tu')->join($userTable.' as u','u.id','=','tu.user_id')
-            ->where('tu.tenant_id',$this->access->id())->where('tu.status','active')
-            ->where(function ($q) {
-                $q->where('tu.is_owner',1)->orWhereExists(function($sub) {
-                    $sub->selectRaw('1')->from('sys_user_roles as ur')
-                        ->join('sys_roles as r', function($join) {
-                            $join->on('r.id','=','ur.role_id')->on('r.tenant_id','=','ur.tenant_id');
-                        })->whereColumn('ur.user_id','tu.user_id')->whereColumn('ur.tenant_id','tu.tenant_id')
-                        ->where('r.name','tenant_admin')->where('r.scope','tenant');
-                });
-            })->select('tu.user_id as id','tu.is_owner','u.name','u.email')->orderByDesc('tu.is_owner')->orderBy('u.name')->get();
+            ->where('tu.tenant_id',$tenant)->where('tu.status','active')
+            ->select('tu.user_id as id','tu.is_owner','u.name','u.email')->orderByDesc('tu.is_owner')->orderBy('u.name')->get()
+            ->filter(fn ($u) => $resolver->allows($tenant, (int) $u->id, 'clients.kyc.verify'))->values();
     }
 
     private function assertReviewer(int $id): void
@@ -42,9 +38,12 @@ final class ClientKycWorkflowService
         }
     }
 
-    private function lockedClient(int $id): ClientProfile
+    private function lockedClient(int $id, ?string $permission = null): ClientProfile
     {
-        return ClientProfile::query()->where('tenant_id',$this->access->id())->whereKey($id)->lockForUpdate()->firstOrFail();
+        $client = ClientProfile::query()->where('tenant_id',$this->access->id())->whereKey($id)->lockForUpdate()->firstOrFail();
+        // Branch-level check: the actor must hold the permission in the client's branch (PermissionResolver).
+        if ($permission !== null) $this->access->manage($permission, $client->branch_id === null ? null : (int) $client->branch_id);
+        return $client;
     }
 
     private function event(ClientProfile $client, string $action, ?string $before, string $after, ?string $notes): void
@@ -74,7 +73,7 @@ final class ClientKycWorkflowService
         $this->access->manage('clients.update');
         $this->assertReviewer($reviewerId);
         DB::transaction(function() use($clientId,$reviewerId) {
-            $client=$this->lockedClient($clientId);
+            $client=$this->lockedClient($clientId,'clients.update');
             if (!in_array($client->kyc_status,['pending','rejected','needs_review','approved','verified'],true)) {
                 throw ValidationException::withMessages(['client'=>'KYC is already submitted or cannot be submitted.']);
             }
@@ -89,11 +88,11 @@ final class ClientKycWorkflowService
 
     public function reassign(int $clientId, int $reviewerId, string $reason): void
     {
-        $this->access->manage('clients.update');
+        $this->access->manage('clients.kyc.verify');
         if (!$this->isOwner()) abort(403,'Only the institution owner may reassign KYC.');
         $this->assertReviewer($reviewerId);
         DB::transaction(function() use($clientId,$reviewerId,$reason) {
-            $client=$this->lockedClient($clientId);
+            $client=$this->lockedClient($clientId,'clients.kyc.verify');
             if ($client->kyc_status!=='submitted') throw ValidationException::withMessages(['client'=>'Only submitted KYC may be reassigned.']);
             $old=$client->kyc_assigned_to;
             if ((int)$old===$reviewerId) throw ValidationException::withMessages(['reviewer_id'=>'The selected user is already assigned.']);
@@ -104,9 +103,9 @@ final class ClientKycWorkflowService
 
     public function decide(int $clientId, array $data): int
     {
-        $this->access->manage('clients.update');
+        $this->access->manage('clients.kyc.verify');
         return DB::transaction(function() use($clientId,$data) {
-            $client=$this->lockedClient($clientId);
+            $client=$this->lockedClient($clientId,'clients.kyc.verify');
             if ($client->kyc_status!=='submitted') throw ValidationException::withMessages(['client'=>'KYC must be submitted before a decision.']);
             $owner=$this->isOwner();
             $actor=(int)auth()->id();
@@ -140,9 +139,9 @@ final class ClientKycWorkflowService
 
     public function verifyDocument(int $clientId,int $documentId,string $decision,string $notes): void
     {
-        $this->access->manage('clients.update');
+        $this->access->manage('clients.kyc.verify');
         DB::transaction(function() use($clientId,$documentId,$decision,$notes) {
-            $client=$this->lockedClient($clientId);
+            $client=$this->lockedClient($clientId,'clients.kyc.verify');
             if ($client->kyc_status!=='submitted') throw ValidationException::withMessages(['client'=>'Submit KYC before verifying documents.']);
             if (!$this->isOwner() && (int)$client->kyc_assigned_to!==(int)auth()->id()) abort(403);
             $doc=DB::table('client_documents')->where('tenant_id',$client->tenant_id)->where('client_id',$client->id)
