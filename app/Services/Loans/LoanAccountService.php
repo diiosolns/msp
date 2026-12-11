@@ -23,7 +23,8 @@ class LoanAccountService
     public function __construct(private readonly TenantAccess $access) {}
 
     /**
-     * Open an undisbursed account from a finally approved application.
+     * Authorised resumption: open the undisbursed account of an application that is already finally approved but
+     * has none (applications approved before account opening was connected to the decision, V1-D46).
      * Safe to retry: returns the existing account for the same application.
      */
     public function openFromApprovedApplication(LoanApplication $application): LoanAccount
@@ -39,88 +40,108 @@ class LoanAccountService
                 ->whereKey($application->id)
                 ->lockForUpdate()
                 ->firstOrFail();
-
             $this->assertBranchAccess((int) $app->branch_id);
-
-            $existing = LoanAccount::query()
-                ->where('tenant_id', $tenantId)
-                ->where('application_id', $app->id)
-                ->first();
-            if ($existing) {
-                return $existing;
-            }
-
-            if ($app->status !== 'approved') {
-                throw ValidationException::withMessages([
-                    'application' => 'Only finally approved applications can open a loan account.',
-                ]);
-            }
-            ClientEligibility::assertCredit($tenantId, (int) $app->client_id, 'application');
-
-            $amount = (string) ($app->approved_amount ?? '0');
-            if (!is_numeric($amount) || !Decimal::isPositive($amount) ||
-                Decimal::cmp($amount, $app->requested_amount) > 0) {
-                throw ValidationException::withMessages([
-                    'approved_amount' => 'The application must have a valid approved amount.',
-                ]);
-            }
-
-            $product = $app->loanProduct;
-            abort_unless($product && (int) $product->tenant_id === $tenantId, 422,
-                'The approved loan product could not be found.');
-
-            $uuid = (string) Str::uuid();
-            $account = LoanAccount::query()->create([
-                'tenant_id' => $tenantId,
-                'branch_id' => $app->branch_id,
-                'uuid' => $uuid,
-                'loan_number' => 'PENDING-' . $uuid, // Unique while awaiting the auto-increment ID.
-                'application_id' => $app->id,
-                'client_id' => $app->client_id,
-                'loan_product_id' => $app->loan_product_id,
-                'currency_code' => $product->currency_code,
-                'principal_amount' => $amount,
-                'annual_interest_rate' => $app->interest_rate ?? $product->annual_interest_rate,
-                'interest_method' => $product->interest_method,
-                'term' => $app->term,
-                'term_unit' => $app->term_unit ?: $product->term_unit,
-                'repayment_frequency' => $product->repayment_frequency,
-                'disbursed_at' => null,
-                'first_due_date' => null,
-                'maturity_date' => null,
-                // No amount is outstanding before funds are actually disbursed.
-                'principal_outstanding' => 0,
-                'interest_outstanding' => 0,
-                'fees_outstanding' => 0,
-                'penalty_outstanding' => 0,
-                'total_paid' => 0,
-                'days_past_due' => 0,
-                'status' => 'pending_disbursement',
-                'closed_at' => null,
-                'written_off_at' => null,
-                'version' => 0,
-            ]);
-
-            $account->update([
-                'loan_number' => 'LN-' . str_pad((string) $account->id, 8, '0', STR_PAD_LEFT),
-            ]);
-
-            $this->access->record('loan.account.opened', 'loan_accounts', $account->id, [], [
-                'application_id' => $app->id,
-                'loan_number' => $account->loan_number,
-                'status' => $account->status,
-            ]);
-
-            return $account->fresh();
+            return $this->openLocked($app, 'resumed');
         }, 3);
     }
 
     /**
-     * Activate only AFTER the separate disbursement workflow has:
-     *  - recorded a completed, journal-posted disbursement, and
-     *  - generated the loan's repayment schedule.
-     *
-     * This version deliberately supports one full disbursement, not tranches.
+     * Called once by LoanApprovalService::decide inside its transaction, with the application locked, when the
+     * final approval level is recorded. The decision itself is the authorisation.
+     */
+    public function openOnFinalApproval(LoanApplication $lockedApplication): LoanAccount
+    {
+        if (!DB::transactionLevel()) {
+            throw new \LogicException('Account opening on approval must run inside the decision transaction.');
+        }
+        abort_unless((int) $lockedApplication->tenant_id === (int) $this->access->id(), 404);
+        return $this->openLocked($lockedApplication, 'final_approval');
+    }
+
+    private function openLocked(LoanApplication $app, string $trigger): LoanAccount
+    {
+        $tenantId = (int) $app->tenant_id;
+        $existing = LoanAccount::query()->where('tenant_id', $tenantId)->where('application_id', $app->id)->lockForUpdate()->first();
+        if ($existing) {
+            return $existing;
+        }
+        if ($app->status !== 'approved') {
+            throw ValidationException::withMessages([
+                'application' => 'Only finally approved applications can open a loan account.',
+            ]);
+        }
+        ClientEligibility::assertCredit($tenantId, (int) $app->client_id, 'application');
+
+        $amount = (string) ($app->approved_amount ?? '0');
+        if (!is_numeric($amount) || !Decimal::isPositive($amount) ||
+            Decimal::cmp($amount, $app->requested_amount) > 0) {
+            throw ValidationException::withMessages([
+                'approved_amount' => 'The application must have a valid approved amount.',
+            ]);
+        }
+
+        $product = $app->loanProduct;
+        abort_unless($product && (int) $product->tenant_id === $tenantId, 422,
+            'The approved loan product could not be found.');
+        $rate = (string) ($app->interest_rate ?? $product->annual_interest_rate);
+        $termUnit = (string) ($app->term_unit ?: $product->term_unit);
+        // The sanctioned terms must produce a schedule before an account exists (product method, term, frequency, fees).
+        $fees = LoanTerms::assertSchedulable($app, Decimal::fmt($amount), (string) $product->interest_method, (int) $app->term,
+            $termUnit, (string) $product->repayment_frequency, $rate);
+
+        $uuid = (string) Str::uuid();
+        $account = LoanAccount::query()->create([
+            'tenant_id' => $tenantId,
+            'branch_id' => $app->branch_id,
+            'uuid' => $uuid,
+            'loan_number' => 'PENDING-' . $uuid, // Unique while awaiting the auto-increment ID.
+            'application_id' => $app->id,
+            'client_id' => $app->client_id,
+            'loan_product_id' => $app->loan_product_id,
+            'currency_code' => $product->currency_code,
+            'principal_amount' => $amount,
+            'annual_interest_rate' => $rate,
+            'interest_method' => $product->interest_method,
+            'term' => $app->term,
+            'term_unit' => $termUnit,
+            'repayment_frequency' => $product->repayment_frequency,
+            'disbursed_at' => null,
+            'first_due_date' => null,
+            'maturity_date' => null,
+            // No amount is outstanding before funds are actually disbursed.
+            'principal_outstanding' => 0,
+            'interest_outstanding' => 0,
+            'fees_outstanding' => 0,
+            'penalty_outstanding' => 0,
+            'total_paid' => 0,
+            'days_past_due' => 0,
+            'status' => 'pending_disbursement',
+            'closed_at' => null,
+            'written_off_at' => null,
+            'version' => 0,
+        ]);
+
+        $account->update([
+            'loan_number' => 'LN-' . str_pad((string) $account->id, 8, '0', STR_PAD_LEFT),
+        ]);
+
+        $this->access->record('loan.account.opened', 'loan_accounts', $account->id, [], [
+            'application_id' => $app->id,
+            'loan_number' => $account->loan_number,
+            'status' => $account->status,
+            'trigger' => $trigger,
+            'upfront_fees' => $fees['upfront'],
+        ]);
+
+        return $account->fresh();
+    }
+
+    /**
+     * Activate only AFTER the disbursement workflow has recorded a completed, journal-posted disbursement.
+     * Called inside LoanDisbursementService::finalizeConfirmedSettlement (same transaction, loan locked).
+     * Generates the INITIAL schedule from the sanctioned terms, anchored on the disbursement date (distinct from
+     * rescheduling, which replaces unpaid installments of an active loan), then sets every outstanding balance from
+     * that schedule. One full disbursement per loan (no tranches).
      */
     public function activateAfterConfirmedDisbursement(LoanAccount $account): LoanAccount
     {
@@ -162,29 +183,47 @@ class LoanAccountService
                 ]);
             }
 
-            $schedule = $locked->loanSchedules()->where('tenant_id', $tenantId);
-            $firstDue = (clone $schedule)->min('due_date');
-            $lastDue = (clone $schedule)->max('due_date');
-            if (!$firstDue || !$lastDue) {
+            $disbursedOn = $disbursement->disbursed_at->toDateString();
+            if (DB::table('loan_schedules')->where('tenant_id', $tenantId)->where('loan_id', $locked->id)->exists()) {
                 throw ValidationException::withMessages([
-                    'schedule' => 'Generate and validate the repayment schedule before activation.',
+                    'schedule' => 'A schedule already exists for an undisbursed loan; it was not generated from the sanctioned terms.',
                 ]);
+            }
+            $application = LoanApplication::query()->where('tenant_id', $tenantId)->whereKey($locked->application_id)->firstOrFail();
+            $rows = LoanTerms::initialSchedule($locked, $application, $disbursedOn);
+            $now = now();
+            DB::table('loan_schedules')->insert(array_map(fn (array $r) => [
+                'tenant_id' => $tenantId, 'loan_id' => $locked->id, 'installment_number' => $r['installment_number'],
+                'due_date' => $r['due_date'], 'opening_principal' => $r['opening_principal'], 'principal_due' => $r['principal_due'],
+                'interest_due' => $r['interest_due'], 'fees_due' => $r['fees_due'], 'penalty_due' => '0.0000',
+                'principal_paid' => '0.0000', 'interest_paid' => '0.0000', 'fees_paid' => '0.0000', 'penalty_paid' => '0.0000',
+                'status' => 'pending', 'paid_at' => null, 'created_at' => $now, 'updated_at' => $now,
+            ], $rows));
+            $sum = fn (string $c) => Decimal::fmt(Decimal::add('0', ...array_column($rows, $c)));
+            if (!Decimal::eq($sum('principal_due'), $locked->principal_amount)) {
+                throw ValidationException::withMessages(['schedule' => 'Scheduled principal does not equal the approved principal.']);
             }
 
             $before = ['status' => $locked->status, 'principal_outstanding' => $locked->principal_outstanding];
             $locked->update([
                 'status' => 'active',
-                'disbursed_at' => $disbursement->disbursed_at->toDateString(),
-                'first_due_date' => $firstDue,
-                'maturity_date' => $lastDue,
+                'disbursed_at' => $disbursedOn,
+                'first_due_date' => $rows[0]['due_date'],
+                'maturity_date' => end($rows)['due_date'],
                 'principal_outstanding' => $locked->principal_amount,
+                'interest_outstanding' => $sum('interest_due'),
+                'fees_outstanding' => $sum('fees_due'),
+                'penalty_outstanding' => '0.0000',
                 'version' => (int) $locked->version + 1,
             ]);
 
             $this->access->record('loan.account.activated', 'loan_accounts', $locked->id, $before, [
                 'status' => 'active',
                 'disbursement_id' => $disbursement->id,
+                'installments' => count($rows),
                 'principal_outstanding' => $locked->principal_outstanding,
+                'interest_outstanding' => $locked->interest_outstanding,
+                'fees_outstanding' => $locked->fees_outstanding,
             ]);
 
             return $locked->fresh();

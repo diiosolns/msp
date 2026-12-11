@@ -101,6 +101,15 @@ final class SchemaUpgradeTest extends TestCase
         $diff = DataFingerprint::compare($before, app(DataFingerprint::class)->take());
         $this->assertSame([], array_values(array_filter($diff, fn ($d) => !preg_match('/^sys_role(s|_permissions): /', $d))));
         $this->assertContains('sys_roles: rows 0 -> 13', $diff);
+
+        // 5. The Phase 6 migration is resumable on the same upgraded tables: it restores the loan indexes and only
+        //    touches catalogue/role rows; customer rows are unchanged.
+        (require database_path('migrations/2026_12_15_000001_v1_loan_lifecycle.php'))->up();
+        (require database_path('migrations/2026_12_15_000001_v1_loan_lifecycle.php'))->up();
+        $this->assertTrue($this->hasIndex('loan_disbursements', 'loan_disb_loan_unique'));
+        $this->assertTrue($this->hasIndex('loan_penalties', 'loan_pen_schedule_rule_unique'));
+        $diff = DataFingerprint::compare($before, app(DataFingerprint::class)->take());
+        $this->assertSame([], array_values(array_filter($diff, fn ($d) => !preg_match('/^sys_(roles|role_permissions|permissions): /', $d))));
     }
 
     public function test_suspect_rows_are_reported_and_kept_and_constraints_wait_for_review(): void

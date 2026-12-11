@@ -129,6 +129,25 @@ Details and operator configuration (webhook keys, GL mappings) are in
 [`V1_PAYMENTS_LEDGER_RECONCILIATION.md`](V1_PAYMENTS_LEDGER_RECONCILIATION.md) §7. The release snapshot
 `v1_release_schema.json` stays the frozen baseline: Phase 5 objects are reported as `extra_*` info by `v1:schema-audit`.
 
+## 4b. Phase 6 migration
+
+`2026_12_15_000001_v1_loan_lifecycle` is additive and resumable. It adds:
+- nullable columns on `loan_disbursements` (`fee_amount`, `net_amount`), `acc_journal_entries` (`domain_lines`)
+  and `loan_recoveries` (`status`, `requested_by`, `branch_id`, `currency_code`);
+- the InnoDB table `loan_penalty_waivers`;
+- the permission codes `loans.penalties.assess|waive` with their default role grants;
+- three unique indexes that InnoDB had implicitly lost: one disbursement per loan, one penalty per installment
+  rule, and one recovery per settlement.
+
+Each unique index is added only when the existing rows are clean. Otherwise the index is skipped and logged as
+`v1.phase6.unique_index_skipped`, and no row is changed. `down()` refuses once Phase 6 data exists.
+
+Rehearsal on a copy of `msp_upgrade` (`V1_LOAN_LIFECYCLE.md` §4):
+- Phase 6 changes only the new columns and the new table;
+- the original columns of the eight loan and journal tables are identical per row;
+- all three indexes were added;
+- a rerun is a no-op, and rollback and re-migrate work.
+
 ## 5. Tests
 
 | Test | Proves |
@@ -142,7 +161,7 @@ Details and operator configuration (webhook keys, GL mappings) are in
 
 - Settlement entry points now have callers (Phase 5 settlement handoff). Reconciliation approval is
   failure-injected (`ProviderReconciliationTest`: whole-database fingerprint unchanged). Repayment posting was
-  already covered here. Disbursement finalisation still has no UI path (V1‑D46).
+  already covered here. Disbursement finalisation is reached from the settlement since Phase 6 (V1‑D46 ✔).
 - Views still format amounts with `number_format((float) …, 2)`: display only, two decimals (V1‑D29).
 - Report summaries add amounts across currencies (V1‑D30).
 - `unenforced_reference` (15): vendor/client tax and registration numbers, statement references, provider

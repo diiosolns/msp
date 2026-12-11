@@ -52,6 +52,13 @@ class LoanScheduleService
         return $row;
     }
 
+    /** Installments with any payment activity: never rewritten by a reschedule. */
+    public static function protectedRows($existing)
+    {
+        return $existing->filter(fn ($r) => $r->status === 'paid' || $r->paid_at !== null
+            || Decimal::add($r->principal_paid, $r->interest_paid, $r->fees_paid, $r->penalty_paid)->isPositive());
+    }
+
     /**
      * Replace future unpaid installments using a fully computed amortization plan.
      * Call only from a trusted calculation/rescheduling workflow, never from a public form.
@@ -72,8 +79,7 @@ class LoanScheduleService
         }
         $existing = DB::table('loan_schedules')->where('tenant_id', $tenantId)
             ->where('loan_id', $lockedLoan->id)->orderBy('installment_number')->get();
-        $protected = $existing->filter(fn ($r) => $r->status === 'paid' || $r->paid_at !== null
-            || Decimal::add($r->principal_paid, $r->interest_paid, $r->fees_paid, $r->penalty_paid)->isPositive());
+        $protected = self::protectedRows($existing);
         $maxProtected = (int) ($protected->max('installment_number') ?? 0);
         $unprotected = $existing->filter(fn ($r) => (int) $r->installment_number > $maxProtected);
         // No earlier installment may be replaced if it has any payment activity.
@@ -122,9 +128,23 @@ class LoanScheduleService
         if ($numbers !== $expected) {
             throw ValidationException::withMessages(['schedule' => 'Installment numbers must be consecutive.']);
         }
-        // The principal component of the replacement plan must reconcile with the loan ledger.
-        if (!Decimal::eq($totalPrincipal, $lockedLoan->principal_outstanding)) {
+        // The replacement principal plus principal still unpaid on protected (partly paid) installments must equal the
+        // loan's outstanding principal (V1-D61: protected unpaid principal was ignored before).
+        $protectedUnpaid = Decimal::of('0');
+        foreach ($protected as $r) {
+            $protectedUnpaid = $protectedUnpaid->plus(Decimal::sub($r->principal_due, $r->principal_paid));
+        }
+        if (!Decimal::eq($totalPrincipal->plus($protectedUnpaid), $lockedLoan->principal_outstanding)) {
             throw ValidationException::withMessages(['schedule' => 'Scheduled principal does not equal outstanding loan principal.']);
+        }
+        // Penalty records of replaced installments move to the first new installment (their unpaid amount is
+        // carried there by the caller), so no penalty history is lost or left pointing at a deleted row.
+        $replacedIds = DB::table('loan_schedules')->where('tenant_id', $tenantId)->where('loan_id', $lockedLoan->id)
+            ->where('installment_number', '>', $maxProtected)->pluck('id')->all();
+        $movedPenalties = $replacedIds ? DB::table('loan_penalties')->where('tenant_id', $tenantId)->where('loan_id', $lockedLoan->id)
+            ->whereIn('schedule_id', $replacedIds)->pluck('id')->all() : [];
+        if ($movedPenalties) {
+            DB::table('loan_penalties')->whereIn('id', $movedPenalties)->update(['schedule_id' => null, 'updated_at' => now()]);
         }
         // Delete only unpaid installments after the protected payment boundary.
         DB::table('loan_schedules')->where('tenant_id', $tenantId)
@@ -132,5 +152,10 @@ class LoanScheduleService
             ->where('installment_number', '>', $maxProtected)
             ->delete();
         DB::table('loan_schedules')->insert($rows);
+        if ($movedPenalties) {
+            $first = DB::table('loan_schedules')->where('tenant_id', $tenantId)->where('loan_id', $lockedLoan->id)
+                ->where('installment_number', $maxProtected + 1)->value('id');
+            DB::table('loan_penalties')->whereIn('id', $movedPenalties)->update(['schedule_id' => $first, 'updated_at' => now()]);
+        }
     }
 }

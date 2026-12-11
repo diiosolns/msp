@@ -11,7 +11,10 @@
 <div class="col-md-6"><div class="text-secondary small">Recovered Amount</div><div class="fw-semibold">{{ number_format((float)$record->amount,2) }}</div></div>
 <div class="col-md-6"><div class="text-secondary small">Recovered At</div><div class="fw-semibold">{{ $record->recovered_at?->format("d M Y H:i") ?? "—" }}</div></div>
 <div class="col-md-6"><div class="text-secondary small">Payment Transaction ID</div><div class="fw-semibold">{{ $record->payment_transaction_id ?? "—" }}</div></div>
-<div class="col-md-6"><div class="text-secondary small">Journal Entry ID</div><div class="fw-semibold">{{ $record->journal_entry_id ?? "—" }}</div></div></div></div></div>
+<div class="col-md-6"><div class="text-secondary small">Journal Entry ID</div><div class="fw-semibold">{{ $record->journal_entry_id ?? "—" }}</div></div>
+<div class="col-md-6"><div class="text-secondary small">Status</div><div class="fw-semibold">{{ $record->status ? ucfirst($record->status) : 'Legacy' }}</div></div></div></div>
+@if($record->status === 'pending' && Route::has('payments.settlements.create'))<div class="card-footer"><a class="btn btn-outline-primary" href="{{ route('payments.settlements.create', ['source_type' => 'loan_recovery', 'source_id' => $record->id]) }}">Open settlement</a></div>@endif
+</div>
 
 </div></div>
 @endsection

@@ -1,10 +1,10 @@
 {
-    "generated_at": "2026-12-11T08:10:43+00:00",
+    "generated_at": "2026-12-11T09:27:18+00:00",
     "generator": "tools/v1/route_inventory.php",
     "laravel": "13.35.0",
     "counts": {
-        "source_registrations": 578,
-        "runtime_routes": 578,
+        "source_registrations": 589,
+        "runtime_routes": 589,
         "shadowed_registrations": 0,
         "overwritten_names": 0,
         "order_captured": 0,
@@ -17,16 +17,16 @@
         "Platform Billing Manager": 14,
         "Platform Support Agent": 7,
         "Platform Security Auditor": 9,
-        "Institution Owner": 188,
+        "Institution Owner": 190,
         "Institution Administrator": 106,
-        "Branch Manager": 68,
+        "Branch Manager": 70,
         "Loan Officer": 34,
         "Credit Analyst": 27,
         "Credit Approver": 15,
         "Cashier": 17,
         "Savings Officer": 15,
         "Accountant": 55,
-        "Collections Officer": 15,
+        "Collections Officer": 17,
         "Compliance Officer": 16,
         "Institution Auditor": 58,
         "Read Only": 7
@@ -260,7 +260,9 @@
             "loans.disbursements.create",
             "loans.disbursements.view",
             "loans.overdue.view",
+            "loans.penalties.assess",
             "loans.penalties.view",
+            "loans.penalties.waive",
             "loans.products.create",
             "loans.products.update",
             "loans.products.view",
@@ -508,7 +510,9 @@
             "loans.collections.view",
             "loans.disbursements.view",
             "loans.overdue.view",
+            "loans.penalties.assess",
             "loans.penalties.view",
+            "loans.penalties.waive",
             "loans.products.view",
             "loans.recoveries.view",
             "loans.repayments.view",
@@ -723,6 +727,8 @@
             "loans.collections.manage",
             "loans.collections.view",
             "loans.overdue.view",
+            "loans.penalties.assess",
+            "loans.penalties.view",
             "loans.recoveries.create",
             "loans.recoveries.view",
             "loans.repayments.view",
@@ -16727,6 +16733,7 @@
                     "App\\Services\\Access\\PermissionResolver::accessibleBranchIds",
                     "App\\Services\\Access\\PermissionResolver::allows",
                     "App\\Support\\TenantAccess::record",
+                    "App\\Services\\Loans\\LoanAccountService::openOnFinalApproval",
                     "App\\Services\\Clients\\ClientEligibility::assertCredit",
                     "App\\Support\\Money\\Decimal::isValid",
                     "App\\Support\\Money\\Decimal::isPositive",
@@ -22127,6 +22134,8 @@
                     "App\\Services\\Access\\PermissionResolver::accessibleBranchIds",
                     "App\\Services\\Access\\PermissionResolver::snapshot",
                     "App\\Support\\TenantAccess::record",
+                    "App\\Services\\Loans\\LoanAccountService::openOnFinalApproval",
+                    "App\\Services\\Loans\\LoanAccountService::openLocked",
                     "App\\Services\\Clients\\ClientEligibility::assertCredit",
                     "App\\Support\\Money\\Decimal::isValid"
                 ]
@@ -22151,6 +22160,104 @@
         },
         {
             "seq": 278,
+            "origin": "route-file",
+            "methods": [
+                "POST"
+            ],
+            "uri": "loans/applications/{application}/open-account",
+            "name": "loans.accounts.open",
+            "action": "App\\Http\\Controllers\\Loans\\LoanAccountController@openFromApplication",
+            "resolution": "ok",
+            "source": "app/Http/Controllers/Loans/LoanAccountController.php:132",
+            "middleware": [
+                "web",
+                "auth",
+                "tenant",
+                "throttle:20,1"
+            ],
+            "wheres": {
+                "application": "[0-9]+"
+            },
+            "context": "tenant",
+            "runtime_active": true,
+            "shadowed": [],
+            "name_overwritten": false,
+            "analysis": {
+                "permission_codes": [
+                    "loans.applications.disburse"
+                ],
+                "checked_codes": [
+                    "loans.applications.disburse"
+                ],
+                "non_catalogue_codes": [],
+                "gate_abilities": [],
+                "tenant_access_manage": true,
+                "policy_permitted_helper": false,
+                "owner_bypass": false,
+                "platform_admin_check": false,
+                "tenant_scoped": true,
+                "branch_scoped": true,
+                "maker_checker": false,
+                "amount_limit": false,
+                "transaction": true,
+                "row_lock": true,
+                "audit": true,
+                "writes": {
+                    "audit_logs": [
+                        "insert"
+                    ]
+                },
+                "model_instance_writes": true,
+                "views": [],
+                "redirect_routes": [
+                    "loans.accounts.show"
+                ],
+                "json": false,
+                "download": false,
+                "abort_501": false,
+                "uses_scoped_records": false,
+                "traced": [
+                    "App\\Http\\Controllers\\Loans\\LoanAccountController::openFromApplication",
+                    "App\\Support\\TenantAccess::manage",
+                    "App\\Support\\TenantAccess::canManage",
+                    "App\\Support\\TenantAccess::id",
+                    "App\\Services\\Loans\\LoanAccountService::accessibleBranchIds",
+                    "App\\Support\\TenantAccess::branchIdsFor",
+                    "App\\Services\\Access\\PermissionResolver::branchIdsFor",
+                    "App\\Support\\TenantAccess::accessibleBranchIds",
+                    "App\\Services\\Access\\PermissionResolver::isActiveMember",
+                    "App\\Services\\Access\\PermissionResolver::accessibleBranchIds",
+                    "App\\Services\\Loans\\LoanAccountService::openFromApprovedApplication",
+                    "App\\Services\\Loans\\LoanAccountService::assertBranchAccess",
+                    "App\\Services\\Loans\\LoanAccountService::openLocked",
+                    "App\\Support\\TenantAccess::record",
+                    "App\\Services\\Clients\\ClientEligibility::assertCredit",
+                    "App\\Support\\Money\\Decimal::isPositive",
+                    "App\\Support\\Money\\Decimal::cmp",
+                    "App\\Services\\Loans\\LoanTerms::assertSchedulable",
+                    "App\\Support\\Money\\Decimal::fmt"
+                ]
+            },
+            "roles": {
+                "Institution Owner": "all",
+                "Institution Administrator": "none",
+                "Branch Manager": "none",
+                "Loan Officer": "none",
+                "Credit Analyst": "none",
+                "Credit Approver": "none",
+                "Cashier": "none",
+                "Savings Officer": "none",
+                "Accountant": "none",
+                "Collections Officer": "none",
+                "Compliance Officer": "none",
+                "Institution Auditor": "none",
+                "Read Only": "none",
+                "__institution_owner_flag": "role-dependent",
+                "__platform_admin": "requires tenant membership; Gate::before returns true"
+            }
+        },
+        {
+            "seq": 279,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -22232,7 +22339,7 @@
             }
         },
         {
-            "seq": 279,
+            "seq": 280,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -22292,7 +22399,15 @@
                     "App\\Services\\Access\\PermissionResolver::branchIdsFor",
                     "App\\Support\\TenantAccess::accessibleBranchIds",
                     "App\\Services\\Access\\PermissionResolver::isActiveMember",
-                    "App\\Services\\Access\\PermissionResolver::accessibleBranchIds"
+                    "App\\Services\\Access\\PermissionResolver::accessibleBranchIds",
+                    "App\\Services\\Loans\\LoanLedgerReconciliation::check",
+                    "App\\Services\\Accounting\\DomainJournalService::mapping",
+                    "App\\Support\\Money\\Decimal::eq",
+                    "App\\Support\\Money\\Decimal::fmt",
+                    "App\\Support\\Money\\Decimal::sub",
+                    "App\\Support\\Money\\Decimal::isZero",
+                    "App\\Support\\Money\\Decimal::add",
+                    "App\\Support\\Money\\Decimal::isPositive"
                 ]
             },
             "roles": {
@@ -22314,7 +22429,7 @@
             }
         },
         {
-            "seq": 280,
+            "seq": 281,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -22394,7 +22509,7 @@
             }
         },
         {
-            "seq": 281,
+            "seq": 282,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -22463,7 +22578,15 @@
                     "App\\Services\\Loans\\LoanDisbursementService::assertBranch",
                     "App\\Support\\TenantAccess::record",
                     "App\\Support\\Money\\Decimal::eq",
-                    "App\\Services\\Clients\\ClientEligibility::assertCredit"
+                    "App\\Services\\Clients\\ClientEligibility::assertCredit",
+                    "App\\Services\\Loans\\LoanTerms::fees",
+                    "App\\Services\\Loans\\LoanFees::quote",
+                    "App\\Support\\Money\\Decimal::fmt",
+                    "App\\Support\\Money\\Decimal::div",
+                    "App\\Support\\Money\\Decimal::mul",
+                    "App\\Support\\Money\\Decimal::add",
+                    "App\\Support\\Money\\Decimal::sub",
+                    "App\\Support\\Money\\Decimal::isPositive"
                 ]
             },
             "roles": {
@@ -22485,7 +22608,7 @@
             }
         },
         {
-            "seq": 282,
+            "seq": 283,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -22577,7 +22700,7 @@
             }
         },
         {
-            "seq": 283,
+            "seq": 284,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -22659,7 +22782,7 @@
             }
         },
         {
-            "seq": 284,
+            "seq": 285,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -22741,7 +22864,7 @@
             }
         },
         {
-            "seq": 285,
+            "seq": 286,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -22822,7 +22945,7 @@
             }
         },
         {
-            "seq": 286,
+            "seq": 287,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -22902,7 +23025,7 @@
             }
         },
         {
-            "seq": 287,
+            "seq": 288,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -22987,7 +23110,7 @@
             }
         },
         {
-            "seq": 288,
+            "seq": 289,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -23072,7 +23195,7 @@
             }
         },
         {
-            "seq": 289,
+            "seq": 290,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -23151,7 +23274,7 @@
             }
         },
         {
-            "seq": 290,
+            "seq": 291,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -23239,7 +23362,118 @@
             }
         },
         {
-            "seq": 291,
+            "seq": 292,
+            "origin": "route-file",
+            "methods": [
+                "POST"
+            ],
+            "uri": "loans/reschedules/{id}/apply",
+            "name": "loans.reschedules.apply",
+            "action": "App\\Http\\Controllers\\Loans\\LoanRescheduleController@apply",
+            "resolution": "ok",
+            "source": "app/Http/Controllers/Loans/LoanRescheduleController.php:116",
+            "middleware": [
+                "web",
+                "auth",
+                "tenant",
+                "throttle:20,1"
+            ],
+            "wheres": {
+                "id": "[0-9]+"
+            },
+            "context": "tenant",
+            "runtime_active": true,
+            "shadowed": [],
+            "name_overwritten": false,
+            "analysis": {
+                "permission_codes": [
+                    "loans.reschedules.decide"
+                ],
+                "checked_codes": [
+                    "loans.reschedules.decide"
+                ],
+                "non_catalogue_codes": [],
+                "gate_abilities": [],
+                "tenant_access_manage": true,
+                "policy_permitted_helper": false,
+                "owner_bypass": false,
+                "platform_admin_check": false,
+                "tenant_scoped": true,
+                "branch_scoped": true,
+                "maker_checker": false,
+                "amount_limit": false,
+                "transaction": true,
+                "row_lock": true,
+                "audit": true,
+                "writes": {
+                    "audit_logs": [
+                        "insert"
+                    ],
+                    "loan_penalties": [
+                        "update"
+                    ],
+                    "loan_reschedules": [
+                        "update"
+                    ],
+                    "loan_schedules": [
+                        "delete",
+                        "insert"
+                    ]
+                },
+                "model_instance_writes": true,
+                "views": [],
+                "redirect_routes": [
+                    "loans.reschedules.show"
+                ],
+                "json": false,
+                "download": false,
+                "abort_501": false,
+                "uses_scoped_records": false,
+                "traced": [
+                    "App\\Http\\Controllers\\Loans\\LoanRescheduleController::apply",
+                    "App\\Support\\TenantAccess::manage",
+                    "App\\Support\\TenantAccess::canManage",
+                    "App\\Support\\TenantAccess::id",
+                    "App\\Services\\Loans\\LoanRescheduleService::accessibleReschedule",
+                    "App\\Services\\Loans\\LoanRescheduleService::accessibleBranchIds",
+                    "App\\Services\\Loans\\LoanScheduleService::accessibleBranchIds",
+                    "App\\Services\\Loans\\LoanRescheduleService::applyApproved",
+                    "App\\Services\\Loans\\LoanRescheduleService::assertEligible",
+                    "App\\Services\\Loans\\LoanRescheduleService::generated",
+                    "App\\Services\\Loans\\ScheduleGenerator::generate",
+                    "App\\Services\\Loans\\LoanScheduleService::protectedRows",
+                    "App\\Services\\Loans\\LoanTerms::scale",
+                    "App\\Services\\Loans\\LoanScheduleService::replaceUnpaidSchedule",
+                    "App\\Support\\Money\\Decimal::of",
+                    "App\\Support\\Money\\Decimal::isValid",
+                    "App\\Support\\Money\\Decimal::fmt",
+                    "App\\Support\\Money\\Decimal::sub",
+                    "App\\Support\\Money\\Decimal::eq",
+                    "App\\Support\\TenantAccess::record",
+                    "App\\Services\\Loans\\LoanDelinquency::unpaid",
+                    "App\\Services\\Loans\\LoanDelinquency::apply"
+                ]
+            },
+            "roles": {
+                "Institution Owner": "all",
+                "Institution Administrator": "none",
+                "Branch Manager": "none",
+                "Loan Officer": "none",
+                "Credit Analyst": "none",
+                "Credit Approver": "none",
+                "Cashier": "none",
+                "Savings Officer": "none",
+                "Accountant": "none",
+                "Collections Officer": "none",
+                "Compliance Officer": "none",
+                "Institution Auditor": "none",
+                "Read Only": "none",
+                "__institution_owner_flag": "role-dependent",
+                "__platform_admin": "requires tenant membership; Gate::before returns true"
+            }
+        },
+        {
+            "seq": 293,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -23329,7 +23563,7 @@
             }
         },
         {
-            "seq": 292,
+            "seq": 294,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -23338,7 +23572,7 @@
             "name": "loans.repayments.create",
             "action": "App\\Http\\Controllers\\Loans\\LoanRepaymentEntryController@create",
             "resolution": "ok",
-            "source": "app/Http/Controllers/Loans/LoanRepaymentEntryController.php:23",
+            "source": "app/Http/Controllers/Loans/LoanRepaymentEntryController.php:24",
             "middleware": [
                 "web",
                 "auth",
@@ -23411,7 +23645,7 @@
             }
         },
         {
-            "seq": 293,
+            "seq": 295,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -23420,7 +23654,7 @@
             "name": "loans.repayments.store",
             "action": "App\\Http\\Controllers\\Loans\\LoanRepaymentEntryController@store",
             "resolution": "ok",
-            "source": "app/Http/Controllers/Loans/LoanRepaymentEntryController.php:39",
+            "source": "app/Http/Controllers/Loans/LoanRepaymentEntryController.php:40",
             "middleware": [
                 "web",
                 "auth",
@@ -23476,7 +23710,9 @@
                     "App\\Services\\Loans\\LoanRepaymentService::accessibleBranchIds",
                     "App\\Support\\TenantAccess::record",
                     "App\\Services\\Loans\\RepaymentAllocator::decimal",
-                    "App\\Services\\Loans\\RepaymentAllocator::units"
+                    "App\\Services\\Loans\\RepaymentAllocator::units",
+                    "App\\Services\\Loans\\LoanDelinquency::unpaid",
+                    "App\\Support\\Money\\Decimal::fmt"
                 ]
             },
             "roles": {
@@ -23498,7 +23734,7 @@
             }
         },
         {
-            "seq": 294,
+            "seq": 296,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -23578,7 +23814,7 @@
             }
         },
         {
-            "seq": 295,
+            "seq": 297,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -23658,7 +23894,7 @@
             }
         },
         {
-            "seq": 296,
+            "seq": 298,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -23738,7 +23974,7 @@
             }
         },
         {
-            "seq": 297,
+            "seq": 299,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -23818,7 +24054,7 @@
             }
         },
         {
-            "seq": 298,
+            "seq": 300,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -23897,7 +24133,174 @@
             }
         },
         {
-            "seq": 299,
+            "seq": 301,
+            "origin": "route-file",
+            "methods": [
+                "POST"
+            ],
+            "uri": "loans/overdue/refresh",
+            "name": "loans.overdue.refresh",
+            "action": "App\\Http\\Controllers\\Loans\\LoanOverdueController@refreshAll",
+            "resolution": "ok",
+            "source": "app/Http/Controllers/Loans/LoanOverdueController.php:33",
+            "middleware": [
+                "web",
+                "auth",
+                "tenant",
+                "throttle:10,1"
+            ],
+            "wheres": [],
+            "context": "tenant",
+            "runtime_active": true,
+            "shadowed": [],
+            "name_overwritten": false,
+            "analysis": {
+                "permission_codes": [
+                    "loans.collections.manage"
+                ],
+                "checked_codes": [],
+                "non_catalogue_codes": [],
+                "gate_abilities": [
+                    "loans.collections.manage"
+                ],
+                "tenant_access_manage": true,
+                "policy_permitted_helper": false,
+                "owner_bypass": false,
+                "platform_admin_check": false,
+                "tenant_scoped": true,
+                "branch_scoped": true,
+                "maker_checker": false,
+                "amount_limit": false,
+                "transaction": true,
+                "row_lock": true,
+                "audit": true,
+                "writes": [],
+                "model_instance_writes": true,
+                "views": [],
+                "redirect_routes": [
+                    "loans.overdue.index"
+                ],
+                "json": false,
+                "download": false,
+                "abort_501": false,
+                "uses_scoped_records": false,
+                "traced": [
+                    "App\\Http\\Controllers\\Loans\\LoanOverdueController::refreshAll",
+                    "App\\Services\\Loans\\LoanOverdueService::refreshAll",
+                    "App\\Services\\Loans\\LoanOverdueService::refreshDaysPastDue",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::authorize",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::loans",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::audit",
+                    "App\\Services\\Loans\\LoanDelinquency::apply"
+                ]
+            },
+            "roles": {
+                "Institution Owner": "all",
+                "Institution Administrator": "none",
+                "Branch Manager": "all",
+                "Loan Officer": "all",
+                "Credit Analyst": "none",
+                "Credit Approver": "none",
+                "Cashier": "none",
+                "Savings Officer": "none",
+                "Accountant": "none",
+                "Collections Officer": "all",
+                "Compliance Officer": "none",
+                "Institution Auditor": "none",
+                "Read Only": "none",
+                "__institution_owner_flag": "role-dependent",
+                "__platform_admin": "requires tenant membership; Gate::before returns true"
+            }
+        },
+        {
+            "seq": 302,
+            "origin": "route-file",
+            "methods": [
+                "POST"
+            ],
+            "uri": "loans/overdue/{id}/refresh",
+            "name": "loans.overdue.refresh-one",
+            "action": "App\\Http\\Controllers\\Loans\\LoanOverdueController@refresh",
+            "resolution": "ok",
+            "source": "app/Http/Controllers/Loans/LoanOverdueController.php:40",
+            "middleware": [
+                "web",
+                "auth",
+                "tenant",
+                "throttle:30,1"
+            ],
+            "wheres": {
+                "id": "[0-9]+"
+            },
+            "context": "tenant",
+            "runtime_active": true,
+            "shadowed": [],
+            "name_overwritten": false,
+            "analysis": {
+                "permission_codes": [
+                    "loans.collections.manage"
+                ],
+                "checked_codes": [],
+                "non_catalogue_codes": [],
+                "gate_abilities": [
+                    "loans.collections.manage"
+                ],
+                "tenant_access_manage": true,
+                "policy_permitted_helper": false,
+                "owner_bypass": false,
+                "platform_admin_check": false,
+                "tenant_scoped": true,
+                "branch_scoped": true,
+                "maker_checker": false,
+                "amount_limit": false,
+                "transaction": true,
+                "row_lock": true,
+                "audit": true,
+                "writes": {
+                    "audit_logs": [
+                        "insert"
+                    ]
+                },
+                "model_instance_writes": true,
+                "views": [],
+                "redirect_routes": [],
+                "json": false,
+                "download": false,
+                "abort_501": false,
+                "uses_scoped_records": false,
+                "traced": [
+                    "App\\Http\\Controllers\\Loans\\LoanOverdueController::refresh",
+                    "App\\Services\\Loans\\LoanOverdueService::refreshDaysPastDue",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::authorize",
+                    "App\\Support\\TenantAccess::manage",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::loans",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::tenantId",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::branchIds",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::audit",
+                    "App\\Support\\TenantAccess::record",
+                    "App\\Services\\Loans\\LoanDelinquency::apply"
+                ]
+            },
+            "roles": {
+                "Institution Owner": "all",
+                "Institution Administrator": "none",
+                "Branch Manager": "all",
+                "Loan Officer": "all",
+                "Credit Analyst": "none",
+                "Credit Approver": "none",
+                "Cashier": "none",
+                "Savings Officer": "none",
+                "Accountant": "none",
+                "Collections Officer": "all",
+                "Compliance Officer": "none",
+                "Institution Auditor": "none",
+                "Read Only": "none",
+                "__institution_owner_flag": "role-dependent",
+                "__platform_admin": "requires tenant membership; Gate::before returns true"
+            }
+        },
+        {
+            "seq": 303,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -23974,7 +24377,7 @@
             }
         },
         {
-            "seq": 300,
+            "seq": 304,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -24056,7 +24459,7 @@
             }
         },
         {
-            "seq": 301,
+            "seq": 305,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -24139,7 +24542,7 @@
             }
         },
         {
-            "seq": 302,
+            "seq": 306,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -24228,7 +24631,7 @@
             }
         },
         {
-            "seq": 303,
+            "seq": 307,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -24315,7 +24718,7 @@
             }
         },
         {
-            "seq": 304,
+            "seq": 308,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -24394,7 +24797,7 @@
             }
         },
         {
-            "seq": 305,
+            "seq": 309,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -24471,7 +24874,302 @@
             }
         },
         {
-            "seq": 306,
+            "seq": 310,
+            "origin": "route-file",
+            "methods": [
+                "POST"
+            ],
+            "uri": "loans/accounts/{loan}/penalties/assess",
+            "name": "loans.penalties.assess",
+            "action": "App\\Http\\Controllers\\Loans\\LoanPenaltyController@assess",
+            "resolution": "ok",
+            "source": "app/Http/Controllers/Loans/LoanPenaltyController.php:30",
+            "middleware": [
+                "web",
+                "auth",
+                "tenant",
+                "throttle:30,1"
+            ],
+            "wheres": {
+                "loan": "[0-9]+"
+            },
+            "context": "tenant",
+            "runtime_active": true,
+            "shadowed": [],
+            "name_overwritten": false,
+            "analysis": {
+                "permission_codes": [
+                    "loans.penalties.assess"
+                ],
+                "checked_codes": [],
+                "non_catalogue_codes": [],
+                "gate_abilities": [
+                    "loans.penalties.assess"
+                ],
+                "tenant_access_manage": true,
+                "policy_permitted_helper": false,
+                "owner_bypass": false,
+                "platform_admin_check": false,
+                "tenant_scoped": true,
+                "branch_scoped": true,
+                "maker_checker": false,
+                "amount_limit": false,
+                "transaction": true,
+                "row_lock": true,
+                "audit": true,
+                "writes": {
+                    "audit_logs": [
+                        "insert"
+                    ]
+                },
+                "model_instance_writes": true,
+                "views": [],
+                "redirect_routes": [],
+                "json": false,
+                "download": false,
+                "abort_501": false,
+                "uses_scoped_records": false,
+                "traced": [
+                    "App\\Http\\Controllers\\Loans\\LoanPenaltyController::assess",
+                    "App\\Services\\Loans\\LoanPenaltyService::assessDue",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::authorize",
+                    "App\\Support\\TenantAccess::manage",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::loans",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::tenantId",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::branchIds",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::audit",
+                    "App\\Support\\TenantAccess::record",
+                    "App\\Support\\Money\\Decimal::isPositive",
+                    "App\\Support\\Money\\Decimal::cmp",
+                    "App\\Services\\Loans\\LoanTerms::scale",
+                    "App\\Support\\Money\\Decimal::sub",
+                    "App\\Support\\Money\\Decimal::add",
+                    "App\\Support\\Money\\Decimal::fmt",
+                    "App\\Support\\Money\\Decimal::mul",
+                    "App\\Services\\Loans\\LoanDelinquency::apply"
+                ]
+            },
+            "roles": {
+                "Institution Owner": "all",
+                "Institution Administrator": "none",
+                "Branch Manager": "all",
+                "Loan Officer": "none",
+                "Credit Analyst": "none",
+                "Credit Approver": "none",
+                "Cashier": "none",
+                "Savings Officer": "none",
+                "Accountant": "none",
+                "Collections Officer": "all",
+                "Compliance Officer": "none",
+                "Institution Auditor": "none",
+                "Read Only": "none",
+                "__institution_owner_flag": "role-dependent",
+                "__platform_admin": "requires tenant membership; Gate::before returns true"
+            }
+        },
+        {
+            "seq": 311,
+            "origin": "route-file",
+            "methods": [
+                "POST"
+            ],
+            "uri": "loans/penalties/{penalty}/waivers",
+            "name": "loans.penalties.waivers.store",
+            "action": "App\\Http\\Controllers\\Loans\\LoanPenaltyController@requestWaiver",
+            "resolution": "ok",
+            "source": "app/Http/Controllers/Loans/LoanPenaltyController.php:37",
+            "middleware": [
+                "web",
+                "auth",
+                "tenant",
+                "throttle:20,1"
+            ],
+            "wheres": {
+                "penalty": "[0-9]+"
+            },
+            "context": "tenant",
+            "runtime_active": true,
+            "shadowed": [],
+            "name_overwritten": false,
+            "analysis": {
+                "permission_codes": [
+                    "loans.penalties.assess",
+                    "loans.penalties.view"
+                ],
+                "checked_codes": [],
+                "non_catalogue_codes": [],
+                "gate_abilities": [
+                    "loans.penalties.assess",
+                    "loans.penalties.view"
+                ],
+                "tenant_access_manage": true,
+                "policy_permitted_helper": false,
+                "owner_bypass": false,
+                "platform_admin_check": false,
+                "tenant_scoped": true,
+                "branch_scoped": true,
+                "maker_checker": false,
+                "amount_limit": false,
+                "transaction": true,
+                "row_lock": true,
+                "audit": true,
+                "writes": {
+                    "audit_logs": [
+                        "insert"
+                    ],
+                    "loan_penalty_waivers": [
+                        "insertGetId"
+                    ]
+                },
+                "model_instance_writes": false,
+                "views": [],
+                "redirect_routes": [
+                    "loans.penalties.show"
+                ],
+                "json": false,
+                "download": false,
+                "abort_501": false,
+                "uses_scoped_records": false,
+                "traced": [
+                    "App\\Http\\Controllers\\Loans\\LoanPenaltyController::requestWaiver",
+                    "App\\Services\\Loans\\LoanPenaltyService::requestWaiver",
+                    "App\\Services\\Loans\\LoanPenaltyService::assertAmount",
+                    "App\\Support\\Money\\Decimal::isValid",
+                    "App\\Support\\Money\\Decimal::isPositive",
+                    "App\\Services\\Loans\\LoanPenaltyService::query",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::authorize",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::scoped",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::tenantId",
+                    "App\\Support\\TenantAccess::id",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::audit",
+                    "App\\Support\\TenantAccess::record",
+                    "App\\Support\\Money\\Decimal::sub",
+                    "App\\Support\\Money\\Decimal::cmp",
+                    "App\\Support\\Money\\Decimal::fmt"
+                ]
+            },
+            "roles": {
+                "Institution Owner": "all",
+                "Institution Administrator": "some",
+                "Branch Manager": "all",
+                "Loan Officer": "none",
+                "Credit Analyst": "some",
+                "Credit Approver": "none",
+                "Cashier": "none",
+                "Savings Officer": "none",
+                "Accountant": "none",
+                "Collections Officer": "all",
+                "Compliance Officer": "none",
+                "Institution Auditor": "some",
+                "Read Only": "none",
+                "__institution_owner_flag": "role-dependent",
+                "__platform_admin": "requires tenant membership; Gate::before returns true"
+            }
+        },
+        {
+            "seq": 312,
+            "origin": "route-file",
+            "methods": [
+                "POST"
+            ],
+            "uri": "loans/penalties/waivers/{waiver}/decide",
+            "name": "loans.penalties.waivers.decide",
+            "action": "App\\Http\\Controllers\\Loans\\LoanPenaltyController@decideWaiver",
+            "resolution": "ok",
+            "source": "app/Http/Controllers/Loans/LoanPenaltyController.php:45",
+            "middleware": [
+                "web",
+                "auth",
+                "tenant",
+                "throttle:20,1"
+            ],
+            "wheres": {
+                "waiver": "[0-9]+"
+            },
+            "context": "tenant",
+            "runtime_active": true,
+            "shadowed": [],
+            "name_overwritten": false,
+            "analysis": {
+                "permission_codes": [
+                    "loans.penalties.view",
+                    "loans.penalties.waive"
+                ],
+                "checked_codes": [],
+                "non_catalogue_codes": [],
+                "gate_abilities": [
+                    "loans.penalties.waive",
+                    "loans.penalties.view"
+                ],
+                "tenant_access_manage": true,
+                "policy_permitted_helper": false,
+                "owner_bypass": false,
+                "platform_admin_check": false,
+                "tenant_scoped": true,
+                "branch_scoped": true,
+                "maker_checker": false,
+                "amount_limit": false,
+                "transaction": true,
+                "row_lock": true,
+                "audit": true,
+                "writes": {
+                    "audit_logs": [
+                        "insert"
+                    ],
+                    "loan_penalty_waivers": [
+                        "update"
+                    ]
+                },
+                "model_instance_writes": true,
+                "views": [],
+                "redirect_routes": [
+                    "loans.penalties.show"
+                ],
+                "json": false,
+                "download": false,
+                "abort_501": false,
+                "uses_scoped_records": false,
+                "traced": [
+                    "App\\Http\\Controllers\\Loans\\LoanPenaltyController::decideWaiver",
+                    "App\\Services\\Loans\\LoanPenaltyService::decideWaiver",
+                    "App\\Services\\Loans\\LoanPenaltyService::query",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::authorize",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::scoped",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::tenantId",
+                    "App\\Support\\TenantAccess::id",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::loans",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::branchIds",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::audit",
+                    "App\\Support\\TenantAccess::record",
+                    "App\\Support\\Money\\Decimal::fmt",
+                    "App\\Support\\Money\\Decimal::sub",
+                    "App\\Support\\Money\\Decimal::cmp",
+                    "App\\Support\\Money\\Decimal::add",
+                    "App\\Support\\Money\\Decimal::of",
+                    "App\\Services\\Loans\\LoanDelinquency::apply",
+                    "App\\Support\\Money\\Decimal::isZero"
+                ]
+            },
+            "roles": {
+                "Institution Owner": "all",
+                "Institution Administrator": "some",
+                "Branch Manager": "all",
+                "Loan Officer": "none",
+                "Credit Analyst": "some",
+                "Credit Approver": "none",
+                "Cashier": "none",
+                "Savings Officer": "none",
+                "Accountant": "none",
+                "Collections Officer": "some",
+                "Compliance Officer": "none",
+                "Institution Auditor": "some",
+                "Read Only": "none",
+                "__institution_owner_flag": "role-dependent",
+                "__platform_admin": "requires tenant membership; Gate::before returns true"
+            }
+        },
+        {
+            "seq": 313,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -24541,7 +25239,7 @@
                 "Cashier": "none",
                 "Savings Officer": "none",
                 "Accountant": "none",
-                "Collections Officer": "none",
+                "Collections Officer": "all",
                 "Compliance Officer": "none",
                 "Institution Auditor": "all",
                 "Read Only": "none",
@@ -24550,7 +25248,7 @@
             }
         },
         {
-            "seq": 307,
+            "seq": 314,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -24605,7 +25303,10 @@
                     "App\\Services\\Loans\\LoanPenaltyService::find",
                     "App\\Services\\Loans\\LoanPenaltyService::query",
                     "App\\Services\\Loans\\LoanCollectionsAccess::authorize",
-                    "App\\Services\\Loans\\LoanCollectionsAccess::scoped"
+                    "App\\Services\\Loans\\LoanCollectionsAccess::scoped",
+                    "App\\Services\\Loans\\LoanPenaltyService::waivers",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::tenantId",
+                    "App\\Support\\TenantAccess::id"
                 ]
             },
             "roles": {
@@ -24618,7 +25319,7 @@
                 "Cashier": "none",
                 "Savings Officer": "none",
                 "Accountant": "none",
-                "Collections Officer": "none",
+                "Collections Officer": "all",
                 "Compliance Officer": "none",
                 "Institution Auditor": "all",
                 "Read Only": "none",
@@ -24627,7 +25328,7 @@
             }
         },
         {
-            "seq": 308,
+            "seq": 315,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -24709,7 +25410,7 @@
             }
         },
         {
-            "seq": 309,
+            "seq": 316,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -24772,7 +25473,8 @@
                     "App\\Services\\Loans\\LoanCollectionsAccess::tenantId",
                     "App\\Services\\Loans\\LoanCollectionsAccess::branchIds",
                     "App\\Services\\Loans\\LoanCollectionsAccess::audit",
-                    "App\\Support\\TenantAccess::record"
+                    "App\\Support\\TenantAccess::record",
+                    "App\\Support\\Money\\Decimal::isPositive"
                 ]
             },
             "roles": {
@@ -24794,7 +25496,7 @@
             }
         },
         {
-            "seq": 310,
+            "seq": 317,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -24881,7 +25583,207 @@
             }
         },
         {
-            "seq": 311,
+            "seq": 318,
+            "origin": "route-file",
+            "methods": [
+                "POST"
+            ],
+            "uri": "loans/write-offs/{write_off}/journal",
+            "name": "loans.write-offs.journal",
+            "action": "App\\Http\\Controllers\\Loans\\LoanWriteOffController@journal",
+            "resolution": "ok",
+            "source": "app/Http/Controllers/Loans/LoanWriteOffController.php:51",
+            "middleware": [
+                "web",
+                "auth",
+                "tenant",
+                "throttle:20,1"
+            ],
+            "wheres": {
+                "write_off": "[0-9]+"
+            },
+            "context": "tenant",
+            "runtime_active": true,
+            "shadowed": [],
+            "name_overwritten": false,
+            "analysis": {
+                "permission_codes": [
+                    "accounting.journals.create",
+                    "loans.write_offs.view"
+                ],
+                "checked_codes": [],
+                "non_catalogue_codes": [],
+                "gate_abilities": [
+                    "loans.write_offs.view"
+                ],
+                "tenant_access_manage": true,
+                "policy_permitted_helper": false,
+                "owner_bypass": false,
+                "platform_admin_check": false,
+                "tenant_scoped": true,
+                "branch_scoped": true,
+                "maker_checker": true,
+                "amount_limit": false,
+                "transaction": true,
+                "row_lock": true,
+                "audit": false,
+                "writes": {
+                    "acc_journal_entries": [
+                        "insertGetId"
+                    ],
+                    "acc_journal_events": [
+                        "insert"
+                    ],
+                    "acc_journal_lines": [
+                        "insert"
+                    ]
+                },
+                "model_instance_writes": true,
+                "views": [],
+                "redirect_routes": [
+                    "accounting.journals.show"
+                ],
+                "json": false,
+                "download": false,
+                "abort_501": false,
+                "uses_scoped_records": false,
+                "traced": [
+                    "App\\Http\\Controllers\\Loans\\LoanWriteOffController::journal",
+                    "App\\Services\\Loans\\LoanWriteOffService::prepareJournal",
+                    "App\\Services\\Loans\\LoanWriteOffService::query",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::authorize",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::scoped",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::loans",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::tenantId",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::branchIds",
+                    "App\\Services\\Accounting\\DomainJournalService::draft",
+                    "App\\Services\\Accounting\\DomainJournalService::mapping",
+                    "App\\Services\\Accounting\\DomainJournalService::accounts",
+                    "App\\Services\\Accounting\\DomainJournalService::config",
+                    "App\\Services\\Accounting\\JournalWorkflowAccess::assertWriter",
+                    "App\\Services\\Accounting\\BankingAccess::tenantId",
+                    "App\\Services\\Accounting\\BankingAccess::assertBranch",
+                    "App\\Services\\Accounting\\JournalService::assertOpenPeriod",
+                    "App\\Services\\Accounting\\JournalService::insertLines",
+                    "App\\Services\\Accounting\\JournalWorkflowAccess::event",
+                    "App\\Support\\Money\\Decimal::isValid",
+                    "App\\Support\\Money\\Decimal::isPositive",
+                    "App\\Support\\Money\\Decimal::fmt",
+                    "App\\Support\\Money\\Decimal::add",
+                    "App\\Support\\Money\\Decimal::eq"
+                ]
+            },
+            "roles": {
+                "Institution Owner": "all",
+                "Institution Administrator": "some",
+                "Branch Manager": "some",
+                "Loan Officer": "none",
+                "Credit Analyst": "some",
+                "Credit Approver": "none",
+                "Cashier": "none",
+                "Savings Officer": "none",
+                "Accountant": "some",
+                "Collections Officer": "none",
+                "Compliance Officer": "none",
+                "Institution Auditor": "some",
+                "Read Only": "none",
+                "__institution_owner_flag": "role-dependent",
+                "__platform_admin": "requires tenant membership; Gate::before returns true"
+            }
+        },
+        {
+            "seq": 319,
+            "origin": "route-file",
+            "methods": [
+                "POST"
+            ],
+            "uri": "loans/write-offs/{write_off}/finalize",
+            "name": "loans.write-offs.finalize",
+            "action": "App\\Http\\Controllers\\Loans\\LoanWriteOffController@finalize",
+            "resolution": "ok",
+            "source": "app/Http/Controllers/Loans/LoanWriteOffController.php:59",
+            "middleware": [
+                "web",
+                "auth",
+                "tenant",
+                "throttle:20,1"
+            ],
+            "wheres": {
+                "write_off": "[0-9]+"
+            },
+            "context": "tenant",
+            "runtime_active": true,
+            "shadowed": [],
+            "name_overwritten": false,
+            "analysis": {
+                "permission_codes": [
+                    "loans.write_offs.decide",
+                    "loans.write_offs.view"
+                ],
+                "checked_codes": [],
+                "non_catalogue_codes": [],
+                "gate_abilities": [
+                    "loans.write_offs.decide",
+                    "loans.write_offs.view"
+                ],
+                "tenant_access_manage": true,
+                "policy_permitted_helper": false,
+                "owner_bypass": false,
+                "platform_admin_check": false,
+                "tenant_scoped": true,
+                "branch_scoped": true,
+                "maker_checker": false,
+                "amount_limit": false,
+                "transaction": true,
+                "row_lock": true,
+                "audit": true,
+                "writes": {
+                    "loan_repayments": [
+                        "update"
+                    ]
+                },
+                "model_instance_writes": true,
+                "views": [],
+                "redirect_routes": [
+                    "loans.write-offs.show"
+                ],
+                "json": false,
+                "download": false,
+                "abort_501": false,
+                "uses_scoped_records": false,
+                "traced": [
+                    "App\\Http\\Controllers\\Loans\\LoanWriteOffController::finalize",
+                    "App\\Services\\Loans\\LoanWriteOffService::finalize",
+                    "App\\Services\\Loans\\LoanWriteOffService::finalizePosted",
+                    "App\\Services\\Loans\\LoanWriteOffService::query",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::authorize",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::loans",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::tenantId",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::audit",
+                    "App\\Support\\Money\\Decimal::fmt",
+                    "App\\Support\\Money\\Decimal::eq"
+                ]
+            },
+            "roles": {
+                "Institution Owner": "all",
+                "Institution Administrator": "some",
+                "Branch Manager": "some",
+                "Loan Officer": "none",
+                "Credit Analyst": "some",
+                "Credit Approver": "none",
+                "Cashier": "none",
+                "Savings Officer": "none",
+                "Accountant": "none",
+                "Collections Officer": "none",
+                "Compliance Officer": "none",
+                "Institution Auditor": "some",
+                "Read Only": "none",
+                "__institution_owner_flag": "role-dependent",
+                "__platform_admin": "requires tenant membership; Gate::before returns true"
+            }
+        },
+        {
+            "seq": 320,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -24960,7 +25862,7 @@
             }
         },
         {
-            "seq": 312,
+            "seq": 321,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -25037,7 +25939,185 @@
             }
         },
         {
-            "seq": 313,
+            "seq": 322,
+            "origin": "route-file",
+            "methods": [
+                "GET"
+            ],
+            "uri": "loans/recoveries/create",
+            "name": "loans.recoveries.create",
+            "action": "App\\Http\\Controllers\\Loans\\LoanRecoveryController@create",
+            "resolution": "ok",
+            "source": "app/Http/Controllers/Loans/LoanRecoveryController.php:27",
+            "middleware": [
+                "web",
+                "auth",
+                "tenant"
+            ],
+            "wheres": [],
+            "context": "tenant",
+            "runtime_active": true,
+            "shadowed": [],
+            "name_overwritten": false,
+            "analysis": {
+                "permission_codes": [
+                    "loans.recoveries.create"
+                ],
+                "checked_codes": [],
+                "non_catalogue_codes": [],
+                "gate_abilities": [
+                    "loans.recoveries.create"
+                ],
+                "tenant_access_manage": true,
+                "policy_permitted_helper": false,
+                "owner_bypass": false,
+                "platform_admin_check": false,
+                "tenant_scoped": true,
+                "branch_scoped": true,
+                "maker_checker": false,
+                "amount_limit": false,
+                "transaction": false,
+                "row_lock": false,
+                "audit": false,
+                "writes": [],
+                "model_instance_writes": false,
+                "views": [
+                    "loans.recoveries.create"
+                ],
+                "redirect_routes": [],
+                "json": false,
+                "download": false,
+                "abort_501": false,
+                "uses_scoped_records": false,
+                "traced": [
+                    "App\\Http\\Controllers\\Loans\\LoanRecoveryController::create",
+                    "App\\Services\\Loans\\LoanRecoveryService::recoverable",
+                    "App\\Services\\Loans\\LoanRecoveryService::remaining",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::tenantId",
+                    "App\\Support\\Money\\Decimal::add",
+                    "App\\Support\\Money\\Decimal::fmt",
+                    "App\\Support\\Money\\Decimal::sub",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::authorize",
+                    "App\\Support\\TenantAccess::manage",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::branchIds",
+                    "App\\Services\\Loans\\LoanAccountService::accessibleBranchIds",
+                    "App\\Support\\TenantAccess::branchIdsFor",
+                    "App\\Support\\Money\\Decimal::isPositive"
+                ]
+            },
+            "roles": {
+                "Institution Owner": "all",
+                "Institution Administrator": "none",
+                "Branch Manager": "none",
+                "Loan Officer": "none",
+                "Credit Analyst": "none",
+                "Credit Approver": "none",
+                "Cashier": "none",
+                "Savings Officer": "none",
+                "Accountant": "none",
+                "Collections Officer": "all",
+                "Compliance Officer": "none",
+                "Institution Auditor": "none",
+                "Read Only": "none",
+                "__institution_owner_flag": "role-dependent",
+                "__platform_admin": "requires tenant membership; Gate::before returns true"
+            }
+        },
+        {
+            "seq": 323,
+            "origin": "route-file",
+            "methods": [
+                "POST"
+            ],
+            "uri": "loans/recoveries",
+            "name": "loans.recoveries.store",
+            "action": "App\\Http\\Controllers\\Loans\\LoanRecoveryController@store",
+            "resolution": "ok",
+            "source": "app/Http/Controllers/Loans/LoanRecoveryController.php:33",
+            "middleware": [
+                "web",
+                "auth",
+                "tenant",
+                "throttle:20,1"
+            ],
+            "wheres": [],
+            "context": "tenant",
+            "runtime_active": true,
+            "shadowed": [],
+            "name_overwritten": false,
+            "analysis": {
+                "permission_codes": [
+                    "loans.recoveries.create"
+                ],
+                "checked_codes": [],
+                "non_catalogue_codes": [],
+                "gate_abilities": [
+                    "loans.recoveries.create"
+                ],
+                "tenant_access_manage": true,
+                "policy_permitted_helper": false,
+                "owner_bypass": false,
+                "platform_admin_check": false,
+                "tenant_scoped": true,
+                "branch_scoped": true,
+                "maker_checker": false,
+                "amount_limit": false,
+                "transaction": true,
+                "row_lock": true,
+                "audit": true,
+                "writes": {
+                    "audit_logs": [
+                        "insert"
+                    ]
+                },
+                "model_instance_writes": false,
+                "views": [],
+                "redirect_routes": [
+                    "loans.recoveries.show"
+                ],
+                "json": false,
+                "download": false,
+                "abort_501": false,
+                "uses_scoped_records": false,
+                "traced": [
+                    "App\\Http\\Controllers\\Loans\\LoanRecoveryController::store",
+                    "App\\Services\\Loans\\LoanRecoveryService::request",
+                    "App\\Services\\Loans\\LoanRecoveryService::remaining",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::tenantId",
+                    "App\\Support\\Money\\Decimal::add",
+                    "App\\Support\\Money\\Decimal::fmt",
+                    "App\\Support\\Money\\Decimal::sub",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::authorize",
+                    "App\\Support\\TenantAccess::manage",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::loans",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::branchIds",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::audit",
+                    "App\\Support\\TenantAccess::record",
+                    "App\\Support\\Money\\Decimal::isValid",
+                    "App\\Support\\Money\\Decimal::isPositive",
+                    "App\\Support\\Money\\Decimal::cmp"
+                ]
+            },
+            "roles": {
+                "Institution Owner": "all",
+                "Institution Administrator": "none",
+                "Branch Manager": "none",
+                "Loan Officer": "none",
+                "Credit Analyst": "none",
+                "Credit Approver": "none",
+                "Cashier": "none",
+                "Savings Officer": "none",
+                "Accountant": "none",
+                "Collections Officer": "all",
+                "Compliance Officer": "none",
+                "Institution Auditor": "none",
+                "Read Only": "none",
+                "__institution_owner_flag": "role-dependent",
+                "__platform_admin": "requires tenant membership; Gate::before returns true"
+            }
+        },
+        {
+            "seq": 324,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -25116,7 +26196,7 @@
             }
         },
         {
-            "seq": 314,
+            "seq": 325,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -25193,7 +26273,7 @@
             }
         },
         {
-            "seq": 315,
+            "seq": 326,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -25296,7 +26376,7 @@
             }
         },
         {
-            "seq": 316,
+            "seq": 327,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -25364,7 +26444,15 @@
                     "App\\Services\\Loans\\LoanDisbursementService::assertBranch",
                     "App\\Support\\TenantAccess::record",
                     "App\\Support\\Money\\Decimal::eq",
-                    "App\\Services\\Clients\\ClientEligibility::assertCredit"
+                    "App\\Services\\Clients\\ClientEligibility::assertCredit",
+                    "App\\Services\\Loans\\LoanTerms::fees",
+                    "App\\Services\\Loans\\LoanFees::quote",
+                    "App\\Support\\Money\\Decimal::fmt",
+                    "App\\Support\\Money\\Decimal::div",
+                    "App\\Support\\Money\\Decimal::mul",
+                    "App\\Support\\Money\\Decimal::add",
+                    "App\\Support\\Money\\Decimal::sub",
+                    "App\\Support\\Money\\Decimal::isPositive"
                 ]
             },
             "roles": {
@@ -25386,7 +26474,7 @@
             }
         },
         {
-            "seq": 317,
+            "seq": 328,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -25395,7 +26483,7 @@
             "name": "loans.repayments.reverse",
             "action": "App\\Http\\Controllers\\Loans\\LoanRepaymentEntryController@reverse",
             "resolution": "ok",
-            "source": "app/Http/Controllers/Loans/LoanRepaymentEntryController.php:61",
+            "source": "app/Http/Controllers/Loans/LoanRepaymentEntryController.php:66",
             "middleware": [
                 "web",
                 "auth",
@@ -25411,6 +26499,7 @@
             "name_overwritten": false,
             "analysis": {
                 "permission_codes": [
+                    "accounting.journals.create",
                     "loans.repayments.reverse",
                     "loans.repayments.view"
                 ],
@@ -25426,20 +26515,36 @@
                 "platform_admin_check": false,
                 "tenant_scoped": true,
                 "branch_scoped": true,
-                "maker_checker": false,
+                "maker_checker": true,
                 "amount_limit": false,
                 "transaction": true,
                 "row_lock": true,
                 "audit": true,
                 "writes": {
+                    "acc_journal_entries": [
+                        "insertGetId"
+                    ],
+                    "acc_journal_events": [
+                        "insert"
+                    ],
+                    "acc_journal_lines": [
+                        "insert"
+                    ],
                     "audit_logs": [
                         "insert"
+                    ],
+                    "loan_penalties": [
+                        "update"
+                    ],
+                    "model:Request": [
+                        "create"
                     ]
                 },
                 "model_instance_writes": true,
                 "views": [],
                 "redirect_routes": [
-                    "loans.repayments.show"
+                    "loans.repayments.show",
+                    "accounting.journals.show"
                 ],
                 "json": false,
                 "download": false,
@@ -25457,7 +26562,21 @@
                     "App\\Services\\Loans\\LoanRepaymentService::scheduleRemaining",
                     "App\\Services\\Loans\\RepaymentAllocator::units",
                     "App\\Support\\TenantAccess::record",
-                    "App\\Services\\Loans\\RepaymentAllocator::decimal"
+                    "App\\Services\\Loans\\RepaymentAllocator::decimal",
+                    "App\\Services\\Loans\\LoanDelinquency::applyPenaltyPayment",
+                    "App\\Services\\Loans\\LoanDelinquency::apply",
+                    "App\\Services\\Accounting\\JournalService::prepareReversal",
+                    "App\\Services\\Accounting\\JournalService::assertOpenPeriod",
+                    "App\\Services\\Accounting\\JournalService::requireInnoDB",
+                    "App\\Support\\Database\\MySqlFamily::is",
+                    "App\\Services\\Accounting\\JournalWorkflowAccess::assertWriter",
+                    "App\\Services\\Accounting\\BankingAccess::update",
+                    "App\\Services\\Accounting\\BankingAccess::tenantId",
+                    "App\\Services\\Accounting\\AccountingRegisterService::base",
+                    "App\\Services\\Accounting\\AccountingRegisterService::schema",
+                    "App\\Services\\Accounting\\BankingAccess::branchIds",
+                    "App\\Services\\Accounting\\JournalWorkflowAccess::event",
+                    "App\\Services\\Accounting\\BankingAccess::audit"
                 ]
             },
             "roles": {
@@ -25479,7 +26598,7 @@
             }
         },
         {
-            "seq": 318,
+            "seq": 329,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -25561,7 +26680,7 @@
             }
         },
         {
-            "seq": 319,
+            "seq": 330,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -25643,7 +26762,7 @@
             }
         },
         {
-            "seq": 320,
+            "seq": 331,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -25732,7 +26851,7 @@
             }
         },
         {
-            "seq": 321,
+            "seq": 332,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -25814,7 +26933,7 @@
             }
         },
         {
-            "seq": 322,
+            "seq": 333,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -25903,7 +27022,7 @@
             }
         },
         {
-            "seq": 323,
+            "seq": 334,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -25988,7 +27107,7 @@
             }
         },
         {
-            "seq": 324,
+            "seq": 335,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -26073,7 +27192,7 @@
             }
         },
         {
-            "seq": 325,
+            "seq": 336,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -26155,7 +27274,7 @@
             }
         },
         {
-            "seq": 326,
+            "seq": 337,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -26243,7 +27362,7 @@
             }
         },
         {
-            "seq": 327,
+            "seq": 338,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -26331,7 +27450,7 @@
             }
         },
         {
-            "seq": 328,
+            "seq": 339,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -26416,7 +27535,7 @@
             }
         },
         {
-            "seq": 329,
+            "seq": 340,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -26492,7 +27611,7 @@
             }
         },
         {
-            "seq": 330,
+            "seq": 341,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -26578,7 +27697,7 @@
             }
         },
         {
-            "seq": 331,
+            "seq": 342,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -26657,7 +27776,7 @@
             }
         },
         {
-            "seq": 332,
+            "seq": 343,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -26736,7 +27855,7 @@
             }
         },
         {
-            "seq": 333,
+            "seq": 344,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -26823,7 +27942,7 @@
             }
         },
         {
-            "seq": 334,
+            "seq": 345,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -26913,7 +28032,7 @@
             }
         },
         {
-            "seq": 335,
+            "seq": 346,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -26995,7 +28114,7 @@
             }
         },
         {
-            "seq": 336,
+            "seq": 347,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -27082,7 +28201,7 @@
             }
         },
         {
-            "seq": 337,
+            "seq": 348,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -27159,7 +28278,7 @@
             }
         },
         {
-            "seq": 338,
+            "seq": 349,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -27244,7 +28363,7 @@
             }
         },
         {
-            "seq": 339,
+            "seq": 350,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -27332,7 +28451,7 @@
             }
         },
         {
-            "seq": 340,
+            "seq": 351,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -27417,7 +28536,7 @@
             }
         },
         {
-            "seq": 341,
+            "seq": 352,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -27499,7 +28618,7 @@
             }
         },
         {
-            "seq": 342,
+            "seq": 353,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -27588,7 +28707,7 @@
             }
         },
         {
-            "seq": 343,
+            "seq": 354,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -27674,7 +28793,7 @@
             }
         },
         {
-            "seq": 344,
+            "seq": 355,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -27757,7 +28876,7 @@
             }
         },
         {
-            "seq": 345,
+            "seq": 356,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -27840,7 +28959,7 @@
             }
         },
         {
-            "seq": 346,
+            "seq": 357,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -27922,7 +29041,7 @@
             }
         },
         {
-            "seq": 347,
+            "seq": 358,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -28005,7 +29124,7 @@
             }
         },
         {
-            "seq": 348,
+            "seq": 359,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -28087,7 +29206,7 @@
             }
         },
         {
-            "seq": 349,
+            "seq": 360,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -28166,7 +29285,7 @@
             }
         },
         {
-            "seq": 350,
+            "seq": 361,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -28255,7 +29374,7 @@
             }
         },
         {
-            "seq": 351,
+            "seq": 362,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -28343,7 +29462,7 @@
             }
         },
         {
-            "seq": 352,
+            "seq": 363,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -28425,7 +29544,7 @@
             }
         },
         {
-            "seq": 353,
+            "seq": 364,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -28537,7 +29656,7 @@
             }
         },
         {
-            "seq": 354,
+            "seq": 365,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -28648,7 +29767,7 @@
             }
         },
         {
-            "seq": 355,
+            "seq": 366,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -28756,7 +29875,7 @@
             }
         },
         {
-            "seq": 356,
+            "seq": 367,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -28848,7 +29967,7 @@
             }
         },
         {
-            "seq": 357,
+            "seq": 368,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -28941,7 +30060,7 @@
             }
         },
         {
-            "seq": 358,
+            "seq": 369,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -29044,7 +30163,7 @@
             }
         },
         {
-            "seq": 359,
+            "seq": 370,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -29147,7 +30266,7 @@
             }
         },
         {
-            "seq": 360,
+            "seq": 371,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -29225,6 +30344,7 @@
                     "App\\Services\\Accounting\\DomainJournalService::draft",
                     "App\\Services\\Accounting\\DomainJournalService::mapping",
                     "App\\Services\\Accounting\\DomainJournalService::accounts",
+                    "App\\Services\\Accounting\\DomainJournalService::config",
                     "App\\Services\\Accounting\\JournalWorkflowAccess::assertWriter",
                     "App\\Services\\Accounting\\BankingAccess::tenantId",
                     "App\\Services\\Accounting\\BankingAccess::assertBranch",
@@ -29234,6 +30354,8 @@
                     "App\\Support\\Money\\Decimal::isValid",
                     "App\\Support\\Money\\Decimal::isPositive",
                     "App\\Support\\Money\\Decimal::fmt",
+                    "App\\Support\\Money\\Decimal::add",
+                    "App\\Support\\Money\\Decimal::eq",
                     "App\\Services\\Reconciliation\\ReconciliationScope::event",
                     "App\\Services\\Reconciliation\\ReconciliationScope::tenant",
                     "App\\Support\\TenantAccess::record"
@@ -29258,7 +30380,7 @@
             }
         },
         {
-            "seq": 361,
+            "seq": 372,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -29360,7 +30482,7 @@
             }
         },
         {
-            "seq": 362,
+            "seq": 373,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -29451,7 +30573,7 @@
             }
         },
         {
-            "seq": 363,
+            "seq": 374,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -29561,7 +30683,7 @@
             }
         },
         {
-            "seq": 364,
+            "seq": 375,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -29644,7 +30766,7 @@
             }
         },
         {
-            "seq": 365,
+            "seq": 376,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -29724,7 +30846,7 @@
             }
         },
         {
-            "seq": 366,
+            "seq": 377,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -29805,7 +30927,7 @@
             }
         },
         {
-            "seq": 367,
+            "seq": 378,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -29899,7 +31021,7 @@
             }
         },
         {
-            "seq": 368,
+            "seq": 379,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -29970,6 +31092,7 @@
                     "App\\Services\\Settlement\\SettlementService::sourceLink",
                     "App\\Support\\Money\\Decimal::fmt",
                     "App\\Support\\Money\\Decimal::add",
+                    "App\\Services\\Accounting\\DomainJournalService::channelAmount",
                     "App\\Support\\Money\\Decimal::eq"
                 ]
             },
@@ -29992,7 +31115,7 @@
             }
         },
         {
-            "seq": 369,
+            "seq": 380,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -30084,7 +31207,7 @@
             }
         },
         {
-            "seq": 370,
+            "seq": 381,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -30185,7 +31308,7 @@
             }
         },
         {
-            "seq": 371,
+            "seq": 382,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -30270,9 +31393,14 @@
                     "App\\Services\\Settlement\\SettlementSources::facts",
                     "App\\Support\\Money\\Decimal::fmt",
                     "App\\Support\\Money\\Decimal::add",
+                    "App\\Services\\Settlement\\SettlementSources::journalComponents",
+                    "App\\Services\\Loans\\RepaymentAllocator::allocate",
+                    "App\\Support\\Money\\Decimal::isPositive",
+                    "App\\Services\\Loans\\RepaymentAllocator::units",
                     "App\\Services\\Accounting\\DomainJournalService::draft",
                     "App\\Services\\Accounting\\DomainJournalService::mapping",
                     "App\\Services\\Accounting\\DomainJournalService::accounts",
+                    "App\\Services\\Accounting\\DomainJournalService::config",
                     "App\\Services\\Accounting\\JournalWorkflowAccess::assertWriter",
                     "App\\Services\\Accounting\\BankingAccess::tenantId",
                     "App\\Services\\Accounting\\BankingAccess::assertBranch",
@@ -30280,7 +31408,7 @@
                     "App\\Services\\Accounting\\JournalService::insertLines",
                     "App\\Services\\Accounting\\JournalWorkflowAccess::event",
                     "App\\Support\\Money\\Decimal::isValid",
-                    "App\\Support\\Money\\Decimal::isPositive",
+                    "App\\Support\\Money\\Decimal::eq",
                     "App\\Support\\TenantAccess::record"
                 ]
             },
@@ -30303,7 +31431,7 @@
             }
         },
         {
-            "seq": 372,
+            "seq": 383,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -30328,6 +31456,7 @@
             "analysis": {
                 "permission_codes": [
                     "loans.applications.disburse",
+                    "loans.recoveries.create",
                     "loans.repayments.create",
                     "payments.settlements.create",
                     "payments.settlements.view",
@@ -30341,6 +31470,7 @@
                 ],
                 "non_catalogue_codes": [],
                 "gate_abilities": [
+                    "loans.recoveries.create",
                     "savings.transactions.post"
                 ],
                 "tenant_access_manage": true,
@@ -30389,6 +31519,7 @@
                     "App\\Services\\Settlement\\SettlementSources::finalizeInternal",
                     "App\\Services\\Loans\\LoanDisbursementService::finalizeConfirmedSettlement",
                     "App\\Services\\Loans\\LoanRepaymentService::postConfirmed",
+                    "App\\Services\\Loans\\LoanRecoveryService::postConfirmed",
                     "App\\Services\\Savings\\SavingsTransactionService::postConfirmed",
                     "App\\Support\\TenantAccess::record"
                 ]
@@ -30403,7 +31534,7 @@
                 "Cashier": "some",
                 "Savings Officer": "none",
                 "Accountant": "some",
-                "Collections Officer": "none",
+                "Collections Officer": "some",
                 "Compliance Officer": "none",
                 "Institution Auditor": "some",
                 "Read Only": "none",
@@ -30412,7 +31543,7 @@
             }
         },
         {
-            "seq": 373,
+            "seq": 384,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -30502,7 +31633,7 @@
             }
         },
         {
-            "seq": 374,
+            "seq": 385,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -30586,7 +31717,7 @@
             }
         },
         {
-            "seq": 375,
+            "seq": 386,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -30660,7 +31791,7 @@
             }
         },
         {
-            "seq": 376,
+            "seq": 387,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -30748,7 +31879,7 @@
             }
         },
         {
-            "seq": 377,
+            "seq": 388,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -30829,7 +31960,7 @@
             }
         },
         {
-            "seq": 378,
+            "seq": 389,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -30906,7 +32037,7 @@
             }
         },
         {
-            "seq": 379,
+            "seq": 390,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -30993,7 +32124,7 @@
             }
         },
         {
-            "seq": 380,
+            "seq": 391,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -31079,7 +32210,7 @@
             }
         },
         {
-            "seq": 381,
+            "seq": 392,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -31162,7 +32293,7 @@
             }
         },
         {
-            "seq": 382,
+            "seq": 393,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -31245,7 +32376,7 @@
             }
         },
         {
-            "seq": 383,
+            "seq": 394,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -31340,7 +32471,7 @@
             }
         },
         {
-            "seq": 384,
+            "seq": 395,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -31421,7 +32552,7 @@
             }
         },
         {
-            "seq": 385,
+            "seq": 396,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -31499,7 +32630,7 @@
             }
         },
         {
-            "seq": 386,
+            "seq": 397,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -31582,7 +32713,7 @@
             }
         },
         {
-            "seq": 387,
+            "seq": 398,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -31662,7 +32793,7 @@
             }
         },
         {
-            "seq": 388,
+            "seq": 399,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -31749,7 +32880,7 @@
             }
         },
         {
-            "seq": 389,
+            "seq": 400,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -31832,7 +32963,7 @@
             }
         },
         {
-            "seq": 390,
+            "seq": 401,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -31921,7 +33052,7 @@
             }
         },
         {
-            "seq": 391,
+            "seq": 402,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -32001,7 +33132,7 @@
             }
         },
         {
-            "seq": 392,
+            "seq": 403,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -32085,7 +33216,7 @@
             }
         },
         {
-            "seq": 393,
+            "seq": 404,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -32175,7 +33306,7 @@
             }
         },
         {
-            "seq": 394,
+            "seq": 405,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -32266,7 +33397,7 @@
             }
         },
         {
-            "seq": 395,
+            "seq": 406,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -32350,7 +33481,7 @@
             }
         },
         {
-            "seq": 396,
+            "seq": 407,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -32450,7 +33581,7 @@
             }
         },
         {
-            "seq": 397,
+            "seq": 408,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -32537,7 +33668,7 @@
             }
         },
         {
-            "seq": 398,
+            "seq": 409,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -32627,7 +33758,7 @@
             }
         },
         {
-            "seq": 399,
+            "seq": 410,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -32730,7 +33861,7 @@
             }
         },
         {
-            "seq": 400,
+            "seq": 411,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -32817,7 +33948,7 @@
             }
         },
         {
-            "seq": 401,
+            "seq": 412,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -32897,7 +34028,7 @@
             }
         },
         {
-            "seq": 402,
+            "seq": 413,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -32984,7 +34115,7 @@
             }
         },
         {
-            "seq": 403,
+            "seq": 414,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -33067,7 +34198,7 @@
             }
         },
         {
-            "seq": 404,
+            "seq": 415,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -33156,7 +34287,7 @@
             }
         },
         {
-            "seq": 405,
+            "seq": 416,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -33236,7 +34367,7 @@
             }
         },
         {
-            "seq": 406,
+            "seq": 417,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -33320,7 +34451,7 @@
             }
         },
         {
-            "seq": 407,
+            "seq": 418,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -33410,7 +34541,7 @@
             }
         },
         {
-            "seq": 408,
+            "seq": 419,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -33497,7 +34628,7 @@
             }
         },
         {
-            "seq": 409,
+            "seq": 420,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -33577,7 +34708,7 @@
             }
         },
         {
-            "seq": 410,
+            "seq": 421,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -33670,7 +34801,7 @@
             }
         },
         {
-            "seq": 411,
+            "seq": 422,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -33746,7 +34877,7 @@
             }
         },
         {
-            "seq": 412,
+            "seq": 423,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -33857,7 +34988,7 @@
             }
         },
         {
-            "seq": 413,
+            "seq": 424,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -33968,7 +35099,7 @@
             }
         },
         {
-            "seq": 414,
+            "seq": 425,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -34064,7 +35195,7 @@
             }
         },
         {
-            "seq": 415,
+            "seq": 426,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -34152,7 +35283,7 @@
             }
         },
         {
-            "seq": 416,
+            "seq": 427,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -34258,7 +35389,7 @@
             }
         },
         {
-            "seq": 417,
+            "seq": 428,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -34342,6 +35473,7 @@
                     "App\\Services\\Accounting\\DomainJournalService::draft",
                     "App\\Services\\Accounting\\DomainJournalService::mapping",
                     "App\\Services\\Accounting\\DomainJournalService::accounts",
+                    "App\\Services\\Accounting\\DomainJournalService::config",
                     "App\\Services\\Accounting\\JournalWorkflowAccess::assertWriter",
                     "App\\Services\\Accounting\\BankingAccess::assertBranch",
                     "App\\Services\\Accounting\\JournalService::assertOpenPeriod",
@@ -34350,6 +35482,8 @@
                     "App\\Support\\Money\\Decimal::isValid",
                     "App\\Support\\Money\\Decimal::isPositive",
                     "App\\Support\\Money\\Decimal::fmt",
+                    "App\\Support\\Money\\Decimal::add",
+                    "App\\Support\\Money\\Decimal::eq",
                     "App\\Services\\Reconciliation\\ReconciliationScope::event",
                     "App\\Services\\Reconciliation\\ReconciliationScope::tenant",
                     "App\\Support\\TenantAccess::record"
@@ -34374,7 +35508,7 @@
             }
         },
         {
-            "seq": 418,
+            "seq": 429,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -34480,7 +35614,7 @@
             }
         },
         {
-            "seq": 419,
+            "seq": 430,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -34572,7 +35706,7 @@
             }
         },
         {
-            "seq": 420,
+            "seq": 431,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -34686,7 +35820,7 @@
             }
         },
         {
-            "seq": 421,
+            "seq": 432,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -34800,7 +35934,7 @@
             }
         },
         {
-            "seq": 422,
+            "seq": 433,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -34884,7 +36018,7 @@
             }
         },
         {
-            "seq": 423,
+            "seq": 434,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -34971,7 +36105,7 @@
             }
         },
         {
-            "seq": 424,
+            "seq": 435,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -35054,7 +36188,7 @@
             }
         },
         {
-            "seq": 425,
+            "seq": 436,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -35143,7 +36277,7 @@
             }
         },
         {
-            "seq": 426,
+            "seq": 437,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -35223,7 +36357,7 @@
             }
         },
         {
-            "seq": 427,
+            "seq": 438,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -35307,7 +36441,7 @@
             }
         },
         {
-            "seq": 428,
+            "seq": 439,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -35397,7 +36531,7 @@
             }
         },
         {
-            "seq": 429,
+            "seq": 440,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -35484,7 +36618,7 @@
             }
         },
         {
-            "seq": 430,
+            "seq": 441,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -35567,7 +36701,7 @@
             }
         },
         {
-            "seq": 431,
+            "seq": 442,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -35656,7 +36790,7 @@
             }
         },
         {
-            "seq": 432,
+            "seq": 443,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -35736,7 +36870,7 @@
             }
         },
         {
-            "seq": 433,
+            "seq": 444,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -35820,7 +36954,7 @@
             }
         },
         {
-            "seq": 434,
+            "seq": 445,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -35910,7 +37044,7 @@
             }
         },
         {
-            "seq": 435,
+            "seq": 446,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -35997,7 +37131,7 @@
             }
         },
         {
-            "seq": 436,
+            "seq": 447,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -36080,7 +37214,7 @@
             }
         },
         {
-            "seq": 437,
+            "seq": 448,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -36169,7 +37303,7 @@
             }
         },
         {
-            "seq": 438,
+            "seq": 449,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -36249,7 +37383,7 @@
             }
         },
         {
-            "seq": 439,
+            "seq": 450,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -36333,7 +37467,7 @@
             }
         },
         {
-            "seq": 440,
+            "seq": 451,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -36423,7 +37557,7 @@
             }
         },
         {
-            "seq": 441,
+            "seq": 452,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -36505,7 +37639,7 @@
             }
         },
         {
-            "seq": 442,
+            "seq": 453,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -36583,7 +37717,7 @@
             }
         },
         {
-            "seq": 443,
+            "seq": 454,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -36665,7 +37799,7 @@
             }
         },
         {
-            "seq": 444,
+            "seq": 455,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -36747,7 +37881,7 @@
             }
         },
         {
-            "seq": 445,
+            "seq": 456,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -36832,7 +37966,7 @@
             }
         },
         {
-            "seq": 446,
+            "seq": 457,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -36910,7 +38044,7 @@
             }
         },
         {
-            "seq": 447,
+            "seq": 458,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -36997,7 +38131,7 @@
             }
         },
         {
-            "seq": 448,
+            "seq": 459,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -37086,7 +38220,7 @@
             }
         },
         {
-            "seq": 449,
+            "seq": 460,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -37168,7 +38302,7 @@
             }
         },
         {
-            "seq": 450,
+            "seq": 461,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -37246,7 +38380,7 @@
             }
         },
         {
-            "seq": 451,
+            "seq": 462,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -37332,7 +38466,7 @@
             }
         },
         {
-            "seq": 452,
+            "seq": 463,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -37424,7 +38558,7 @@
             }
         },
         {
-            "seq": 453,
+            "seq": 464,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -37520,7 +38654,7 @@
             }
         },
         {
-            "seq": 454,
+            "seq": 465,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -37607,7 +38741,7 @@
             }
         },
         {
-            "seq": 455,
+            "seq": 466,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -37697,7 +38831,7 @@
             }
         },
         {
-            "seq": 456,
+            "seq": 467,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -37795,7 +38929,7 @@
             }
         },
         {
-            "seq": 457,
+            "seq": 468,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -37889,7 +39023,7 @@
             }
         },
         {
-            "seq": 458,
+            "seq": 469,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -37980,7 +39114,7 @@
             }
         },
         {
-            "seq": 459,
+            "seq": 470,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -38075,7 +39209,7 @@
             }
         },
         {
-            "seq": 460,
+            "seq": 471,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -38100,12 +39234,18 @@
             "analysis": {
                 "permission_codes": [
                     "accounting.journals.approve",
-                    "accounting.journals.create"
+                    "accounting.journals.create",
+                    "loans.repayments.reverse",
+                    "loans.write_offs.decide"
                 ],
-                "checked_codes": [],
+                "checked_codes": [
+                    "loans.repayments.reverse"
+                ],
                 "non_catalogue_codes": [],
-                "gate_abilities": [],
-                "tenant_access_manage": false,
+                "gate_abilities": [
+                    "loans.write_offs.decide"
+                ],
+                "tenant_access_manage": true,
                 "policy_permitted_helper": false,
                 "owner_bypass": true,
                 "platform_admin_check": false,
@@ -38128,6 +39268,12 @@
                     ],
                     "acc_journal_events": [
                         "insert"
+                    ],
+                    "audit_logs": [
+                        "insert"
+                    ],
+                    "loan_repayments": [
+                        "update"
                     ],
                     "pay_transactions": [
                         "update",
@@ -38162,7 +39308,11 @@
                     "App\\Services\\Settlement\\SettlementService::journalPosted",
                     "App\\Services\\Settlement\\SettlementService::completeAfterPosting",
                     "App\\Services\\Settlement\\SettlementService::complete",
-                    "App\\Services\\Settlement\\SettlementService::note"
+                    "App\\Services\\Settlement\\SettlementService::note",
+                    "App\\Services\\Loans\\LoanJournalHooks::afterPosting",
+                    "App\\Services\\Loans\\LoanRepaymentService::reverseConfirmed",
+                    "App\\Services\\Loans\\LoanWriteOffService::finalizePosted",
+                    "App\\Support\\TenantAccess::record"
                 ]
             },
             "roles": {
@@ -38174,7 +39324,7 @@
                 "Credit Approver": "none",
                 "Cashier": "none",
                 "Savings Officer": "none",
-                "Accountant": "all",
+                "Accountant": "some",
                 "Collections Officer": "none",
                 "Compliance Officer": "none",
                 "Institution Auditor": "none",
@@ -38184,7 +39334,7 @@
             }
         },
         {
-            "seq": 461,
+            "seq": 472,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -38270,7 +39420,7 @@
             }
         },
         {
-            "seq": 462,
+            "seq": 473,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -38365,7 +39515,7 @@
             }
         },
         {
-            "seq": 463,
+            "seq": 474,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -38460,7 +39610,7 @@
             }
         },
         {
-            "seq": 464,
+            "seq": 475,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -38555,7 +39705,7 @@
             }
         },
         {
-            "seq": 465,
+            "seq": 476,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -38650,7 +39800,7 @@
             }
         },
         {
-            "seq": 466,
+            "seq": 477,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -38745,7 +39895,7 @@
             }
         },
         {
-            "seq": 467,
+            "seq": 478,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -38828,7 +39978,7 @@
             }
         },
         {
-            "seq": 468,
+            "seq": 479,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -38923,7 +40073,7 @@
             }
         },
         {
-            "seq": 469,
+            "seq": 480,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -39018,7 +40168,7 @@
             }
         },
         {
-            "seq": 470,
+            "seq": 481,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -39126,7 +40276,7 @@
             }
         },
         {
-            "seq": 471,
+            "seq": 482,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -39216,7 +40366,7 @@
             }
         },
         {
-            "seq": 472,
+            "seq": 483,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -39299,7 +40449,7 @@
             }
         },
         {
-            "seq": 473,
+            "seq": 484,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -39379,7 +40529,7 @@
             }
         },
         {
-            "seq": 474,
+            "seq": 485,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -39469,7 +40619,7 @@
             }
         },
         {
-            "seq": 475,
+            "seq": 486,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -39550,7 +40700,7 @@
             }
         },
         {
-            "seq": 476,
+            "seq": 487,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -39629,7 +40779,7 @@
             }
         },
         {
-            "seq": 477,
+            "seq": 488,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -39720,7 +40870,7 @@
             }
         },
         {
-            "seq": 478,
+            "seq": 489,
             "origin": "route-file",
             "methods": [
                 "DELETE"
@@ -39809,7 +40959,7 @@
             }
         },
         {
-            "seq": 479,
+            "seq": 490,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -39891,7 +41041,7 @@
             }
         },
         {
-            "seq": 480,
+            "seq": 491,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -39971,7 +41121,7 @@
             }
         },
         {
-            "seq": 481,
+            "seq": 492,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -40051,7 +41201,7 @@
             }
         },
         {
-            "seq": 482,
+            "seq": 493,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -40131,7 +41281,7 @@
             }
         },
         {
-            "seq": 483,
+            "seq": 494,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -40216,7 +41366,7 @@
             }
         },
         {
-            "seq": 484,
+            "seq": 495,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -40301,7 +41451,7 @@
             }
         },
         {
-            "seq": 485,
+            "seq": 496,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -40379,7 +41529,7 @@
             }
         },
         {
-            "seq": 486,
+            "seq": 497,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -40462,7 +41612,7 @@
             }
         },
         {
-            "seq": 487,
+            "seq": 498,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -40557,7 +41707,7 @@
             }
         },
         {
-            "seq": 488,
+            "seq": 499,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -40637,7 +41787,7 @@
             }
         },
         {
-            "seq": 489,
+            "seq": 500,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -40721,7 +41871,7 @@
             }
         },
         {
-            "seq": 490,
+            "seq": 501,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -40812,7 +41962,7 @@
             }
         },
         {
-            "seq": 491,
+            "seq": 502,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -40902,7 +42052,7 @@
             }
         },
         {
-            "seq": 492,
+            "seq": 503,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -40981,7 +42131,7 @@
             }
         },
         {
-            "seq": 493,
+            "seq": 504,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -41074,7 +42224,7 @@
             }
         },
         {
-            "seq": 494,
+            "seq": 505,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -41162,7 +42312,7 @@
             }
         },
         {
-            "seq": 495,
+            "seq": 506,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -41244,7 +42394,7 @@
             }
         },
         {
-            "seq": 496,
+            "seq": 507,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -41339,7 +42489,7 @@
             }
         },
         {
-            "seq": 497,
+            "seq": 508,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -41420,7 +42570,7 @@
             }
         },
         {
-            "seq": 498,
+            "seq": 509,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -41505,7 +42655,7 @@
             }
         },
         {
-            "seq": 499,
+            "seq": 510,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -41589,7 +42739,7 @@
             }
         },
         {
-            "seq": 500,
+            "seq": 511,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -41678,7 +42828,7 @@
             }
         },
         {
-            "seq": 501,
+            "seq": 512,
             "origin": "route-file",
             "methods": [
                 "DELETE"
@@ -41763,7 +42913,7 @@
             }
         },
         {
-            "seq": 502,
+            "seq": 513,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -41847,7 +42997,7 @@
             }
         },
         {
-            "seq": 503,
+            "seq": 514,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -41936,7 +43086,7 @@
             }
         },
         {
-            "seq": 504,
+            "seq": 515,
             "origin": "route-file",
             "methods": [
                 "DELETE"
@@ -42021,7 +43171,7 @@
             }
         },
         {
-            "seq": 505,
+            "seq": 516,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -42102,7 +43252,7 @@
             }
         },
         {
-            "seq": 506,
+            "seq": 517,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -42182,7 +43332,7 @@
             }
         },
         {
-            "seq": 507,
+            "seq": 518,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -42270,7 +43420,7 @@
             }
         },
         {
-            "seq": 508,
+            "seq": 519,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -42351,7 +43501,7 @@
             }
         },
         {
-            "seq": 509,
+            "seq": 520,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -42432,7 +43582,7 @@
             }
         },
         {
-            "seq": 510,
+            "seq": 521,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -42522,7 +43672,7 @@
             }
         },
         {
-            "seq": 511,
+            "seq": 522,
             "origin": "route-file",
             "methods": [
                 "DELETE"
@@ -42608,7 +43758,7 @@
             }
         },
         {
-            "seq": 512,
+            "seq": 523,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -42686,7 +43836,7 @@
             }
         },
         {
-            "seq": 513,
+            "seq": 524,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -42761,7 +43911,7 @@
             }
         },
         {
-            "seq": 514,
+            "seq": 525,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -42851,7 +44001,7 @@
             }
         },
         {
-            "seq": 515,
+            "seq": 526,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -42930,7 +44080,7 @@
             }
         },
         {
-            "seq": 516,
+            "seq": 527,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -43009,7 +44159,7 @@
             }
         },
         {
-            "seq": 517,
+            "seq": 528,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -43102,7 +44252,7 @@
             }
         },
         {
-            "seq": 518,
+            "seq": 529,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -43180,7 +44330,7 @@
             }
         },
         {
-            "seq": 519,
+            "seq": 530,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -43259,7 +44409,7 @@
             }
         },
         {
-            "seq": 520,
+            "seq": 531,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -43337,7 +44487,7 @@
             }
         },
         {
-            "seq": 521,
+            "seq": 532,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -43416,7 +44566,7 @@
             }
         },
         {
-            "seq": 522,
+            "seq": 533,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -43511,7 +44661,7 @@
             }
         },
         {
-            "seq": 523,
+            "seq": 534,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -43589,7 +44739,7 @@
             }
         },
         {
-            "seq": 524,
+            "seq": 535,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -43668,7 +44818,7 @@
             }
         },
         {
-            "seq": 525,
+            "seq": 536,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -43763,7 +44913,7 @@
             }
         },
         {
-            "seq": 526,
+            "seq": 537,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -43854,7 +45004,7 @@
             }
         },
         {
-            "seq": 527,
+            "seq": 538,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -43945,7 +45095,7 @@
             }
         },
         {
-            "seq": 528,
+            "seq": 539,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -44022,7 +45172,7 @@
             }
         },
         {
-            "seq": 529,
+            "seq": 540,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -44101,7 +45251,7 @@
             }
         },
         {
-            "seq": 530,
+            "seq": 541,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -44196,7 +45346,7 @@
             }
         },
         {
-            "seq": 531,
+            "seq": 542,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -44274,7 +45424,7 @@
             }
         },
         {
-            "seq": 532,
+            "seq": 543,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -44354,7 +45504,7 @@
             }
         },
         {
-            "seq": 533,
+            "seq": 544,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -44435,7 +45585,7 @@
             }
         },
         {
-            "seq": 534,
+            "seq": 545,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -44514,7 +45664,7 @@
             }
         },
         {
-            "seq": 535,
+            "seq": 546,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -44594,7 +45744,7 @@
             }
         },
         {
-            "seq": 536,
+            "seq": 547,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -44675,7 +45825,7 @@
             }
         },
         {
-            "seq": 537,
+            "seq": 548,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -44754,7 +45904,7 @@
             }
         },
         {
-            "seq": 538,
+            "seq": 549,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -44832,7 +45982,7 @@
             }
         },
         {
-            "seq": 539,
+            "seq": 550,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -44914,7 +46064,7 @@
             }
         },
         {
-            "seq": 540,
+            "seq": 551,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -44990,7 +46140,7 @@
             }
         },
         {
-            "seq": 541,
+            "seq": 552,
             "origin": "route-file",
             "methods": [
                 "PUT"
@@ -45073,7 +46223,7 @@
             }
         },
         {
-            "seq": 542,
+            "seq": 553,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -45151,7 +46301,7 @@
             }
         },
         {
-            "seq": 543,
+            "seq": 554,
             "origin": "route-file",
             "methods": [
                 "PUT"
@@ -45235,7 +46385,7 @@
             }
         },
         {
-            "seq": 544,
+            "seq": 555,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -45311,7 +46461,7 @@
             }
         },
         {
-            "seq": 545,
+            "seq": 556,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -45383,7 +46533,7 @@
             }
         },
         {
-            "seq": 546,
+            "seq": 557,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -45466,7 +46616,7 @@
             }
         },
         {
-            "seq": 547,
+            "seq": 558,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -45543,7 +46693,7 @@
             }
         },
         {
-            "seq": 548,
+            "seq": 559,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -45619,7 +46769,7 @@
             }
         },
         {
-            "seq": 549,
+            "seq": 560,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -45704,7 +46854,7 @@
             }
         },
         {
-            "seq": 550,
+            "seq": 561,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -45780,7 +46930,7 @@
             }
         },
         {
-            "seq": 551,
+            "seq": 562,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -45852,7 +47002,7 @@
             }
         },
         {
-            "seq": 552,
+            "seq": 563,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -45935,7 +47085,7 @@
             }
         },
         {
-            "seq": 553,
+            "seq": 564,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -46012,7 +47162,7 @@
             }
         },
         {
-            "seq": 554,
+            "seq": 565,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -46088,7 +47238,7 @@
             }
         },
         {
-            "seq": 555,
+            "seq": 566,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -46173,7 +47323,7 @@
             }
         },
         {
-            "seq": 556,
+            "seq": 567,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -46249,7 +47399,7 @@
             }
         },
         {
-            "seq": 557,
+            "seq": 568,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -46321,7 +47471,7 @@
             }
         },
         {
-            "seq": 558,
+            "seq": 569,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -46404,7 +47554,7 @@
             }
         },
         {
-            "seq": 559,
+            "seq": 570,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -46481,7 +47631,7 @@
             }
         },
         {
-            "seq": 560,
+            "seq": 571,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -46557,7 +47707,7 @@
             }
         },
         {
-            "seq": 561,
+            "seq": 572,
             "origin": "route-file",
             "methods": [
                 "PUT",
@@ -46642,7 +47792,7 @@
             }
         },
         {
-            "seq": 562,
+            "seq": 573,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -46718,7 +47868,7 @@
             }
         },
         {
-            "seq": 563,
+            "seq": 574,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -46796,7 +47946,7 @@
             }
         },
         {
-            "seq": 564,
+            "seq": 575,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -46868,7 +48018,7 @@
             }
         },
         {
-            "seq": 565,
+            "seq": 576,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -46941,7 +48091,7 @@
             }
         },
         {
-            "seq": 566,
+            "seq": 577,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -47016,7 +48166,7 @@
             }
         },
         {
-            "seq": 567,
+            "seq": 578,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -47088,7 +48238,7 @@
             }
         },
         {
-            "seq": 568,
+            "seq": 579,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -47163,7 +48313,7 @@
             }
         },
         {
-            "seq": 569,
+            "seq": 580,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -47229,7 +48379,7 @@
             }
         },
         {
-            "seq": 570,
+            "seq": 581,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -47296,7 +48446,7 @@
             }
         },
         {
-            "seq": 571,
+            "seq": 582,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -47363,7 +48513,7 @@
             }
         },
         {
-            "seq": 572,
+            "seq": 583,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -47461,7 +48611,7 @@
             }
         },
         {
-            "seq": 573,
+            "seq": 584,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -47502,7 +48652,7 @@
             }
         },
         {
-            "seq": 574,
+            "seq": 585,
             "origin": "route-file",
             "methods": [
                 "POST"
@@ -47577,7 +48727,7 @@
             }
         },
         {
-            "seq": 575,
+            "seq": 586,
             "origin": "route-file",
             "methods": [
                 "GET"
@@ -47613,7 +48763,7 @@
             }
         },
         {
-            "seq": 576,
+            "seq": 587,
             "origin": "provider",
             "methods": [
                 "GET"
@@ -47676,7 +48826,7 @@
             }
         },
         {
-            "seq": 577,
+            "seq": 588,
             "origin": "provider",
             "methods": [
                 "GET"
@@ -47714,7 +48864,7 @@
             }
         },
         {
-            "seq": 578,
+            "seq": 589,
             "origin": "provider",
             "methods": [
                 "PUT"

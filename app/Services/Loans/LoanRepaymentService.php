@@ -66,6 +66,19 @@ class LoanRepaymentService
                 }
                 return $existing;
             }
+            // Existing rule: a receipt may not exceed what is unpaid on the schedule (no overpayment or advance credit).
+            // Pending receipts already entered for the loan count against the same balance.
+            $locked = LoanAccount::query()->where('tenant_id', $tenantId)->whereKey($loan->id)->lockForUpdate()->firstOrFail();
+            $unpaid = 0;
+            foreach (RepaymentAllocator::COMPONENTS as $c) {
+                $unpaid += RepaymentAllocator::units(LoanDelinquency::unpaid($tenantId, (int) $locked->id, $c));
+            }
+            $pending = LoanRepayment::query()->where('tenant_id', $tenantId)->where('loan_id', $locked->id)
+                ->where('status', 'pending')->pluck('amount')->sum(fn ($a) => RepaymentAllocator::units((string) $a));
+            if (RepaymentAllocator::units($amount) + $pending > $unpaid) {
+                throw ValidationException::withMessages(['amount' => 'The amount exceeds the unpaid scheduled balance of '
+                    . RepaymentAllocator::decimal(max(0, $unpaid - $pending)) . ' (after pending receipts); overpayment is not accepted.']);
+            }
             $repayment = LoanRepayment::query()->create([
                 'tenant_id' => $tenantId, 'branch_id' => $loan->branch_id,
                 'loan_id' => $loan->id, 'receipt_number' => 'TMP-' . Str::ulid(),
@@ -118,6 +131,21 @@ class LoanRepaymentService
             if (RepaymentAllocator::units($result['unallocated']) > 0) {
                 throw ValidationException::withMessages(['amount' => 'Payment exceeds unpaid scheduled amounts; reconcile the schedule before posting.']);
             }
+            // The journal's income and principal split must be exactly the allocation applied now (GL = schedule).
+            $journal = DB::table('acc_journal_entries')->where('tenant_id', $tenantId)->where('id', $journalEntryId)->first();
+            $expected = [];
+            foreach (\App\Services\Settlement\SettlementSources::repaymentComponents($result['allocations']) as $c) {
+                $expected[$c['event']] = $c['amount'];
+            }
+            $booked = \App\Services\Accounting\DomainJournalService::composition($journal)
+                ? \App\Services\Accounting\DomainJournalService::componentAmounts($journal)
+                : ['loan.repayment' => RepaymentAllocator::decimal(RepaymentAllocator::units((string) $journal->total_debit))];
+            ksort($expected);
+            ksort($booked);
+            if ($expected !== $booked) {
+                throw ValidationException::withMessages(['journal_entry_id' => 'The journal splits the receipt differently from the schedule allocation ('
+                    . json_encode($booked) . ' booked, ' . json_encode($expected) . ' due); reverse the journal and journalise the receipt again.']);
+            }
             $scheduleIds = collect($result['allocations'])->pluck('schedule_id')->unique()->all();
             $schedules = LoanSchedule::query()->where('tenant_id', $tenantId)->where('loan_id', $loan->id)
                 ->whereIn('id', $scheduleIds)->lockForUpdate()->get()->keyBy('id');
@@ -135,6 +163,9 @@ class LoanRepaymentService
                     RepaymentAllocator::units((string) $schedule->{$field}) + RepaymentAllocator::units($item['amount'])
                 );
                 $componentTotals[$item['component']] += RepaymentAllocator::units($item['amount']);
+                if ($item['component'] === 'penalty') {
+                    LoanDelinquency::applyPenaltyPayment($tenantId, (int) $loan->id, (int) $schedule->id, RepaymentAllocator::units($item['amount']));
+                }
             }
             foreach ($schedules as $schedule) {
                 $remaining = $this->scheduleRemaining($schedule);
@@ -159,9 +190,18 @@ class LoanRepaymentService
             $allZero = collect(RepaymentAllocator::COMPONENTS)->every(
                 fn ($c) => RepaymentAllocator::units((string) $loan->{$c . '_outstanding'}) === 0
             );
-            if ($allZero) { $loan->status = 'closed'; $loan->closed_at = now(); $loan->days_past_due = 0; }
+            if ($allZero) {
+                // Closure happens here exactly once: the loan row is locked and a closed loan refuses further postings.
+                $loan->status = 'closed'; $loan->closed_at = now(); $loan->days_past_due = 0;
+            } else {
+                LoanDelinquency::apply($loan);
+            }
             $loan->version = (int) $loan->version + 1;
             $loan->save();
+            if ($allZero) {
+                $this->access->record('loan.account.closed', 'loan_accounts', $loan->id, ['status' => 'active'],
+                    ['status' => 'closed', 'closing_repayment_id' => $repayment->id]);
+            }
             $repayment->update([
                 'status' => 'posted', 'payment_transaction_id' => $paymentTransactionId,
                 'journal_entry_id' => $journalEntryId,
@@ -175,6 +215,8 @@ class LoanRepaymentService
     /**
      * Trusted-only reversal. A compensating journal must already be posted and linked
      * as the original journal's reversed_by_id. Reverse latest posted receipt only.
+     * Called by the journal posting hook (LoanJournalHooks) when the checker posts the reversal journal, or by the
+     * repayment reverse action when the poster could not apply it. Retry-safe: balances are restored once.
      */
     public function reverseConfirmed(int $repaymentId, int $reversalJournalId, string $reason): LoanRepayment
     {
@@ -190,6 +232,12 @@ class LoanRepaymentService
                 ->whereKey($candidate->loan_id)->lockForUpdate()->firstOrFail();
             $original = LoanRepayment::query()->where('tenant_id', $tenantId)
                 ->whereKey($repaymentId)->lockForUpdate()->firstOrFail();
+            if ($original->status === 'reversed' && $original->reversed_by_repayment_id !== null) {
+                $done = LoanRepayment::query()->where('tenant_id', $tenantId)->whereKey($original->reversed_by_repayment_id)->first();
+                if ($done && (int) $done->journal_entry_id === $reversalJournalId) {
+                    return $done->fresh('loanRepaymentAllocations'); // Retry: balances already restored once.
+                }
+            }
             if ($original->status !== 'posted' || $original->reversed_by_repayment_id !== null) {
                 throw ValidationException::withMessages(['status' => 'Only an unreversed posted repayment can be reversed.']);
             }
@@ -235,6 +283,9 @@ class LoanRepaymentService
                 $schedule->status = $remaining === 0 ? 'paid' : ($paid > 0 ? 'partial' : 'pending');
                 $schedule->paid_at = $remaining === 0 ? $schedule->paid_at : null;
                 $schedule->save();
+                if ($allocation->component === 'penalty') {
+                    LoanDelinquency::applyPenaltyPayment($tenantId, (int) $loan->id, (int) $schedule->id, -$units);
+                }
                 LoanRepaymentAllocation::query()->create([
                     'tenant_id' => $tenantId, 'repayment_id' => $reverse->id,
                     'schedule_id' => $schedule->id, 'component' => $allocation->component,
@@ -250,7 +301,13 @@ class LoanRepaymentService
             $originalAmount = RepaymentAllocator::units((string) $original->amount);
             if ($paidTotal < $originalAmount) throw ValidationException::withMessages(['status' => 'Loan totals cannot be reversed safely.']);
             $loan->total_paid = RepaymentAllocator::decimal($paidTotal - $originalAmount);
-            if ($loan->status === 'closed') { $loan->status = 'active'; $loan->closed_at = null; }
+            $reopened = $loan->status === 'closed';
+            if ($reopened) { $loan->status = 'active'; $loan->closed_at = null; }
+            LoanDelinquency::apply($loan);
+            if ($reopened) {
+                $this->access->record('loan.account.reopened', 'loan_accounts', $loan->id, ['status' => 'closed'],
+                    ['status' => $loan->status, 'reversed_repayment_id' => $original->id]);
+            }
             $loan->version = (int) $loan->version + 1;
             $loan->save();
             $original->update(['status' => 'reversed', 'reversed_by_repayment_id' => $reverse->id,

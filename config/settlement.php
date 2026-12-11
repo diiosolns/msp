@@ -58,10 +58,19 @@ return [
      * GL mappings (acc_gl_mappings.source_event) are configured per institution; configuration
      * {"debit":"channel"} or {"credit":"channel"} replaces that side with the channel account, and
      * {"debit":"expense_category"} uses the expense category's GL account.
+     *
+     * Phase 6 component events (same mapping rules, no channel needed unless the money moves):
+     *   loan.disbursement.fees    Dr loan portfolio / Cr fee income           upfront fees withheld from the payout
+     *   loan.repayment.interest   Dr channel / Cr interest income             interest part of a receipt
+     *   loan.repayment.fees       Dr channel / Cr fee income                  fee part of a receipt
+     *   loan.repayment.penalty    Dr channel / Cr penalty income              penalty part of a receipt
+     *   loan.write_off            Dr loan-loss expense (or allowance) / Cr loan portfolio   principal written off
+     *   loan.recovery             Dr channel / Cr recoveries income           receipt on a written-off loan
      */
     'sources' => [
         'loan_disbursement' => ['event' => 'loan.disbursement', 'direction' => 'outbound', 'module' => 'loans'],
         'loan_repayment' => ['event' => 'loan.repayment', 'direction' => 'inbound', 'module' => 'loans'],
+        'loan_recovery' => ['event' => 'loan.recovery', 'direction' => 'inbound', 'module' => 'loans'],
         'savings_deposit' => ['event' => 'savings.deposit', 'direction' => 'inbound', 'module' => 'savings'],
         'savings_withdrawal' => ['event' => 'savings.withdrawal', 'direction' => 'outbound', 'module' => 'savings'],
         'payment_refund' => ['event' => 'payment.refund', 'direction' => 'outbound', 'module' => 'payments'],

@@ -295,9 +295,14 @@ final class SettlementService
         $policy = $this->policyFor($p);
         $channel = $this->channelGl($p, $policy, $tenant);
         return DB::transaction(function () use ($p, $facts, $channel, $postingDate, $tenant) {
+            $components = DB::table('acc_journal_entries')->where('tenant_id', $tenant)->where('source_module', 'settlement')
+                ->where('source_type', $p->source_type)->where('source_id', $p->source_id)->whereNull('reversed_by_id')->exists()
+                ? null // Retry: the live draft is returned as it is.
+                : $this->sources->journalComponents($facts);
             $journal = $this->domainJournals->draft([
                 'source_module' => 'settlement', 'source_type' => (string) $p->source_type, 'source_id' => (int) $p->source_id,
-                'event' => $facts['event'], 'branch_id' => (int) $p->branch_id, 'amount' => (string) $p->amount,
+                'event' => $facts['event'], 'branch_id' => (int) $p->branch_id, 'amount' => (string) ($facts['journal_amount'] ?? $p->amount),
+                'components' => $components ?? [['event' => $facts['event'], 'amount' => (string) ($facts['journal_amount'] ?? $p->amount)]],
                 'currency' => (string) $p->currency_code, 'posting_date' => $postingDate,
                 'description' => $facts['description'] . ' — ' . $p->transaction_number . ' (' . ($p->provider_reference ?? $p->evidence_reference) . ')',
                 'product_type' => $facts['product_type'], 'product_id' => $facts['product_id'],
@@ -416,7 +421,10 @@ final class SettlementService
             $lines = DB::table('acc_journal_lines')->where('tenant_id', $tenant)->where('journal_entry_id', $journal->id)->get();
             $debit = Decimal::fmt(Decimal::add(...$lines->pluck('debit')->all() ?: ['0']));
             $credit = Decimal::fmt(Decimal::add(...$lines->pluck('credit')->all() ?: ['0']));
-            $add('Journal lines balance and equal the payment', Decimal::eq($debit, $credit) && Decimal::eq($debit, $p->amount), "debit {$debit}, credit {$credit}, payment {$p->amount}");
+            // A multi-component journal (loan disbursement with withheld fees) moves the payment on its channel lines only.
+            $moved = DomainJournalService::channelAmount($journal) ?? $debit;
+            $add('Journal lines balance and the channel lines equal the payment', Decimal::eq($debit, $credit) && Decimal::eq($moved, $p->amount),
+                "debit {$debit}, credit {$credit}, channel {$moved}, payment {$p->amount}");
             $add('Journal references the source record', $journal->source_type === $p->source_type && (int) $journal->source_id === (int) $p->source_id,
                 $journal->source_type . '#' . $journal->source_id);
             if ($journal->status === 'posted') {
@@ -447,6 +455,7 @@ final class SettlementService
         [$table, $payCol, $jCol, $status] = match ($p->source_type) {
             'loan_disbursement' => ['loan_disbursements', 'payment_transaction_id', 'journal_entry_id', 'completed'],
             'loan_repayment' => ['loan_repayments', 'payment_transaction_id', 'journal_entry_id', 'posted'],
+            'loan_recovery' => ['loan_recoveries', 'payment_transaction_id', 'journal_entry_id', 'posted'],
             'savings_deposit', 'savings_withdrawal' => ['savings_transactions', 'payment_transaction_id', 'journal_entry_id', 'posted'],
             'payment_refund' => ['pay_refunds', 'payment_transaction_out_id', null, 'completed'],
             'expense_payment' => ['acc_expenses', 'payment_transaction_id', 'journal_entry_id', 'paid'],

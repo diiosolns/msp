@@ -15,6 +15,8 @@ class LoanDisbursement extends Model
     protected $guarded = ['id'];
     protected function casts(): array { return [
         'amount' => 'decimal:4',
+        'fee_amount' => 'decimal:4',
+        'net_amount' => 'decimal:4',
         'disbursed_at' => 'immutable_datetime',
     ]; }
 

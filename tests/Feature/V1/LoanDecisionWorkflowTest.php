@@ -214,22 +214,36 @@ final class LoanDecisionWorkflowTest extends MariaDbTestCase
         DB::table('client_profiles')->where('id', $this->client)->update(['kyc_status' => 'approved']);
         $this->decideVia('register', 'approver1', $id, ['decision' => 'approved', 'approved_amount' => '500000'])->assertSessionHasNoErrors();
 
-        // The client is suspended after approval: no loan account and no disbursement instruction.
+        // Phase 6 (V1-D46): the final approval opened the undisbursed account exactly once, in the decision transaction.
+        $this->assertSame(1, DB::table('loan_accounts')->where('application_id', $id)->count());
+        $account = DB::table('loan_accounts')->where('application_id', $id)->first();
+        $this->assertSame(['pending_disbursement', '500000.0000', '0.0000'], [$account->status, (string) $account->principal_amount, (string) $account->principal_outstanding]);
+        $this->assertTrue(DB::table('audit_logs')->where('action', 'loan.account.opened')->where('entity_id', $account->id)
+            ->where('after_values', 'like', '%final_approval%')->exists());
+
+        // A legacy approved application without an account (approved before Phase 6): authorised resumption, and the
+        // credit rule still applies. The client is suspended: no account.
+        $legacy = (array) DB::table('loan_applications')->where('id', $id)->first();
+        unset($legacy['id']);
+        $legacyId = DB::table('loan_applications')->insertGetId(array_merge($legacy, ['uuid' => (string) \Illuminate\Support\Str::uuid(),
+            'application_number' => 'LEG-' . $id, 'created_at' => now(), 'updated_at' => now()]));
         DB::table('client_profiles')->where('id', $this->client)->update(['status' => 'suspended']);
         app(\App\Services\Access\PermissionResolver::class)->forget();
         $this->actingAs($this->u['manager']);
         app(\App\Support\TenantContext::class)->set($this->t->id);
         try {
-            app(LoanAccountService::class)->openFromApprovedApplication(LoanApplication::query()->findOrFail($id));
+            app(LoanAccountService::class)->openFromApprovedApplication(LoanApplication::query()->findOrFail($legacyId));
             $this->fail('A loan account was opened for an ineligible client.');
         } catch (ValidationException $e) {
             $this->assertArrayHasKey('application', $e->errors());
         }
-        $this->assertSame(0, DB::table('loan_accounts')->where('application_id', $id)->count());
+        $this->assertSame(0, DB::table('loan_accounts')->where('application_id', $legacyId)->count());
 
         DB::table('client_profiles')->where('id', $this->client)->update(['status' => 'active']);
-        $account = app(LoanAccountService::class)->openFromApprovedApplication(LoanApplication::query()->findOrFail($id));
-        $this->assertSame('pending_disbursement', $account->status);
+        $resumed = app(LoanAccountService::class)->openFromApprovedApplication(LoanApplication::query()->findOrFail($legacyId));
+        $this->assertSame('pending_disbursement', $resumed->status);
+        $this->assertSame($resumed->id, app(LoanAccountService::class)->openFromApprovedApplication(LoanApplication::query()->findOrFail($legacyId))->id, 'retry-safe');
+        $this->assertSame($account->id, app(LoanAccountService::class)->openFromApprovedApplication(LoanApplication::query()->findOrFail($id))->id);
         DB::table('client_profiles')->where('id', $this->client)->update(['kyc_status' => 'pending']);
         $this->as('officer')->post("/loans/applications/{$id}/disburse", ['payment_method' => 'mobile_money'])->assertSessionHasErrors('loan_id');
         $this->assertSame(0, DB::table('loan_disbursements')->where('loan_id', $account->id)->count());

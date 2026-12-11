@@ -19,6 +19,8 @@
                 <div class="col-md-6"><div class="subheader">Branch</div><div>{{ $record->branch?->name ?? '—' }}</div></div>
                 <div class="col-md-6"><div class="subheader">Loan product</div><div>{{ $record->loan?->loanProduct?->name ?? '—' }}</div></div>
                 <div class="col-md-6"><div class="subheader">Amount</div><div class="h3">{{ $record->currency_code }} {{ number_format((float)$record->amount, 2) }}</div></div>
+                <div class="col-md-6"><div class="subheader">Upfront fees withheld</div><div>{{ $record->fee_amount === null ? '—' : $record->currency_code . ' ' . number_format((float) $record->fee_amount, 2) }}</div></div>
+                <div class="col-md-6"><div class="subheader">Net payout</div><div class="fw-semibold">{{ $record->currency_code }} {{ number_format((float) ($record->net_amount ?? $record->amount), 2) }}</div></div>
                 <div class="col-md-6"><div class="subheader">Payment method</div><div>{{ ucwords(str_replace('_',' ', $record->payment_method)) }}</div></div>
                 <div class="col-md-6"><div class="subheader">Destination reference</div><div class="text-break">{{ $record->destination_reference ?: '—' }}</div></div>
                 <div class="col-md-6"><div class="subheader">External reference</div><div class="text-break">{{ $record->external_reference ?: '—' }}</div></div>
@@ -33,6 +35,10 @@
             <div class="mb-3"><div class="subheader">Payment status</div><div>{{ $record->paymentTransaction?->status ?? '—' }}</div></div>
             <div class="mb-3"><div class="subheader">Accounting journal</div><div>{{ $record->journalEntry?->journal_number ?? 'Not linked' }}</div></div>
             <div><div class="subheader">Journal status</div><div>{{ $record->journalEntry?->status ?? '—' }}</div></div>
+            @if($record->status === 'approved' && Route::has('payments.settlements.create'))
+                <a class="btn btn-outline-primary w-100 mt-3" href="{{ route('payments.settlements.create', ['source_type' => 'loan_disbursement', 'source_id' => $record->id]) }}">Open settlement</a>
+                <p class="text-secondary small mt-2 mb-0">The loan becomes active only when the payout is confirmed and its journal is posted; the schedule is generated then from the sanctioned terms.</p>
+            @endif
         </div></div>
         @if($record->status === 'pending_approval' && Route::has('loans.disbursements.approve') && app(\App\Support\TenantAccess::class)->canManage('loans.applications.disburse', (int) $record->branch_id))
         <div class="card"><div class="card-header"><h3 class="card-title">Maker-checker approval</h3></div><div class="card-body">
