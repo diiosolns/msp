@@ -276,6 +276,31 @@ Route::middleware(['auth', 'tenant'])->group(function () {
     Route::get('payments/reconciliations/create',[PaymentReconciliationController::class,'create'])->name('payments.reconciliations.create');
     Route::post('payments/reconciliations',[PaymentReconciliationController::class,'store'])->name('payments.reconciliations.store');
     Route::post('payments/reconciliations/{reconciliation}/approve',[PaymentReconciliationController::class,'approve'])->whereNumber('reconciliation')->name('payments.reconciliations.approve');
+    // Phase 5: provider reconciliation workflow (all branch/tenant scoped in PaymentReconciliationService).
+    Route::prefix('payments/reconciliations/{reconciliation}')->whereNumber('reconciliation')->name('payments.reconciliations.')->group(function () {
+        Route::post('recompute',[PaymentReconciliationController::class,'recompute'])->name('recompute');
+        Route::post('assign',[PaymentReconciliationController::class,'assign'])->name('assign');
+        Route::post('lines/{line}/investigate',[PaymentReconciliationController::class,'investigate'])->whereNumber('line')->name('lines.investigate');
+        Route::post('lines/{line}/rematch',[PaymentReconciliationController::class,'rematch'])->whereNumber('line')->name('lines.rematch');
+        Route::post('lines/{line}/timing',[PaymentReconciliationController::class,'timing'])->whereNumber('line')->name('lines.timing');
+        Route::post('fee-journal',[PaymentReconciliationController::class,'feeJournal'])->name('fee-journal');
+        Route::post('submit',[PaymentReconciliationController::class,'submit'])->name('submit');
+        Route::post('return',[PaymentReconciliationController::class,'returnForCorrection'])->name('return');
+        Route::post('supersede',[PaymentReconciliationController::class,'supersede'])->name('supersede');
+        Route::get('export',[PaymentReconciliationController::class,'export'])->name('export');
+    });
+    // Phase 5: settlement handoff (pending / reconciliation state between external settlement and the ledger).
+    Route::get('payments/settlements',[\App\Http\Controllers\Payments\SettlementController::class,'index'])->name('payments.settlements.index');
+    Route::get('payments/settlements/create',[\App\Http\Controllers\Payments\SettlementController::class,'create'])->name('payments.settlements.create');
+    Route::post('payments/settlements',[\App\Http\Controllers\Payments\SettlementController::class,'store'])->name('payments.settlements.store');
+    Route::prefix('payments/settlements/{settlement}')->whereNumber('settlement')->name('payments.settlements.')->group(function () {
+        Route::get('/',[\App\Http\Controllers\Payments\SettlementController::class,'show'])->name('show');
+        Route::post('evidence',[\App\Http\Controllers\Payments\SettlementController::class,'evidence'])->name('evidence');
+        Route::post('confirm',[\App\Http\Controllers\Payments\SettlementController::class,'confirm'])->name('confirm');
+        Route::post('journal',[\App\Http\Controllers\Payments\SettlementController::class,'journal'])->name('journal');
+        Route::post('complete',[\App\Http\Controllers\Payments\SettlementController::class,'complete'])->name('complete');
+        Route::post('resolve',[\App\Http\Controllers\Payments\SettlementController::class,'resolve'])->name('resolve');
+    });
 
     Route::resource('payments/methods', \App\Http\Controllers\Payments\PaymentMethodController::class)
         ->only(['index', 'show', 'create', 'store', 'edit', 'update'])->names('payments.methods');
@@ -306,6 +331,24 @@ Route::middleware(['auth', 'tenant'])->group(function () {
         ->only(['index', 'show'])->names('accounting.periods');
 
     // Expenses & Vendors
+    Route::post('accounting/expenses/{expense}/approve', [\App\Http\Controllers\Accounting\ExpenseController::class, 'approve'])
+        ->whereNumber('expense')->name('accounting.expenses.approve');
+    // Phase 5: bank reconciliation workflow; literal paths before the resource's {bank_reconciliation}.
+    Route::get('accounting/bank-reconciliations/create', [\App\Http\Controllers\Accounting\BankReconciliationController::class, 'create'])->name('accounting.bank-reconciliations.create');
+    Route::post('accounting/bank-reconciliations', [\App\Http\Controllers\Accounting\BankReconciliationController::class, 'store'])->name('accounting.bank-reconciliations.store');
+    Route::prefix('accounting/bank-reconciliations/{bank_reconciliation}')->whereNumber('bank_reconciliation')->name('accounting.bank-reconciliations.')->group(function () {
+        $c = \App\Http\Controllers\Accounting\BankReconciliationController::class;
+        Route::post('recompute', [$c, 'recompute'])->name('recompute');
+        Route::post('assign', [$c, 'assign'])->name('assign');
+        Route::post('investigate', [$c, 'investigate'])->name('investigate');
+        Route::post('lines/{line}/match', [$c, 'match'])->whereNumber('line')->name('lines.match');
+        Route::post('lines/{line}/adjustment', [$c, 'adjustment'])->whereNumber('line')->name('lines.adjustment');
+        Route::post('submit', [$c, 'submit'])->name('submit');
+        Route::post('return', [$c, 'returnForCorrection'])->name('return');
+        Route::post('approve', [$c, 'approve'])->name('approve');
+        Route::post('supersede', [$c, 'supersede'])->name('supersede');
+        Route::get('export', [$c, 'export'])->name('export');
+    });
     Route::resource('accounting/expenses', \App\Http\Controllers\Accounting\ExpenseController::class)
         ->only(['index', 'show', 'create', 'store', 'edit', 'update'])->names('accounting.expenses');
     Route::resource('accounting/expense-categories', \App\Http\Controllers\Accounting\ExpenseCategoryController::class)

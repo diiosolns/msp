@@ -195,7 +195,7 @@ Probe on a disposable copy of the masked dump (`msp_probe`), GET only, in-proces
 
 ---
 
-## 7. Defect register (Phase 1, updated in Phases 2, 3 and 4)
+## 7. Defect register (Phase 1, updated in Phases 2–5)
 
 Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = broken screen/feature, **L** = hygiene. Tests in `tests/Feature/V1/*Baseline*` pin each confirmed defect and are inverted by the fixing phase.
 
@@ -211,10 +211,10 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | V1‑D08 | B | `php artisan db:seed` (default `DatabaseSeeder`) loads development sample data incl. financial rows | test D08 | 3 ✔ |
 | V1‑D09 | B | Self-registration creates an **active** institution, bypassing platform approval | source `RegisteredUserController::createInstitution` | 3 ✔ (pending by default, D‑4 default) |
 | V1‑D10 | M | 2FA / verify-email / confirm-password / reset-password screens are placeholders posting to `#`; `TwoFactorController` unrouted | blade_forms.json | 3 ✔ partly (reset, verify, confirm real; 2FA honest "unavailable") |
-| V1‑D11 | M | 500s: `users/{user}` with null `last_login_at`; `accounting/bank-reconciliations/{id}` (`BankingDateFilter::apply()` given `HasMany`) | probe | 3/5 |
+| V1‑D11 | M | 500s: `users/{user}` with null `last_login_at`; `accounting/bank-reconciliations/{id}` (`BankingDateFilter::apply()` given `HasMany`) | probe | 3/5 (bank-reconciliation show: 5 ✔) |
 | V1‑D12 | M | Views reference 16 missing route names (client KYC store/update, group member CRUD, disbursement create/store/approve, `verification.send`, …) | blade_forms.json | 3 partly (disbursement create/store/approve, `verification.send`, reset/confirm routes added; KYC create/edit views and group members remain → 4) |
 | V1‑D13 | L | `ScopedRecords::tenantId()` reads request attribute `tenant_id` never set by `ResolveTenant`; the 10 controllers using it are unrouted dead code and would always 403 if routed | source, matrix (no route) | documented (dead code, not routed) |
-| V1‑D14 | **B** | Settlement/posting paths have no caller: `LoanDisbursementService::finalizeConfirmedSettlement`, `LoanRepaymentService::postConfirmed|reverseConfirmed`, `SavingsTransactionService::postConfirmed`, `SavingsInterestService::recordCalculated|postConfirmed`, `PaymentTransactionService::confirmFromProvider|markFailedFromProvider`, `PaymentWebhookService::ingestVerified`; no provider callback route | grep: 0 callers | 4 (needs D‑1) |
+| V1‑D14 | **B** | Settlement/posting paths have no caller: `LoanDisbursementService::finalizeConfirmedSettlement`, `LoanRepaymentService::postConfirmed|reverseConfirmed`, `SavingsTransactionService::postConfirmed`, `SavingsInterestService::recordCalculated|postConfirmed`, `PaymentTransactionService::confirmFromProvider|markFailedFromProvider`, `PaymentWebhookService::ingestVerified`; no provider callback route | grep: 0 callers | 5 ✔ for repayment, savings, refund and expense through the settlement handoff (`SettlementService`); disbursement waits for D46; real provider waits for D‑1 |
 | V1‑D15 | M | No scheduler: notification dispatch, overdue, penalties, interest never run | `routes/console.php`, no `withSchedule` | 5 |
 | V1‑D16 | M | Driver checks hard-code `mysql`; `mariadb` driver breaks a migration and skips engine safeguards (11 checks, incl. journal/cashbox InnoDB guards) | migrate under `mariadb` | 2 ✔ (`MySqlFamily`) |
 | V1‑D17 | **B** | 62 production tables MyISAM (all loan/savings/payment), 0 FKs; schema drift (9 indexes, `report_exports.tenant_id`) | §6 | 2 ✔ (`2026_12_11_000001`, rehearsed; deploy pending approval) |
@@ -229,7 +229,7 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | V1‑D26 | **B** | Float arithmetic on money: penalties, recoveries, write-offs, schedule replacement (2-dp rounding, ±0.01 tolerance on principal), schedule generator, platform journals (`(int)round(float*10000)` wrong above ~9×10¹¹), journal lines silently truncated a fifth decimal, report/dashboard totals | `DecimalTest`, `ScheduleGeneratorTest` | 2 ✔ |
 | V1‑D27 | M | A fresh install on a server whose default engine is MyISAM fails at `2026_11_19_000001` (key > 1000 bytes) — the way production was built | `msp_fresh_myisam` | 2 ✔ (`DB_ENGINE` default InnoDB) |
 | V1‑D28 | M | No unique keys for numbers the app treats as unique (`acc_expenses.expense_number`, `acc_expense_categories.code` — validated in code only; `pay_refunds.refund_reference`) → concurrent duplicates | audit `unenforced_reference` | 2 ✔ (added when data passes) |
-| V1‑D29 | L | Views format amounts with `number_format((float) …, 2)`: display shows two of four decimals | grep views | 3 |
+| V1‑D29 | L | Views format amounts with `number_format((float) …, 2)`: display shows two of four decimals | grep views | 3; 5 ✔ for reconciliation, bank-reconciliation, settlement and expense screens (exact strings) |
 | V1‑D30 | M | Report summaries (`ReportBuilder::summary`, `PortfolioReportService`) add amounts across currencies | source | 5 |
 | V1‑D31 | **B** | KYC decision, document verification and reassignment checked `clients.update` (held by Loan Officer), so the client's maker could approve KYC | `PersonaAccessMatrixTest::test_officer_cannot_decide_kyc_assigned_to_them` | 3 ✔ (`clients.kyc.verify` in client branch) |
 | V1‑D32 | M | `config/tenant_management.php` used non-catalogue codes: institution profile, settings, integrations, number sequences, KYC requirements returned 403 for everyone, owners included, while the sidebar showed them | sidebar test | 3 ✔ |
@@ -248,6 +248,15 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | V1‑D45 | M | Next-of-kin add/edit lacked the branch-level `clients.update` check; KYC submit/decide/verify/reassign validated input before authorizing | persona matrix | 4 ✔ |
 | V1‑D46 | M | `LoanAccountService::openFromApprovedApplication` has no route or caller: an approved application cannot become a loan account from the UI, so disbursement cannot start | grep, route matrix | 5 (with D14 / D‑1) |
 | V1‑D47 | L | Production configuration residue blocks lending for tenant 1: an active fee with method `cash` / event `Charge Event 1`, and KYC requirement "Document Type 1" | `V1_CLIENTS_KYC_LENDING.md` §7 | data fix by institution (no automatic change) |
+| V1‑D48 | **B** | Direction vocabulary differed between services (`in` in repayment verification, `outbound` in disbursement), so no repayment evidence could ever verify; repayment and savings verification did not bind the payment and journal to the record (`source_type`/`source_id`) | `SettlementHandoffTest` | 5 ✔ (`inbound`/`outbound` everywhere; source binding) |
+| V1‑D49 | **B** | `SavingsTransactionService::assertConfirmedEvidence` always threw: savings could never be posted | `test_savings_deposit_posts_only_from_its_own_verified_settlement` | 5 ✔ (real verification) |
+| V1‑D50 | **B** | The posting engine refused every system-generated journal, so no settlement or reconciliation adjustment could reach the ledger through maker/checker | `SettlementHandoffTest`, `BankReconciliationTest` | 5 ✔ (`DomainJournalService`, `assertPostable`) |
+| V1‑D51 | **B** | Webhook ingest relied on the session's tenant context and a *hashed* webhook secret, which cannot verify a signature; there was no callback endpoint | `test_provider_callbacks_…` | 5 ✔ (tenant from `webhook_key`, secret in `encrypted_credentials`, adapter contract, fail-closed) |
+| V1‑D52 | **B** | Provider reconciliation was one-way: no internal-only items, currency, direction, window, fees, import identity or duplicate detection. The header and approval were not branch-scoped. A status edit could "resolve" a line | `ProviderReconciliationTest` | 5 ✔ |
+| V1‑D53 | **B** | Bank reconciliation was read-only: no statement import, balance continuity, book-side matching, timing items, adjustments or approval | `BankReconciliationTest` | 5 ✔ |
+| V1‑D54 | M | Expenses had no approve or pay flow, although `accounting.expenses.approve` exists | `test_expense_approval_and_bank_settlement` | 5 ✔ (approve by non-requester; paid only through settlement) |
+| V1‑D55 | L | Refund decisions did not record `decided_at` | `test_partial_refused_and_over_refunds…` | 5 ✔ |
+| V1‑D56 | M | Late or conflicting provider events after a confirmed settlement had no state: a journal could still be drafted and posted | `test_provider_callbacks_…` | 5 ✔ (`disputed` blocks drafting and posting; independent resolve) |
 
 ---
 
@@ -273,6 +282,11 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | D‑16 | KYC owner override (owner may decide their own or another reviewer's KYC with a reason) | **Phase 4 default implemented:** allowed with reason ≥ 10 characters, recorded as override; setting `kyc.owner_override` |
 | D‑17 | Should an approver of level *n* be allowed to approve a lower amount than level *n‑1*, and should approval limits cumulate per client exposure? | Implemented: lower allowed, never higher; limit is per decision, not per exposure |
 | D‑18 | Production `client_type = 'Lend'` (tenant 5): meaning | Treated as individual for validation; not rewritten |
+| D‑19 | Phase 5 default-role additions: Branch Manager confirms settlements and approves/exports provider reconciliations; Cashier opens settlements; Accountant investigates/exports provider reconciliations and opens settlements | **Phase 5 default implemented** (`config/microfinance_access.php`); confirm per institution |
+| D‑20 | Bank matching is 1:1. Should one statement line match several book lines (batched deposits), and with what tolerance? | Batched deposits appear as exceptions until decided |
+| D‑21 | Domain journals are base-currency only. Is multi-currency settlement needed for V1, and from which exchange-rate source? | Other currencies are refused |
+| D‑22 | Expense tax: post with the expense to the category account (current), or to a separate tax account? | Needs a mapping decision |
+| D‑23 | Defaults: bank match window 7 days, timing items stale after 180 days, callback signature tolerance 300 s, provider cut-off grace per reconciliation | Confirm (`config/settlement.php`) |
 
 ---
 
@@ -293,6 +307,10 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | After Phase 4, MariaDB | 75 tests: 75 passed, 1 incomplete, 0 failed (2 196 assertions), incl. the two-process concurrency test |
 | After Phase 4, MariaDB with `route:cache` + `config:cache` | same result |
 | Phase 4 migration on a copy of `msp_upgrade` | `migrate` → index swapped, row counts unchanged; `migrate:rollback --step=1` → unique key restored; `migrate` again → OK |
+| After Phase 5, SQLite | 93 tests: 25 passed, 68 skipped (MariaDB-only), 1 incomplete, 0 failed |
+| After Phase 5, MariaDB | 93 tests: 93 passed, 1 incomplete, 0 failed (2 795 assertions) |
+| After Phase 5, MariaDB with `route:cache` + `config:cache` | same result |
+| Phase 5 migration on a copy of `msp_upgrade` | additive only: original columns of the 10 touched tables identical (per-row MD5), 4 new tables, rerun no-op, rollback/re-migrate OK (`V1_PAYMENTS_LEDGER_RECONCILIATION.md` §7) |
 
 New tests (`tests/Feature/V1`): `FreshInstallTest` (migrations on production driver, all InnoDB, catalogue seeded, no financial rows), `RouteInventoryTest` (every runtime route present; shadowed registrations detected; committed matrix current), `TenantAccessBaselineTest` (guest redirect, own vs. foreign client, session tenant spoof, suspended membership, suspended institution, platform guard, role grant, defects D03/D05), `ReleaseDefectBaselineTest` (D01, D02, D04, D06, D07, D08). `MariaDbTestCase` refuses any database not named `msp_*test*`.
 
@@ -301,6 +319,24 @@ Missing services in this environment: none required for Phase 1 (mail = array, q
 ---
 
 ## 10. Next phase handoff
+
+### After Phase 5
+
+Phase 5 (payments and general ledger) is described in [`V1_PAYMENTS_LEDGER_RECONCILIATION.md`](V1_PAYMENTS_LEDGER_RECONCILIATION.md):
+- a trusted settlement handoff with per-channel evidence and checker policy, signed callbacks resolved from the integration, retry-safe states and a visible pending, exception and disputed state;
+- domain journals from GL mappings through the existing maker/checker posting;
+- provider and bank reconciliation with two-way comparison, timing items, fees, adjustments, investigation, independent approval, supersession and a signed export.
+
+Defects V1‑D48…D56 (and the remaining parts of D11, D14, D29); decisions D‑19…D‑23.
+New tests: `SettlementHandoffTest`, `ProviderReconciliationTest`, `BankReconciliationTest`; `SchemaUpgradeTest` extended.
+New migration: `2026_12_14_000001_v1_settlement_and_reconciliation`.
+
+Phase 6 inputs:
+- D‑1: provider contract and sandbox credentials, then an adapter class (only remaining step for provider sign-off);
+- D46: opening a loan account from an approved application, which unblocks disbursement settlement (already supported by the handoff);
+- scheduler (D15) and per-currency reports (D30);
+- decisions D‑20…D‑23;
+- tenant 1 residue (D47) and D‑15.
 
 ### After Phase 4
 

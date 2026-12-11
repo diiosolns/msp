@@ -128,7 +128,7 @@ final class MoneyRollbackTest extends MariaDbTestCase
         $this->assertSame('200000.0001', DB::table('loan_repayments')->where('id', $repayment->id)->value('amount'));
 
         $payment = DB::table('pay_transactions')->insertGetId(['tenant_id' => $t->id, 'branch_id' => $t->branch_id, 'uuid' => (string) Str::uuid(),
-            'transaction_number' => 'PT-1', 'direction' => 'in', 'purpose' => 'loan_repayment', 'amount' => '200000.0001', 'currency_code' => 'TZS',
+            'transaction_number' => 'PT-1', 'direction' => 'inbound', 'purpose' => 'loan_repayment', 'source_type' => 'loan_repayment', 'source_id' => $repayment->id, 'amount' => '200000.0001', 'currency_code' => 'TZS',
             'fee_amount' => '0', 'status' => 'completed', 'initiated_at' => now(), 'completed_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
         $journal = $this->postedJournal($t, $accounts, '200000.0001', 'loan_repayment', $repayment->id);
         $post = fn () => $service->postConfirmed($repayment->id, $payment, $journal);

@@ -106,11 +106,40 @@ final class SavingsTransactionService
             return $tx;
         }, 3);
     }
+    /**
+     * Phase 5 (V1-D49): the settlement handoff supplies the evidence; this re-verifies it independently.
+     * Completed payment and posted, unreversed, balanced journal for exactly this savings transaction (source
+     * type/id), branch, amount, the account currency and the right direction; neither consumed elsewhere.
+     */
     private function assertConfirmedEvidence(SavingsTransaction $tx, int $paymentId, int $journalId): void
     {
-        // Fail closed until the payment/accounting integration explicitly supplies verified evidence.
-        // Do not replace with a bare existence check: require settled payment, posted balanced journal,
-        // matching tenant, currency, amount, direction and no duplicate consumption of references.
-        throw ValidationException::withMessages(['payment' => 'Configure verified payment and journal settlement integration before posting savings transactions.']);
+        $tenant = $this->scope->tenantId();
+        $account = $tx->savingsAccount;
+        $type = 'savings_' . $tx->transaction_type;
+        $direction = $tx->transaction_type === 'deposit' ? 'inbound' : 'outbound';
+        $payment = \Illuminate\Support\Facades\DB::table('pay_transactions')->where('tenant_id', $tenant)->where('id', $paymentId)->lockForUpdate()->first();
+        $journal = \Illuminate\Support\Facades\DB::table('acc_journal_entries')->where('tenant_id', $tenant)->where('id', $journalId)->lockForUpdate()->first();
+        $currency = strtoupper((string) $account->currency_code);
+        $paymentOk = $payment && $payment->status === 'completed' && $payment->completed_at
+            && (int) $payment->branch_id === (int) $tx->branch_id && $payment->direction === $direction
+            && strtoupper($payment->currency_code) === $currency && SavingsMoney::units((string) $payment->amount) === SavingsMoney::units((string) $tx->amount)
+            && $payment->source_type === $type && (int) $payment->source_id === (int) $tx->id
+            && ($payment->client_id === null || (int) $payment->client_id === (int) $account->client_id);
+        if (!$paymentOk) {
+            throw ValidationException::withMessages(['payment' => 'A completed payment for this savings transaction, amount, currency and direction is required.']);
+        }
+        $journalOk = $journal && $journal->status === 'posted' && $journal->posted_at && $journal->reversed_by_id === null
+            && (int) $journal->branch_id === (int) $tx->branch_id && strtoupper($journal->currency_code) === $currency
+            && SavingsMoney::units((string) $journal->total_debit) === SavingsMoney::units((string) $journal->total_credit)
+            && SavingsMoney::units((string) $journal->total_debit) === SavingsMoney::units((string) $tx->amount)
+            && $journal->source_type === $type && (int) $journal->source_id === (int) $tx->id;
+        if (!$journalOk) {
+            throw ValidationException::withMessages(['journal' => 'A posted, balanced journal for this savings transaction is required.']);
+        }
+        $used = SavingsTransaction::query()->where('tenant_id', $tenant)->where('id', '<>', $tx->id)
+            ->where(fn ($q) => $q->where('payment_transaction_id', $paymentId)->orWhere('journal_entry_id', $journalId))->exists();
+        if ($used) {
+            throw ValidationException::withMessages(['payment' => 'This settlement evidence is already used by another savings transaction.']);
+        }
     }
 }

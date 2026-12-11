@@ -114,6 +114,21 @@ column definition with its precision. The upgrade tables (`sys_db_upgrade_*`) an
 | After upgrade | **0 differences** (rows, ids, row content, decimal totals by tenant/branch/currency, column types) |
 | Backup restore into a second database | sha256 verified; **0 differences** against the source |
 
+## 4a. Phase 5 migration
+
+`2026_12_14_000001_v1_settlement_and_reconciliation` is additive and resumable. It adds nullable columns,
+four InnoDB tables, named indexes and permission codes, and it keeps foreign-key indexes that InnoDB would
+otherwise drop implicitly. Run `php artisan migrate --force` after the Phase 2–4 migrations, as in §3.
+
+Rehearsal on a copy of `msp_upgrade`:
+- the original columns of every touched table are identical before and after (per-row MD5);
+- a rerun is a no-op;
+- rollback and re-migrate work.
+
+Details and operator configuration (webhook keys, GL mappings) are in
+[`V1_PAYMENTS_LEDGER_RECONCILIATION.md`](V1_PAYMENTS_LEDGER_RECONCILIATION.md) §7. The release snapshot
+`v1_release_schema.json` stays the frozen baseline: Phase 5 objects are reported as `extra_*` info by `v1:schema-audit`.
+
 ## 5. Tests
 
 | Test | Proves |
@@ -125,9 +140,9 @@ column definition with its precision. The upgrade tables (`sys_db_upgrade_*`) an
 
 ## 6. Open items
 
-- Settlement entry points (disbursement finalize, savings posting, payment provider confirmation) were not
-  failure-injected individually: they have no callers yet (V1‑D14) and need a provider decision (D‑1). They
-  use the same single-transaction pattern on tables that are now all InnoDB.
+- Settlement entry points now have callers (Phase 5 settlement handoff). Reconciliation approval is
+  failure-injected (`ProviderReconciliationTest`: whole-database fingerprint unchanged). Repayment posting was
+  already covered here. Disbursement finalisation still has no UI path (V1‑D46).
 - Views still format amounts with `number_format((float) …, 2)`: display only, two decimals (V1‑D29).
 - Report summaries add amounts across currencies (V1‑D30).
 - `unenforced_reference` (15): vendor/client tax and registration numbers, statement references, provider

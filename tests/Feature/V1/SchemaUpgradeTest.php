@@ -22,6 +22,9 @@ use Tests\TestCase;
  */
 final class SchemaUpgradeTest extends TestCase
 {
+    private const PHASE5_PAY_TX_INDEXES = ['pay_tx_settlement_key_unique', 'pay_tx_evidence_unique', 'pay_tx_settlement_status_index',
+        'pay_tx_source_index', 'pay_tx_provider_ref_index', 'pay_tx_recon_population_index'];
+
     private const DB = 'msp_upgrade_test';
     private string $originalDb;
 
@@ -88,6 +91,16 @@ final class SchemaUpgradeTest extends TestCase
         $this->assertSame(count(SchemaAudit::releaseSchema()['foreign_keys']), $this->fkCount());
         $this->assertSame([], DataFingerprint::compare($before, app(DataFingerprint::class)->take()));
         $this->assertSame(1, DB::table('loan_products')->where('tenant_id', $tenant)->count());
+
+        // 4. The later Phase 5 migration is resumable: it re-adds its indexes on the upgraded tables.
+        (require database_path('migrations/2026_12_14_000001_v1_settlement_and_reconciliation.php'))->up();
+        foreach (self::PHASE5_PAY_TX_INDEXES as $name) {
+            $this->assertTrue($this->hasIndex('pay_transactions', $name), $name);
+        }
+        // The only additions are the default roles it provisions for tenants without them (additive, Phase 3 provisioner).
+        $diff = DataFingerprint::compare($before, app(DataFingerprint::class)->take());
+        $this->assertSame([], array_values(array_filter($diff, fn ($d) => !preg_match('/^sys_role(s|_permissions): /', $d))));
+        $this->assertContains('sys_roles: rows 0 -> 13', $diff);
     }
 
     public function test_suspect_rows_are_reported_and_kept_and_constraints_wait_for_review(): void
@@ -173,6 +186,13 @@ final class SchemaUpgradeTest extends TestCase
             }
         }
         DB::statement('DROP TABLE sys_db_upgrade_steps, sys_db_upgrade_findings');
+        // Production predates the Phase 5 settlement indexes, which are only ever created on InnoDB
+        // (the Phase 5 migration runs after this upgrade). MyISAM cannot hold the long non-unique ones.
+        foreach (self::PHASE5_PAY_TX_INDEXES as $name) {
+            if (in_array('pay_transactions', $myisam, true) && $this->hasIndex('pay_transactions', $name)) {
+                DB::statement("ALTER TABLE `pay_transactions` DROP INDEX `{$name}`");
+            }
+        }
         foreach ($myisam as $table) {
             DB::statement("ALTER TABLE `{$table}` ENGINE=MyISAM");
         }

@@ -29,7 +29,7 @@ final class PaymentRefundService
             $this->a->transactions(PayTransaction::query())->findOrFail($r->payment_transaction_id);
             if($r->status!=='pending')throw ValidationException::withMessages(['status'=>'Only pending refunds can be decided.']);
             if((int)$r->requested_by===(int)auth()->id())throw ValidationException::withMessages(['approved_by'=>'Requester cannot approve their own refund.']);
-            $r->update(['status'=>$approve?'approved':'rejected','approved_by'=>auth()->id()]);
+            $r->update(['status'=>$approve?'approved':'rejected','approved_by'=>auth()->id(),'decided_at'=>now()]);
             $this->a->audit('payment.refund.decided','pay_refunds',$r->id,[],['status'=>$r->status]);return $r;
         },3);
     }

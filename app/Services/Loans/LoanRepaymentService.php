@@ -279,10 +279,11 @@ class LoanRepaymentService
             ->where('branch_id', $repayment->branch_id)->where('id', $transactionId)
             ->lockForUpdate()->first();
         if (!$transaction || $transaction->status !== 'completed' || !$transaction->completed_at
-            || $transaction->direction !== 'in'
+            || $transaction->direction !== 'inbound'
+            || $transaction->source_type !== 'loan_repayment' || (int) $transaction->source_id !== (int) $repayment->id
             || $transaction->currency_code !== $repayment->currency_code
             || RepaymentAllocator::units((string) $transaction->amount) !== RepaymentAllocator::units((string) $repayment->amount)) {
-            throw ValidationException::withMessages(['payment_transaction_id' => 'A completed inbound payment of the exact amount and currency is required.']);
+            throw ValidationException::withMessages(['payment_transaction_id' => 'A completed inbound payment for this repayment, of the exact amount and currency, is required.']);
         }
         if ($transaction->client_id !== null && (int) $transaction->client_id !== (int) $repayment->loan->client_id) {
             throw ValidationException::withMessages(['payment_transaction_id' => 'Payment client does not match the loan.']);
@@ -292,6 +293,7 @@ class LoanRepaymentService
             ->lockForUpdate()->first();
         if (!$journal || $journal->status !== 'posted' || !$journal->posted_at
             || $journal->reversed_by_id !== null
+            || $journal->source_type !== 'loan_repayment' || (int) $journal->source_id !== (int) $repayment->id
             || $journal->currency_code !== $repayment->currency_code
             || RepaymentAllocator::units((string) $journal->total_debit) !== RepaymentAllocator::units((string) $journal->total_credit)
             || RepaymentAllocator::units((string) $journal->total_debit) !== RepaymentAllocator::units((string) $repayment->amount)) {
