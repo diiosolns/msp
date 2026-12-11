@@ -3,13 +3,13 @@
 @section('content')
 @php($v1 = $record->workflow === 'v1')
 @php($open = $v1 && in_array($record->status, ['draft','returned'], true))
-@php($badge = ['approved'=>'bg-success-lt','superseded'=>'bg-secondary-lt','submitted'=>'bg-info-lt','returned'=>'bg-orange-lt','draft'=>'bg-warning-lt'])
+@php($ccy = $record->currency_code)
 <div class="container-xl py-3">
 @include('payments.partials.alerts')
 <div class="page-header mb-3"><div class="row align-items-center g-2">
-  <div class="col"><h2 class="page-title">Provider reconciliation #{{ $record->id }} @if($v1)<span class="text-secondary fs-4">v{{ $record->version }}</span>@endif <span class="badge {{ $badge[$record->status] ?? 'bg-secondary-lt' }}">{{ ucfirst(str_replace('_',' ',$record->status)) }}</span></h2>
+  <div class="col"><h2 class="page-title">Provider reconciliation #{{ $record->id }} @if($v1)<span class="text-secondary fs-4">v{{ $record->version }}</span>@endif <x-ui.status :status="$record->status" /></h2>
   @if(!$v1)<p class="text-secondary mb-0">Historical reconciliation recorded before the Phase 5 workflow. It is shown as stored and cannot be approved or changed.</p>@endif</div>
-  <div class="col-auto ms-auto d-flex flex-wrap gap-2">
+  <div class="col-12 col-md-auto ms-md-auto d-print-none msp-actions">
     <a class="btn btn-outline-secondary" href="{{ route('payments.reconciliations.index') }}">Back to register</a>
     @if($v1 && $can['export'] && in_array($record->status,['approved','superseded'],true))<a class="btn btn-outline-primary" href="{{ route('payments.reconciliations.export',$record->id) }}">Download signed-off detail</a>@endif
     @if($open && $can['create'])
@@ -37,12 +37,12 @@
     @if($record->evidence_sha256)<dt class="col-5">Evidence hash</dt><dd class="col-7 font-monospace small text-break">{{ $record->evidence_sha256 }}</dd>@endif
   </dl></div></div></div>
   <div class="col-lg-5"><div class="card"><div class="card-header"><h3 class="card-title">Totals (exact)</h3></div><div class="card-body"><dl class="row mb-0">
-    <dt class="col-7">Statement gross</dt><dd class="col-5 text-end font-monospace">{{ $record->statement_gross ?? $record->settled_amount }}</dd>
-    <dt class="col-7">Statement fees</dt><dd class="col-5 text-end font-monospace">{{ $record->statement_fees ?? '—' }}</dd>
-    <dt class="col-7">Statement net</dt><dd class="col-5 text-end font-monospace">{{ $record->statement_net ?? '—' }}</dd>
-    <dt class="col-7">Internal population</dt><dd class="col-5 text-end font-monospace">{{ $record->internal_total ?? $record->expected_amount }}</dd>
-    <dt class="col-7">Less timing items carried forward</dt><dd class="col-5 text-end font-monospace">{{ $record->timing_total ?? '—' }}</dd>
-    <dt class="col-7 fw-bold">Unexplained difference</dt><dd class="col-5 text-end font-monospace fw-bold {{ ($record->unexplained_difference ?? $record->difference) != 0 ? 'text-danger' : '' }}">{{ $record->unexplained_difference ?? $record->difference }}</dd>
+    <dt class="col-7">Statement gross</dt><dd class="col-5 text-end"><x-ui.money :amount="$record->statement_gross ?? $record->settled_amount" :currency="$ccy" /></dd>
+    <dt class="col-7">Statement fees</dt><dd class="col-5 text-end"><x-ui.money :amount="$record->statement_fees" :currency="$ccy" /></dd>
+    <dt class="col-7">Statement net</dt><dd class="col-5 text-end"><x-ui.money :amount="$record->statement_net" :currency="$ccy" /></dd>
+    <dt class="col-7">Internal population</dt><dd class="col-5 text-end"><x-ui.money :amount="$record->internal_total ?? $record->expected_amount" :currency="$ccy" /></dd>
+    <dt class="col-7">Less timing items carried forward</dt><dd class="col-5 text-end"><x-ui.money :amount="$record->timing_total" :currency="$ccy" /></dd>
+    <dt class="col-7 fw-bold">Unexplained difference</dt><dd class="col-5 text-end fw-bold {{ ($record->unexplained_difference ?? $record->difference) != 0 ? 'text-danger' : '' }}"><x-ui.money :amount="$record->unexplained_difference ?? $record->difference" :currency="$ccy" /></dd>
     <dt class="col-7 fw-bold">Open exceptions</dt><dd class="col-5 text-end fw-bold {{ ($record->exception_count ?? 0) > 0 ? 'text-danger' : '' }}">{{ $record->exception_count ?? '—' }}</dd>
   </dl>
   @if($v1 && ($record->exception_count ?? 0) > 0)<div class="alert alert-warning mt-3 mb-0">Approval is blocked while any exception is open, even if the totals net to zero.</div>@endif
@@ -78,16 +78,16 @@
 @endif
 
 <div class="card"><div class="card-header"><h3 class="card-title">Lines</h3><div class="card-actions"><a href="{{ request()->fullUrlWithQuery(['only'=>'exceptions']) }}" class="btn btn-sm {{ $filter==='exceptions'?'btn-primary':'btn-outline-primary' }}">Exceptions only</a> <a href="{{ request()->fullUrlWithQuery(['only'=>'all']) }}" class="btn btn-sm {{ $filter==='all'?'btn-primary':'btn-outline-primary' }}">All</a></div></div>
-<div class="table-responsive"><table class="table card-table table-vcenter table-sm"><thead><tr><th>Side</th><th>#</th><th>Reference</th><th>Type</th><th>Time (UTC)</th><th class="text-end">Gross</th><th class="text-end">Fee</th><th class="text-end">Net</th><th>Internal payment</th><th class="text-end">Internal</th><th class="text-end">Difference</th><th>Status</th><th>Investigation</th></tr></thead><tbody>
+<div class="table-responsive"><table class="table card-table table-vcenter table-sm msp-stack"><thead><tr><th>Side</th><th>#</th><th>Reference</th><th>Type</th><th>Time (UTC)</th><th class="text-end">Gross</th><th class="text-end">Fee</th><th class="text-end">Net</th><th>Internal payment</th><th class="text-end">Internal</th><th class="text-end">Difference</th><th>Status</th><th>Investigation</th></tr></thead><tbody>
 @forelse($lines as $line)
 <tr class="{{ $line->exception ? 'table-danger' : '' }}">
   <td>{{ $line->side ?? 'statement' }}</td><td>{{ $line->line_no }}</td><td class="text-break">{{ $line->provider_reference }}</td><td>{{ $line->entry_type }}</td>
   <td class="small">{{ $line->transaction_at }}</td>
-  <td class="text-end font-monospace">{{ $line->gross_amount ?? $line->provider_amount }}</td><td class="text-end font-monospace">{{ $line->fee_amount }}</td><td class="text-end font-monospace">{{ $line->net_amount }}</td>
+  <td class="text-end"><x-ui.money :amount="$line->gross_amount ?? $line->provider_amount" /></td><td class="text-end"><x-ui.money :amount="$line->fee_amount" /></td><td class="text-end"><x-ui.money :amount="$line->net_amount" /></td>
   <td>{{ $line->transaction_number ?? ($line->payment_transaction_id ? '#'.$line->payment_transaction_id : '—') }}</td>
-  <td class="text-end font-monospace">{{ $line->internal_amount }}</td><td class="text-end font-monospace">{{ $line->difference }}</td>
-  <td><span class="badge {{ $line->exception ? 'bg-danger-lt' : 'bg-success-lt' }}">{{ str_replace('_',' ',(string)$line->match_status) }}</span>@if($line->resolution)<div class="small text-secondary">{{ $line->resolution }}: {{ $line->resolution_note }}</div>@endif</td>
-  <td style="min-width:16rem">
+  <td class="text-end"><x-ui.money :amount="$line->internal_amount" /></td><td class="text-end"><x-ui.money :amount="$line->difference" /></td>
+  <td><x-ui.status :status="$line->exception ? 'exception' : 'matched'" :label="str_replace('_',' ',(string)$line->match_status)" />@if($line->resolution)<div class="small text-secondary">{{ $line->resolution }}: {{ $line->resolution_note }}</div>@endif</td>
+  <td class="msp-line-actions">
     @if($line->investigation_note)<div class="small text-secondary" style="white-space:pre-line">{{ $line->investigation_note }}</div>@endif
     @if($v1 && in_array($record->status,['draft','returned','submitted'],true) && $can['investigate'])
       <form method="POST" action="{{ route('payments.reconciliations.lines.investigate',[$record->id,$line->id]) }}" class="d-flex gap-1 mt-1">@csrf<input class="form-control form-control-sm" name="note" placeholder="Note / evidence ref" required><button class="btn btn-sm btn-outline-secondary">Add</button></form>

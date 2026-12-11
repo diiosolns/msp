@@ -82,7 +82,7 @@ final class BankReconciliationTest extends MariaDbTestCase
             'B DEP-200 debit 200.0000 matched',
             'B CHQ-100 credit 100.0000 outstanding',
         ], $this->lineList($feb));
-        $this->as('acc')->get(route('accounting.bank-reconciliations.show', $feb))->assertOk()->assertSee('1100.0000')->assertSee('outstanding payment');
+        $this->as('acc')->get(route('accounting.bank-reconciliations.show', $feb))->assertOk()->assertSee('1,100.0000')->assertSee('outstanding payment');
 
         // Maker/checker: the preparer cannot approve; an independent accountant can, after submission.
         $this->as('acc')->post(route('accounting.bank-reconciliations.submit', $feb), ['lock_version' => $this->lock('acc_bank_reconciliations', $feb)])->assertSessionHasNoErrors();

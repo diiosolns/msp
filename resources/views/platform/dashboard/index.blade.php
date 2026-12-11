@@ -56,6 +56,7 @@
     </div>
 </div>
 @endsection
+@include('partials.assets.charts')
 @push('scripts')
     @include('platform.dashboard.partials.chart-scripts')
 @endpush

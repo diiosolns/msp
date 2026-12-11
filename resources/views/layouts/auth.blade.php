@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-msp-i18n="{{ \App\Support\Ui\Asset::scriptStrings() }}">
   <head>
     <!-- BEGIN META -->
     <meta charset="utf-8" />
@@ -8,7 +8,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>@yield('title', config('app.name', 'Microfinance Management System'))</title>
-    <meta name="description" content="Premium and Open Source dashboard template with responsive and high quality UI." />
+    <meta name="description" content="{{ config('app.name', 'Microfinance Management System') }}" />
 
     <link rel="icon" href="{{ asset('assets/favicon.ico') }}" type="image/x-icon" />
     <link rel="shortcut icon" href="{{ asset('assets/favicon.ico') }}" type="image/x-icon" />
@@ -18,18 +18,10 @@
     <link href="{{ asset('assets/tabler/dist/css/tabler.min.css') }}" rel="stylesheet" />
     <!-- END GLOBAL MANDATORY STYLES -->
 
-    <!-- BEGIN PLUGINS STYLES -->
-    <link href="{{ asset('assets/tabler/dist/css/tabler-flags.min.css') }}" rel="stylesheet" />
-    <link href="{{ asset('assets/tabler/dist/css/tabler-socials.min.css') }}" rel="stylesheet" />
-    <link href="{{ asset('assets/tabler/dist/css/tabler-payments.min.css') }}" rel="stylesheet" />
-    <link href="{{ asset('assets/tabler/dist/css/tabler-vendors.min.css') }}" rel="stylesheet" />
-    <link href="{{ asset('assets/tabler/dist/css/tabler-marketing.min.css') }}" rel="stylesheet" />
+    <!-- Theme settings (accent, base, radius, font) and shared interface styles (Phase 7B) -->
     <link href="{{ asset('assets/tabler/dist/css/tabler-themes.min.css') }}" rel="stylesheet" />
-    <!-- END PLUGINS STYLES -->
-
-    <!-- BEGIN DEMO STYLES -->
-    <!-- <link href="./preview/css/demo.min.css" rel="stylesheet" /> -->
-    <!-- END DEMO STYLES -->
+    <link href="{{ \App\Support\Ui\Asset::url('assets/msp/msp.css') }}" rel="stylesheet" />
+    @stack('styles')
   </head>
 
   <body>
@@ -45,7 +37,9 @@
 
     <!-- BEGIN GLOBAL MANDATORY SCRIPTS -->
     <script src="{{ asset('assets/tabler/dist/js/tabler.min.js') }}" defer></script>
+    <script src="{{ \App\Support\Ui\Asset::url('assets/msp/msp.js') }}" defer></script>
     <!-- END GLOBAL MANDATORY SCRIPTS -->
+    @stack('scripts')
 
     <!-- BEGIN PAGE SCRIPTS -->
 

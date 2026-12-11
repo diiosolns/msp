@@ -21,6 +21,17 @@ Learn how to sign in, identify your workspace, and navigate the system.
 2. Use page filters to choose a branch and reporting period.
 3. Use the breadcrumb or dashboard to return to the main workspace.
 
+### Page layout, loading and submitting
+
+1. Each page shows a breadcrumb trail above the title (only links you may open), the title with the record's status, and the page's actions on the right (below the title on a phone).
+2. Amounts are shown with their currency, right-aligned. Negative amounts are red and start with a minus sign.
+3. On a phone, wide tables become one block per row, each value labelled with its column; nothing is hidden. Some tables scroll sideways instead: focus them and use the arrow keys.
+4. A thin bar at the top of the window appears when a page takes a moment to open. It does not measure progress; press Esc to hide it.
+5. When you submit a form, the button you pressed changes to what is happening, for example "Submitting for approval…". Pressing it again does nothing. The record is only "Posted" or "Approved" when the next page says so.
+6. If a submission takes longer than 15 seconds, a notice tells you not to submit again. Open the record or its register (use **Check status** where shown) and look for your reference before trying anything else. A payment, deposit or withdrawal is never sent twice by the page itself.
+7. If a form has an error, the page returns with your entries kept, and the cursor in the first field to correct, with the message under it.
+8. Theme settings (colour, font, corner style) open from the brush icon in the top bar, or from your user menu on a phone.
+
 ### First-time checklist
 
 1. Update your name, phone number and password from My Profile.

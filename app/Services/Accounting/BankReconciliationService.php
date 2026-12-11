@@ -84,7 +84,9 @@ final class BankReconciliationService
 
     public function lines(AccBankReconciliation $reconciliation, Request $request)
     {
-        $dates = BankingDateFilter::resolve($request);
+        // Phase 7B: the reconciliation already bounds its lines to its own period. The register's default
+        // "this month" filter hid every line of an earlier period, exceptions included; filter only on request.
+        $dates = $request->filled('period') ? BankingDateFilter::resolve($request) : null;
         $q = $reconciliation->accBankStatementLines()->getQuery()->where('tenant_id', $this->access->tenantId())
             ->with(['matchedJournalLine:id,journal_entry_id,account_id,debit,credit']);
         if ($request->filled('line_status')) $q->where('match_status', $request->query('line_status'));
@@ -92,7 +94,7 @@ final class BankReconciliationService
             $term = trim((string) $request->query('line_q'));
             $q->where(fn ($x) => $x->where('reference', 'like', "%{$term}%")->orWhere('description', 'like', "%{$term}%"));
         }
-        return BankingDateFilter::apply($q, 'transaction_date', $dates)->orderBy('transaction_date')->orderBy('line_no')->orderBy('id')->paginate(200)->withQueryString();
+        return ($dates ? BankingDateFilter::apply($q, 'transaction_date', $dates) : $q)->orderBy('transaction_date')->orderBy('line_no')->orderBy('id')->paginate(200)->withQueryString();
     }
 
     public function bookItems(int $id)

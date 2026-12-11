@@ -313,6 +313,42 @@
         ->filter(static fn (array $section): bool => !empty($section['items']))
         ->values()->all();
 
+    /*
+     * Phase 7B breadcrumbs: the visible navigation item that best matches the current route (same route, or the
+     * longest shared route prefix such as savings.accounts.* for savings.accounts.show). Built from the filtered
+     * menu above, so a crumb only ever links to a page this user may open. Rendered by partials.breadcrumbs.
+     */
+    $currentRoute = (string) (request()->route()?->getName() ?? '');
+    $crumbBest = null;
+    $crumbScore = 0;
+    foreach ($menuSections as $crumbSection) {
+        foreach ($crumbSection['items'] as $crumbItem) {
+            $leaves = isset($crumbItem['items']) ? array_map(fn ($l) => [$l, $crumbItem['title']], $crumbItem['items']) : [[$crumbItem, null]];
+            foreach ($leaves as [$leaf, $group]) {
+                $r = (string) ($leaf['route'] ?? '');
+                if ($r === '' || $currentRoute === '') {
+                    continue;
+                }
+                $prefix = implode('.', array_slice(explode('.', $r), 0, -1));
+                $score = $r === $currentRoute ? 1000
+                    : ($prefix !== '' && str_starts_with($currentRoute, $prefix . '.') ? substr_count($prefix, '.') + 1 + (str_ends_with($r, '.index') ? .5 : 0) : 0);
+                if ($score > $crumbScore) {
+                    [$crumbScore, $crumbBest] = [$score, ['section' => $crumbSection['section'], 'group' => $group, 'leaf' => $leaf]];
+                }
+            }
+        }
+    }
+    $crumbs = [];
+    if ($crumbBest && $currentRoute !== ($mode === 'platform' ? 'platform.dashboard' : 'tenant.dashboard')) {
+        $crumbs[] = ['label' => $crumbBest['section']];
+        if ($crumbBest['group']) {
+            $crumbs[] = ['label' => $crumbBest['group']];
+        }
+        $crumbs[] = ['label' => $crumbBest['leaf']['title'], 'url' => $crumbBest['leaf']['route'] === $currentRoute ? null : route($crumbBest['leaf']['route']),
+            'current' => $crumbBest['leaf']['route'] === $currentRoute];
+    }
+    request()->attributes->set('msp.breadcrumbs', $crumbs);
+
     $active = static fn (array $item): bool =>
         !empty($item['route']) && request()->routeIs($item['route'], $item['route'] . '.*');
     $enabledChild = static fn (array $item): bool => $allowed($item);

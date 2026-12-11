@@ -1,0 +1,121 @@
+/*!
+ * MSP shared interface styles (Phase 7B). Layered on Tabler; uses its CSS variables so the theme settings
+ * (colour scheme, accent, radius, font) keep working. No build step: served as a static file.
+ */
+
+/* ---------------------------------------------------------------- navigation progress (delayed, indeterminate) */
+.msp-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 2000;
+  height: 3px;
+  overflow: hidden;
+  pointer-events: none; /* never blocks the page */
+  opacity: 0;
+  transition: opacity .15s linear;
+}
+.msp-progress.is-active { opacity: 1; }
+.msp-progress::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 35%;
+  background: var(--tblr-primary);
+  animation: msp-indeterminate 1.1s ease-in-out infinite;
+}
+@keyframes msp-indeterminate {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(290%); }
+}
+
+/* ---------------------------------------------------------------- submit feedback */
+.msp-pending { cursor: progress; pointer-events: auto; }
+.msp-pending.btn { opacity: .85; }
+.msp-pending .msp-spinner { vertical-align: -.125em; }
+form[aria-busy="true"] .msp-pending:focus-visible { outline: 2px solid var(--tblr-primary); outline-offset: 2px; }
+
+/* ---------------------------------------------------------------- busy regions and skeletons (future async panels) */
+[aria-busy="true"].msp-region { position: relative; }
+.msp-skeleton {
+  display: block;
+  min-height: 1rem;
+  border-radius: var(--tblr-border-radius);
+  background: linear-gradient(90deg, var(--tblr-bg-surface-secondary) 25%, var(--tblr-border-color-translucent) 50%, var(--tblr-bg-surface-secondary) 75%);
+  background-size: 200% 100%;
+  animation: msp-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes msp-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* ---------------------------------------------------------------- page hierarchy */
+.msp-breadcrumb { padding-top: 1rem; }
+.msp-breadcrumb .breadcrumb { margin-bottom: 0; font-size: .8125rem; }
+.msp-breadcrumb + .msp-flash > .alert:first-child,
+.msp-breadcrumb ~ .container-xl:first-of-type { margin-top: 0; }
+.page-title { line-height: 1.3; }
+.page-title .badge { vertical-align: middle; font-size: .75rem; }
+/* Primary action group in a page header wraps under the title on small screens instead of overflowing. */
+.msp-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+
+/* ---------------------------------------------------------------- money and figures */
+.msp-money, td.text-end, th.text-end, .text-end.font-monospace, .table td.font-monospace {
+  font-variant-numeric: tabular-nums;
+}
+.msp-money { white-space: nowrap; text-align: right; }
+.msp-money .msp-ccy { color: var(--tblr-secondary); font-size: .8em; margin-inline-end: .25em; font-family: var(--tblr-font-sans-serif); }
+.msp-negative { color: var(--tblr-danger); }
+dl.msp-figures { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .35rem 1rem; margin: 0; }
+dl.msp-figures dt { font-weight: var(--tblr-font-weight-medium); }
+dl.msp-figures dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+dl.msp-figures .msp-total { border-top: 1px solid var(--tblr-border-color); padding-top: .35rem; font-weight: var(--tblr-font-weight-bold); }
+
+/* Status badges carry text; colour is never the only signal. */
+.badge.msp-status::before { content: ""; display: inline-block; width: .45em; height: .45em; border-radius: 50%; background: currentColor; margin-inline-end: .35em; vertical-align: .1em; }
+
+/* ---------------------------------------------------------------- forms */
+.form-label .text-danger, .form-label.required::after { font-weight: normal; }
+.invalid-feedback { display: block; }
+.form-control.is-invalid ~ .invalid-feedback, .form-select.is-invalid ~ .invalid-feedback { margin-top: .25rem; }
+.card-body .row.g-2.align-items-end > .col-auto > .btn { white-space: nowrap; }
+
+/* ---------------------------------------------------------------- tables */
+.table-responsive.msp-scrolls {
+  background:
+    linear-gradient(to right, var(--tblr-bg-surface) 30%, transparent) left center / 2rem 100% no-repeat local,
+    linear-gradient(to left, var(--tblr-bg-surface) 30%, transparent) right center / 2rem 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgba(0, 0, 0, .14), transparent) left center / .75rem 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgba(0, 0, 0, .14), transparent) right center / .75rem 100% no-repeat scroll;
+}
+.table-responsive[tabindex="0"]:focus-visible { outline: 2px solid var(--tblr-primary); outline-offset: -2px; }
+
+td.msp-line-actions { min-width: 16rem; }
+
+/* Labelled rows on small screens: every column stays, each value is preceded by its header. */
+@media (max-width: 767.98px) {
+  table.msp-stack.msp-labelled thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  table.msp-stack.msp-labelled, table.msp-stack.msp-labelled tbody, table.msp-stack.msp-labelled tr, table.msp-stack.msp-labelled td { display: block; width: 100%; }
+  table.msp-stack.msp-labelled tr { border-bottom: 1px solid var(--tblr-border-color); padding: .5rem 0; }
+  table.msp-stack.msp-labelled td { display: flex; justify-content: space-between; gap: 1rem; border: 0; padding: .2rem 1rem; text-align: right; }
+  table.msp-stack.msp-labelled td::before { content: attr(data-label); flex: 0 0 40%; text-align: left; color: var(--tblr-secondary); font-size: .75rem; text-transform: uppercase; letter-spacing: .02em; }
+  table.msp-stack.msp-labelled td:not([data-label])::before, table.msp-stack.msp-labelled td[data-label=""]::before { content: none; }
+  table.msp-stack.msp-labelled td[colspan] { justify-content: center; text-align: center; }
+  table.msp-stack.msp-labelled td > form, table.msp-stack.msp-labelled td > .d-flex { flex: 1 1 auto; justify-content: flex-end; }
+  table.msp-stack.msp-labelled td.msp-line-actions { display: block; min-width: 0; text-align: left; }
+  table.msp-stack.msp-labelled td.msp-line-actions::before { display: block; margin-bottom: .25rem; }
+  .msp-stack-wrap.table-responsive { overflow-x: visible; }
+}
+
+/* ---------------------------------------------------------------- theme settings trigger (was a floating button over content) */
+.msp-settings-trigger { color: inherit; }
+
+/* ---------------------------------------------------------------- motion */
+@media (prefers-reduced-motion: reduce) {
+  .msp-progress { transition: none; }
+  .msp-progress::before { animation: none; width: 100%; opacity: .6; }
+  .msp-skeleton { animation: none; }
+  .msp-pending .spinner-border, .msp-spinner { animation: none; border-right-color: currentColor; opacity: .6; }
+}
+
+/* ---------------------------------------------------------------- print: interface chrome never prints */
+@media print {
+  .msp-progress, .msp-breadcrumb, .msp-slow, #msp-live { display: none !important; }
+}

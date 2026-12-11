@@ -6,7 +6,7 @@
     <div class="row"><div class="col-lg-8">
         <div class="alert alert-warning">This form creates a <strong>pending instruction only</strong>. It does not send money, mark the loan as disbursed or post accounting entries.</div>
         @if($errors->any())<div class="alert alert-danger"><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
-        <form method="POST" action="{{ route('loans.disbursements.store') }}" class="card">
+        <form method="POST" action="{{ route('loans.disbursements.store') }}" class="card" data-msp-check-url="{{ route('loans.disbursements.index') }}">
             @csrf
             <div class="card-header"><h3 class="card-title">Payment instruction</h3></div>
             <div class="card-body"><div class="row g-3">

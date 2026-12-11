@@ -356,8 +356,8 @@
     </div>
 </div>
 
-<link href="{{ asset('assets/libs/tom-select/dist/css/tom-select.bootstrap5.min.css') }}" rel="stylesheet">
-<script src="{{ asset('assets/libs/tom-select/dist/js/tom-select.complete.min.js') }}"></script>
+@include('partials.assets.tom-select')
+@push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     const initialize = (root = document) => {
@@ -384,5 +384,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 </script>
+@endpush
 
 @endsection

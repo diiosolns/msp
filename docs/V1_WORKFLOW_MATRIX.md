@@ -250,7 +250,7 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | V1‑D26 | **B** | Float arithmetic on money: penalties, recoveries, write-offs, schedule replacement (2-dp rounding, ±0.01 tolerance on principal), schedule generator, platform journals (`(int)round(float*10000)` wrong above ~9×10¹¹), journal lines silently truncated a fifth decimal, report/dashboard totals | `DecimalTest`, `ScheduleGeneratorTest` | 2 ✔ |
 | V1‑D27 | M | A fresh install on a server whose default engine is MyISAM fails at `2026_11_19_000001` (key > 1000 bytes) — the way production was built | `msp_fresh_myisam` | 2 ✔ (`DB_ENGINE` default InnoDB) |
 | V1‑D28 | M | No unique keys for numbers the app treats as unique (`acc_expenses.expense_number`, `acc_expense_categories.code` — validated in code only; `pay_refunds.refund_reference`) → concurrent duplicates | audit `unenforced_reference` | 2 ✔ (added when data passes) |
-| V1‑D29 | L | Views format amounts with `number_format((float) …, 2)`: display shows two of four decimals | grep views | 3; 5 ✔ for reconciliation, bank-reconciliation, settlement and expense screens (exact strings) |
+| V1‑D29 | L | Views format amounts with `number_format((float) …, 2)`: display shows two of four decimals | grep views | 3; 5 ✔ for reconciliation, bank-reconciliation, settlement and expense screens (exact strings); 7B ✔ loan account, client collateral and refund screens (`x-ui.money`, rounding on digits). 146 uses in 88 other views remain |
 | V1‑D30 | M | Report summaries (`ReportBuilder::summary`, `PortfolioReportService`) add amounts across currencies | source | 5 |
 | V1‑D31 | **B** | KYC decision, document verification and reassignment checked `clients.update` (held by Loan Officer), so the client's maker could approve KYC | `PersonaAccessMatrixTest::test_officer_cannot_decide_kyc_assigned_to_them` | 3 ✔ (`clients.kyc.verify` in client branch) |
 | V1‑D32 | M | `config/tenant_management.php` used non-catalogue codes: institution profile, settings, integrations, number sequences, KYC requirements returned 403 for everyone, owners included, while the sidebar showed them | sidebar test | 3 ✔ |
@@ -297,6 +297,15 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | V1‑D73 | **B** | No default role could approve, post, cancel or reverse savings transactions, nor approve accounts (codes missing from roles or catalogue) | persona matrix | 7 ✔ (codes `savings.accounts.approve`, `savings.transactions.reverse`; D‑34 grants) |
 | V1‑D74 | M | Journal follow-up hooks (loans, savings) and automatic settlement completion caught only refusals: an unexpected error after the journal was posted surfaced as a 500 and skipped the remaining hooks | `SavingsRollbackTest` | 7 ✔ (all failures recorded as pending, unexpected ones reported; the record's own button applies them later) |
 | V1‑D75 | **B** | Accounts with stored balances not backed by any posted transaction (production tenants 1–3) could be withdrawn from and accrue interest | rehearsal, `test_legacy_balances…` | 7 ✔ (refused until reconciled; nothing rewritten) |
+| V1‑D76 | M | The tenant/platform layout had no `@stack('scripts')`: the charts pushed by the platform dashboard and the tenant dashboard trend never rendered | Phase 7B audit, `InterfaceLayoutTest` | 7B ✔ (`styles`/`scripts` stacks; charts render once, also after history navigation) |
+| V1‑D77 | M | Every authenticated page loaded ApexCharts, jsvectormap, two world maps (1.1 MiB) and 10 Tabler demo chart/map initialisers for elements that no view contains | capture `before` | 7B ✔ (16 → 8 requests, 2.26 → 0.99 MiB per page; chart library only where charts are drawn) |
+| V1‑D78 | L | `assets/tabler/preview/css/demo.min.css` does not exist: one 404 on every page (tenant, platform, sign-in, marketing) | capture `before` | 7B ✔ (removed; marketing layout uses `msp.css`) |
+| V1‑D79 | M | Ten client, KYC, document and journal views referenced Tom Select under a non-existent `assets/libs/` path (and a non-existent `complete` build): enhanced selects never loaded | capture `before` (2 extra 404s) | 7B ✔ (shared partial with the shipped files, pushed once) |
+| V1‑D80 | M | The bank reconciliation detail applied the register's default "this month" date filter to its own statement lines, so a reconciliation of an earlier period showed "No statement lines" | staging dataset | 7B ✔ (period filter only when requested) |
+| V1‑D81 | L | The floating theme-settings button sat over page content (it covered reconciliation totals on phones) | screenshots | 7B ✔ (navbar button and user-menu entry; same panel) |
+| V1‑D82 | M | `x-forms.money` used `type=number step=0.01` (refusing 4-decimal amounts), its label was not linked and it showed no error; other form components did not link errors to fields | component review | 7B ✔ (`inputmode=decimal` pattern, `aria-invalid`/`aria-describedby`, linked labels) |
+| V1‑D83 | M | On phones the reconciliation, savings and loan line tables cut off the amount, status and action columns | screenshots | 7B ✔ (`msp-stack` labelled rows; acceptance at 390 px) |
+| V1‑D84 | L | Demo leftovers in the shared layout: Tabler marketing meta description and the demo "report" modal | layout review | 7B ✔ (application name; modal removed) |
 
 ---
 
@@ -339,6 +348,10 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | D‑33 | Production savings data: tenants 1–3 accounts carry pre-V1 rows (`credit`/`active`) and unbacked balances; tenant 5's product has `interest_calculation = 'SAV'`, frequency `'12'` | Refused until the institution reconciles them (opening balances through a reviewed journal and deposit) or corrects the product; no automatic change (D‑7) |
 | D‑34 | **Phase 7 default implemented:** Branch Manager approves accounts and transactions, closes, cancels and releases holds; Cashier posts and cancels; Accountant reverses and accrues/capitalises interest | Confirm role defaults |
 | D‑35 | Automatic daily accrual (scheduler) | Manual "Accrue" button meanwhile; same dependency as D‑28 |
+| D‑36 | **Phase 7B default implemented:** pending labels are derived from the button text in English ("Submit for approval" → "Submitting for approval…"); other locales show "Working…" unless a view sets `data-pending-label`. The application has no translation files | Confirm, or supply translations for the strings in `App\Support\Ui\Asset::scriptStrings()` |
+| D‑37 | **Phase 7B default implemented:** on-screen amounts use thousands separators and the stored decimals; key screens round to 2 decimals on the digits where the old view showed 2. Exports, signed-off files and evidence hashes are unchanged | Confirm the display convention (and whether TZS should show decimals at all) |
+| D‑38 | No screen loads data asynchronously, so the async-panel rules (busy region, skeleton, stale-response discard, retry) have no subject. Styles exist; no page was converted to AJAX | Name any panel that should refresh in place in V1 |
+| D‑39 | The Tabler theme-settings panel is kept as shipped (all its options). It is now opened from the navbar instead of a floating button | Confirm, or restrict options to the institution's branding |
 
 ---
 
@@ -371,6 +384,11 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | After Phase 7, MariaDB | 107 tests: 106 passed, 1 incomplete, 0 failed (4 076 assertions), incl. the savings concurrency and rollback tests |
 | After Phase 7, MariaDB with `route:cache` + `config:cache` | same result |
 | Phase 7 migration on a copy of `msp_upgrade` | additive only: original columns of the 5 savings tables identical (per-row MD5), rollback/re-migrate 0 fingerprint differences (122 tables), rerun no-op, all indexes present, no audit blocker (`V1_SAVINGS_LIFECYCLE.md` §6) |
+| After Phase 7B, SQLite | 113 tests: 25 passed, 88 skipped (MariaDB-only), 1 incomplete, 0 failed |
+| After Phase 7B, MariaDB | 113 tests: 112 passed (1 skipped: the staging builder, which runs only with `V1_UI_STAGING=1`), 1 incomplete, 0 failed (4 173 assertions) |
+| After Phase 7B, MariaDB with `route:cache` + `config:cache` | same result |
+| Phase 7B browser acceptance (`tools/v1/ui/acceptance.mjs`, Chromium, staging copy) | 28/28 checks passed (`V1_INTERFACE.md` §6) |
+| Phase 7B before/after capture (`tools/v1/ui/capture.mjs`, cache disabled, 7 screens × 2 devices) | ordinary pages 16 → 8 requests, 2.26 → 0.99 MiB; no console errors (`V1_INTERFACE.md` §2) |
 
 New tests (`tests/Feature/V1`): `FreshInstallTest` (migrations on production driver, all InnoDB, catalogue seeded, no financial rows), `RouteInventoryTest` (every runtime route present; shadowed registrations detected; committed matrix current), `TenantAccessBaselineTest` (guest redirect, own vs. foreign client, session tenant spoof, suspended membership, suspended institution, platform guard, role grant, defects D03/D05), `ReleaseDefectBaselineTest` (D01, D02, D04, D06, D07, D08). `MariaDbTestCase` refuses any database not named `msp_*test*`.
 
@@ -379,6 +397,24 @@ Missing services in this environment: none required for Phase 1 (mail = array, q
 ---
 
 ## 10. Next phase handoff
+
+### After Phase 7B
+
+Phase 7B (interface and page loading) is described in [`V1_INTERFACE.md`](V1_INTERFACE.md):
+- shared layouts trimmed: 16 → 8 requests and 2.26 → 0.99 MiB per ordinary page (about 0.50 → 0.15 MiB compressed); chart and select libraries only where used, through Blade stacks;
+- a delayed progress bar for same-tab navigation; pending labels on the submitting control with repeat protection and a slow-server notice; no AJAX added;
+- breadcrumbs, page headers, money with currency, status badges and labelled mobile tables on the key financial screens; accessible form errors;
+- documented static-asset deployment on cPanel.
+
+No migration, route, permission or form-field change (`tools/v1/blade_forms.php`: the same 329 forms, methods, routes and fields on `main` and after 7B; the committed `docs/v1/blade_forms.json` is an older snapshot and was left as it was).
+Defects V1‑D76…D84 (and progress on D29); decisions D‑36…D‑39.
+New tests: `InterfaceLayoutTest`; staging builder `UiStagingDatasetTest` (runs only with `V1_UI_STAGING=1`); browser tools `tools/v1/ui/capture.mjs` and `tools/v1/ui/acceptance.mjs` (28/28).
+
+Phase 8 inputs:
+- Phase 8 acceptance on the trimmed layouts;
+- D‑36…D‑39 confirmations;
+- the remaining float formatting in 88 views (D29), to move to `x-ui.money` as screens are touched;
+- all Phase 7 inputs below, which are unchanged.
 
 ### After Phase 7
 

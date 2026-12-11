@@ -12,7 +12,6 @@
     $displayName = trim(implode(' ', array_filter([
         $record->first_name, $record->middle_name, $record->last_name,
     ]))) ?: ($record->business_name ?: 'Client');
-    $money = fn ($value, $currency = 'TZS') => $value === null ? '—' : $currency.' '.number_format((float) $value, 2);
     $date = fn ($value) => $value ? \Illuminate\Support\Carbon::parse($value)->format('d M Y') : '—';
 @endphp
 
@@ -20,12 +19,12 @@
     <div class="container-xl">
         <div class="row g-2 align-items-center">
             <div class="col">
-                <div class="page-pretitle">Microfinance Management / Clients</div>
-                <h2 class="page-title">Client Details</h2>
+                <div class="page-pretitle">Client Details</div>
+                <h2 class="page-title">{{ $displayName }} <x-ui.status :status="$record->kyc_status === 'verified' ? 'verified' : $record->kyc_status" :label="'KYC: '.ucwords(str_replace('_',' ',(string) $record->kyc_status))" /></h2>
                 <div class="text-secondary mt-1">{{ $record->client_number }}</div>
             </div>
-            <div class="col-auto ms-auto d-print-none">
-                <div class="btn-list">
+            <div class="col-12 col-md-auto ms-md-auto d-print-none">
+                <div class="msp-actions">
                     <a href="{{ route('clients.index') }}" class="btn btn-outline-secondary">Back to Clients</a>
                     @if(app(\App\Support\TenantAccess::class)->canManage('clients.update', $record->branch_id === null ? null : (int) $record->branch_id))
                     <a href="{{ route('clients.edit', $record) }}" class="btn btn-primary">Edit Client Profile</a>
@@ -258,13 +257,13 @@
             </div>
             <div class="table-responsive">
                 <table class="table table-vcenter card-table">
-                    <thead><tr><th>Type</th><th>Description</th><th>Estimated Value</th><th>Valuation Date</th><th>Status</th><th class="w-1">Action</th></tr></thead>
+                    <thead><tr><th>Type</th><th>Description</th><th class="text-end">Estimated Value</th><th>Valuation Date</th><th>Status</th><th class="w-1">Action</th></tr></thead>
                     <tbody>
                         @forelse ($collaterals as $collateral)
                             <tr>
                                 <td class="fw-medium">{{ ucwords(str_replace('_', ' ', (string) $collateral->collateral_type)) }}</td>
                                 <td>{{ strlen((string) $collateral->description) > 90 ? substr((string) $collateral->description, 0, 87).'...' : $collateral->description }}</td>
-                                <td class="text-nowrap">{{ $money($collateral->estimated_value, $collateral->currency_code ?: 'TZS') }}</td>
+                                <td class="text-end"><x-ui.money :amount="$collateral->estimated_value" :currency="$collateral->currency_code ?: 'TZS'" :decimals="2" /></td>
                                 <td>{{ $date($collateral->valuation_date) }}</td>
                                 <td><span class="badge bg-secondary-lt">{{ ucfirst((string) $collateral->status) }}</span></td>
                                 <td>
@@ -361,7 +360,9 @@
 @endforeach
 @endif
 <div class="container-xl pb-4"><div class="card"><div class="card-header"><h3 class="card-title">KYC Workflow History</h3></div><div class="table-responsive"><table class="table card-table table-vcenter"><thead><tr><th>Time</th><th>Action</th><th>Status</th><th>Actor ID</th><th>Notes</th></tr></thead><tbody>@forelse($events as $event)<tr><td>{{ $event->created_at }}</td><td>{{ ucwords(str_replace('_',' ',$event->action)) }}</td><td>{{ $event->to_status }}</td><td>{{ $event->actor_id }}</td><td>{{ $event->notes ?: '—' }}</td></tr>@empty<tr><td colspan="5" class="text-secondary">No KYC workflow events yet.</td></tr>@endforelse</tbody></table></div></div></div>
-<link href="{{ asset('assets/libs/tom-select/dist/css/tom-select.bootstrap5.min.css') }}" rel="stylesheet"><script src="{{ asset('assets/libs/tom-select/dist/js/tom-select.complete.min.js') }}"></script>
+@include('partials.assets.tom-select')
+@push('scripts')
 <script>document.addEventListener('DOMContentLoaded',()=>{if(!window.TomSelect)return;document.querySelectorAll('select.js-kyc-select').forEach(el=>{if(!el.tomselect)new TomSelect(el,{create:false,allowEmptyOption:true});});});</script>
+@endpush
 
 @endsection
