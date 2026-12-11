@@ -72,6 +72,14 @@
                     </button>
                 </div>
                 <!-- END THEME TOGGLE -->
+                <div class="nav-item d-none d-sm-block">
+                    {{-- Phase 7B: opens the theme settings panel (was a floating button that covered page content). --}}
+                    <button type="button" class="btn btn-icon btn-ghost-secondary msp-settings-trigger" data-bs-toggle="offcanvas" data-bs-target="#offcanvas-settings" aria-controls="offcanvas-settings" aria-label="Theme settings" title="Theme settings">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false">
+                            <path d="M3 21v-4a4 4 0 1 1 4 4h-4" /><path d="M21 3a16 16 0 0 0 -12.8 10.2" /><path d="M21 3a16 16 0 0 1 -10.2 12.8" /><path d="M10.6 9a9 9 0 0 1 4.4 4.4" />
+                        </svg>
+                    </button>
+                </div>
             @include('partials.notifications')
             @include('partials.apps')
             <!-- LANGUAGE -->
@@ -145,6 +153,7 @@
                 >
                 <div class="dropdown-divider"></div>
                 <a class="dropdown-item" href="{{ url('/profile/edit') }}">Settings &amp; Privacy</a>
+                <button type="button" class="dropdown-item d-sm-none" data-bs-toggle="offcanvas" data-bs-target="#offcanvas-settings" aria-controls="offcanvas-settings">Theme settings</button>
                 <a class="dropdown-item" href="{{ url('/help') }}">Help</a>
                 <form method="POST" action="{{ url('/logout') }}">@csrf
                         <button class="dropdown-item" type="submit">Sign out</button>

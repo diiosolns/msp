@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-msp-i18n="{{ \App\Support\Ui\Asset::scriptStrings() }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -18,7 +18,7 @@
     <link href="{{ asset('assets/tabler/dist/css/tabler-vendors.min.css') }}" rel="stylesheet">
     <link href="{{ asset('assets/tabler/dist/css/tabler-marketing.min.css') }}" rel="stylesheet">
     <link href="{{ asset('assets/tabler/dist/css/tabler-themes.min.css') }}" rel="stylesheet">
-    <link href="{{ asset('assets/tabler/preview/css/demo.min.css') }}" rel="stylesheet">
+    <link href="{{ \App\Support\Ui\Asset::url('assets/msp/msp.css') }}" rel="stylesheet">
     
     @stack('styles')
 </head>
@@ -36,6 +36,7 @@
     
     <script src="{{ asset('assets/tabler/dist/libs/typed.js/dist/typed.umd.js') }}" defer></script>
     <script src="{{ asset('assets/tabler/dist/js/tabler.min.js') }}" defer></script>
+    <script src="{{ \App\Support\Ui\Asset::url('assets/msp/msp.js') }}" defer></script>
     
     <script>
         (() => {

@@ -2,13 +2,14 @@
 @section('title','Bank Reconciliation Details')
 @section('content')
 @php($h = $header)
+@php($ccy = $h->currency_code ?? $h->account_currency)
 @php($v1 = $h->workflow === 'v1')
 @php($open = $v1 && in_array($h->status, ['draft','returned'], true))
 <div class="container-xl py-3">
-    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2"><div><h2 class="page-title">Bank reconciliation #{{ $h->id }} @if($v1)<span class="text-secondary fs-4">v{{ $h->version }}</span>@endif <span class="badge bg-{{ $h->status==='approved'?'green':($h->status==='superseded'?'secondary':'yellow') }}-lt">{{ ucfirst(str_replace('_',' ',$h->status)) }}</span></h2>
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2"><div><h2 class="page-title">Bank reconciliation #{{ $h->id }} @if($v1)<span class="text-secondary fs-4">v{{ $h->version }}</span>@endif <x-ui.status :status="$h->status" /></h2>
         <div class="text-secondary">{{ $h->bank_name }} — {{ $h->account_name }} · {{ $h->period_start }} to {{ $h->period_end }} · {{ $h->currency_code ?? $h->account_currency }}</div>
         @if(!$v1)<div class="text-secondary">Historical reconciliation recorded before the Phase 5 workflow; shown as stored and read-only.</div>@endif</div>
-        <div class="d-flex flex-wrap gap-2">
+        <div class="msp-actions d-print-none">
             <a class="btn btn-outline-secondary" href="{{ route('accounting.bank-reconciliations.index') }}">Back</a>
             @if($v1 && $can['export'] && in_array($h->status,['approved','superseded'],true))<a class="btn btn-outline-primary" href="{{ route('accounting.bank-reconciliations.export',$h->id) }}">Download signed-off detail</a>@endif
             @if($open && $can['create'])
@@ -23,22 +24,22 @@
     @include('accounting.partials.banking-alerts')
     <div class="row row-cards mb-3">
         <div class="col-lg-6"><div class="card"><div class="card-header"><h3 class="card-title">Bank side</h3></div><div class="card-body"><dl class="row mb-0">
-            <dt class="col-8">Statement opening</dt><dd class="col-4 text-end font-monospace">{{ $h->statement_opening }}</dd>
-            <dt class="col-8">Statement closing</dt><dd class="col-4 text-end font-monospace">{{ $h->statement_closing }}</dd>
-            <dt class="col-8">+ Deposits in transit</dt><dd class="col-4 text-end font-monospace">{{ $h->deposits_in_transit ?? '—' }}</dd>
-            <dt class="col-8">− Outstanding payments</dt><dd class="col-4 text-end font-monospace">{{ $h->outstanding_payments ?? '—' }}</dd>
-            <dt class="col-8 fw-bold">Adjusted bank closing</dt><dd class="col-4 text-end font-monospace fw-bold">{{ $h->adjusted_bank_closing ?? '—' }}</dd>
+            <dt class="col-8">Statement opening</dt><dd class="col-4 text-end"><x-ui.money :amount="$h->statement_opening" :currency="$ccy" /></dd>
+            <dt class="col-8">Statement closing</dt><dd class="col-4 text-end"><x-ui.money :amount="$h->statement_closing" :currency="$ccy" /></dd>
+            <dt class="col-8">+ Deposits in transit</dt><dd class="col-4 text-end"><x-ui.money :amount="$h->deposits_in_transit" :currency="$ccy" /></dd>
+            <dt class="col-8">− Outstanding payments</dt><dd class="col-4 text-end"><x-ui.money :amount="$h->outstanding_payments" :currency="$ccy" /></dd>
+            <dt class="col-8 fw-bold">Adjusted bank closing</dt><dd class="col-4 text-end fw-bold"><x-ui.money :amount="$h->adjusted_bank_closing" :currency="$ccy" /></dd>
         </dl></div></div></div>
         <div class="col-lg-6"><div class="card"><div class="card-header"><h3 class="card-title">Book side (GL account #{{ $h->gl_account_id }})</h3></div><div class="card-body"><dl class="row mb-0">
-            <dt class="col-8">Book opening</dt><dd class="col-4 text-end font-monospace">{{ $h->book_opening ?? '—' }}</dd>
-            <dt class="col-8">Book closing</dt><dd class="col-4 text-end font-monospace">{{ $h->book_closing ?? $h->ledger_closing }}</dd>
-            <dt class="col-8">− Unrecorded bank debits (fees, other)</dt><dd class="col-4 text-end font-monospace">{{ $h->unrecorded_bank_debits ?? '—' }}</dd>
-            <dt class="col-8">+ Unrecorded bank credits (interest, other)</dt><dd class="col-4 text-end font-monospace">{{ $h->unrecorded_bank_credits ?? '—' }}</dd>
-            <dt class="col-8 fw-bold">Adjusted book closing</dt><dd class="col-4 text-end font-monospace fw-bold">{{ $h->adjusted_book_closing ?? '—' }}</dd>
+            <dt class="col-8">Book opening</dt><dd class="col-4 text-end"><x-ui.money :amount="$h->book_opening" :currency="$ccy" /></dd>
+            <dt class="col-8">Book closing</dt><dd class="col-4 text-end"><x-ui.money :amount="$h->book_closing ?? $h->ledger_closing" :currency="$ccy" /></dd>
+            <dt class="col-8">− Unrecorded bank debits (fees, other)</dt><dd class="col-4 text-end"><x-ui.money :amount="$h->unrecorded_bank_debits" :currency="$ccy" /></dd>
+            <dt class="col-8">+ Unrecorded bank credits (interest, other)</dt><dd class="col-4 text-end"><x-ui.money :amount="$h->unrecorded_bank_credits" :currency="$ccy" /></dd>
+            <dt class="col-8 fw-bold">Adjusted book closing</dt><dd class="col-4 text-end fw-bold"><x-ui.money :amount="$h->adjusted_book_closing" :currency="$ccy" /></dd>
         </dl></div></div></div>
     </div>
     <div class="card mb-3"><div class="card-body"><dl class="row mb-0">
-        <dt class="col-md-3">Difference (adjusted bank − adjusted book)</dt><dd class="col-md-3 font-monospace {{ $h->difference != 0 ? 'text-danger fw-bold' : '' }}">{{ $h->difference }}</dd>
+        <dt class="col-md-3">Difference (adjusted bank − adjusted book)</dt><dd class="col-md-3 {{ $h->difference != 0 ? 'text-danger fw-bold' : '' }}"><x-ui.money :amount="$h->difference" :currency="$ccy" /></dd>
         <dt class="col-md-3">Open exceptions</dt><dd class="col-md-3 {{ ($h->exception_count ?? 0) > 0 ? 'text-danger fw-bold' : '' }}">{{ $h->exception_count ?? '—' }}</dd>
         <dt class="col-md-3">Prepared / submitted / approved</dt><dd class="col-md-9">{{ $h->prepared_by ?? '—' }} / {{ $h->submitted_by ?? '—' }} / {{ $h->approved_by ?? '—' }} {{ $h->approved_at }}</dd>
         @if($h->previous_reconciliation_id)<dt class="col-md-3">Continues from</dt><dd class="col-md-9"><a href="{{ route('accounting.bank-reconciliations.show',$h->previous_reconciliation_id) }}">#{{ $h->previous_reconciliation_id }}</a></dd>@endif
@@ -61,11 +62,11 @@
     @endif
 
     <div class="card mb-3"><div class="card-header"><h3 class="card-title">Bank statement lines</h3></div>
-        <div class="table-responsive"><table class="table table-vcenter card-table table-sm"><thead><tr><th>#</th><th>Date</th><th>Reference</th><th>Description</th><th>Type</th><th class="text-end">Debit</th><th class="text-end">Credit</th><th>Status</th><th>Book line</th><th>Actions</th></tr></thead>
+        <div class="table-responsive"><table class="table table-vcenter card-table table-sm msp-stack"><thead><tr><th>#</th><th>Date</th><th>Reference</th><th>Description</th><th>Type</th><th class="text-end">Debit</th><th class="text-end">Credit</th><th>Status</th><th>Book line</th><th>Actions</th></tr></thead>
             <tbody>@forelse($lines as $line)<tr class="{{ $line->exception ? 'table-danger' : '' }}"><td>{{ $line->line_no }}</td><td>{{ $line->transaction_date?->format('Y-m-d') }}</td><td>{{ $line->reference ?? '—' }}</td><td class="text-wrap">{{ $line->description ?? '—' }}</td><td>{{ $line->line_type }}</td>
-                <td class="text-end font-monospace">{{ $line->getRawOriginal('debit') }}</td><td class="text-end font-monospace">{{ $line->getRawOriginal('credit') }}</td>
-                <td><span class="badge bg-{{ $line->match_status==='matched'?'green':'red' }}-lt">{{ str_replace('_',' ',(string)$line->match_status) }}</span>@if($line->match_method)<div class="small text-secondary">{{ $line->match_method }}</div>@endif</td><td>{{ $line->matched_journal_line_id ?? '—' }}</td>
-                <td style="min-width:18rem">
+                <td class="text-end"><x-ui.money :amount="$line->getRawOriginal('debit')" /></td><td class="text-end"><x-ui.money :amount="$line->getRawOriginal('credit')" /></td>
+                <td><x-ui.status :status="$line->match_status==='matched' ? 'matched' : 'unmatched'" :label="str_replace('_',' ',(string)$line->match_status)" />@if($line->match_method)<div class="small text-secondary">{{ $line->match_method }}</div>@endif</td><td>{{ $line->matched_journal_line_id ?? '—' }}</td>
+                <td class="msp-line-actions">
                     @if($line->investigation_note)<div class="small text-secondary" style="white-space:pre-line">{{ $line->investigation_note }}</div>@endif
                     @if($v1 && in_array($h->status,['draft','returned','submitted'],true) && $can['investigate'])
                         <form method="POST" action="{{ route('accounting.bank-reconciliations.investigate',$h->id) }}" class="d-flex gap-1">@csrf<input type="hidden" name="kind" value="statement"><input type="hidden" name="item_id" value="{{ $line->id }}"><input class="form-control form-control-sm" name="note" placeholder="Note" required><button class="btn btn-sm btn-outline-secondary">Add</button></form>
@@ -82,8 +83,8 @@
     </div>
     @if($v1)
     <div class="card mb-3"><div class="card-header"><h3 class="card-title">Book items (posted GL lines and carried timing items)</h3></div>
-        <div class="table-responsive"><table class="table card-table table-sm"><thead><tr><th>Item</th><th>Journal</th><th>Posting date</th><th>Side</th><th class="text-end">Amount</th><th>Status</th><th>Carried</th><th>Statement line</th><th>Investigation</th></tr></thead><tbody>
-        @foreach($items as $i)<tr class="{{ $i->status==='outstanding' ? 'table-warning' : '' }}"><td>{{ $i->id }}</td><td>{{ $i->journal_number }}</td><td>{{ $i->posting_date }}</td><td>{{ $i->side==='debit' ? 'debit (deposit)' : 'credit (payment)' }}</td><td class="text-end font-monospace">{{ $i->amount }}</td>
+        <div class="table-responsive"><table class="table card-table table-sm msp-stack"><thead><tr><th>Item</th><th>Journal</th><th>Posting date</th><th>Side</th><th class="text-end">Amount</th><th>Status</th><th>Carried</th><th>Statement line</th><th>Investigation</th></tr></thead><tbody>
+        @foreach($items as $i)<tr class="{{ $i->status==='outstanding' ? 'table-warning' : '' }}"><td>{{ $i->id }}</td><td>{{ $i->journal_number }}</td><td>{{ $i->posting_date }}</td><td>{{ $i->side==='debit' ? 'debit (deposit)' : 'credit (payment)' }}</td><td class="text-end"><x-ui.money :amount="$i->amount" /></td>
             <td>{{ $i->status==='outstanding' ? ($i->side==='debit' ? 'deposit in transit' : 'outstanding payment') : 'matched' }}</td><td>{{ $i->carried_from_item_id ? 'from #'.$i->carried_from_item_id : '' }}</td><td>{{ $i->matched_statement_line_id }}</td>
             <td>@if($i->investigation_note)<div class="small text-secondary" style="white-space:pre-line">{{ $i->investigation_note }}</div>@endif
             @if(in_array($h->status,['draft','returned','submitted'],true) && $can['investigate'])<form method="POST" action="{{ route('accounting.bank-reconciliations.investigate',$h->id) }}" class="d-flex gap-1">@csrf<input type="hidden" name="kind" value="book"><input type="hidden" name="item_id" value="{{ $i->id }}"><input class="form-control form-control-sm" name="note" required><button class="btn btn-sm btn-outline-secondary">Add</button></form>@endif</td></tr>@endforeach

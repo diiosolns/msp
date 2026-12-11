@@ -9,10 +9,7 @@
     $selectedBranch=old('branch_id',$record->branch_id??'');
     $allAssignees=collect($assigneesByBranch)->flatten(1)->unique('id')->sortBy('label')->values();
 @endphp
-@once
-<link href="{{ asset('assets/libs/tom-select/dist/css/tom-select.bootstrap5.min.css') }}" rel="stylesheet">
-<script src="{{ asset('assets/libs/tom-select/dist/js/tom-select.base.min.js') }}" defer></script>
-@endonce
+@include('partials.assets.tom-select')
 <div class="container-xl py-3">
   <div class="d-flex align-items-center justify-content-between mb-3 gap-2"><div><h2 class="page-title">{{ $editing?'Edit journal draft':'Create journal draft' }}</h2><div class="text-secondary">Only drafts and rejected manual journals may be edited. Saving never changes posted balances.</div></div><a href="{{ $editing?route('accounting.journals.show',$record->id):route('accounting.journals.index') }}" class="btn btn-outline-secondary">Back</a></div>
   @if($errors->any())<div class="alert alert-danger"><strong>Check the following:</strong><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
@@ -52,6 +49,7 @@
     <td><button type="button" class="btn btn-outline-danger btn-sm remove-line" aria-label="Remove line"><i class="ti ti-trash"></i></button></td>
   </tr>
 </template>
+@push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function() {
 
@@ -106,4 +104,5 @@ function initJournalSelects(root) {
   tbody.addEventListener('input',total); total();
 });
 </script>
+@endpush
 @endsection

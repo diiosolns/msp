@@ -3,30 +3,24 @@
 @section('content')
 @php
     $clientName = $record->client?->business_name ?: trim(($record->client?->first_name ?? '') . ' ' . ($record->client?->last_name ?? ''));
-    $money = fn ($value) => $record->currency_code . ' ' . number_format((float)$value, 2);
-    $totalOutstanding = (float)$record->principal_outstanding + (float)$record->interest_outstanding
-        + (float)$record->fees_outstanding + (float)$record->penalty_outstanding;
-    $statusClass = match($record->status) {
-        'active' => 'bg-green-lt', 'closed' => 'bg-blue-lt',
-        'in_arrears', 'overdue' => 'bg-orange-lt',
-        'written_off', 'cancelled' => 'bg-red-lt', default => 'bg-secondary-lt'
-    };
+    $totalOutstanding = (string) \App\Support\Money\Decimal::add($record->principal_outstanding, $record->interest_outstanding,
+        $record->fees_outstanding, $record->penalty_outstanding);
 @endphp
 <div class="page-header d-print-none">
     <div class="container-xl">
         <div class="row g-2 align-items-center">
             <div class="col">
-                <div class="page-pretitle">Loans / Accounts / Details</div>
+                <div class="page-pretitle">Loan account</div>
                 <h2 class="page-title">{{ $record->loan_number }}</h2>
-                <div class="mt-2"><span class="badge {{ $statusClass }}">{{ ucwords(str_replace('_', ' ', $record->status)) }}</span>
+                <div class="mt-2"><x-ui.status :status="$record->status" :label="ucwords(str_replace('_', ' ', $record->status))" />
                     <span class="text-secondary ms-2">{{ $clientName ?: 'Unknown client' }}</span>
                 </div>
             </div>
-            <div class="col-auto ms-auto d-print-none d-flex gap-2">
+            <div class="col-12 col-md-auto ms-md-auto d-print-none msp-actions">
                 @if(Route::has('loans.applications.show'))
                     <a class="btn btn-outline-secondary" href="{{ route('loans.applications.show', $record->application_id) }}"><i class="ti ti-file-text me-1"></i>Application</a>
                 @endif
-                <a class="btn btn-primary" href="{{ route('loans.accounts.index') }}"><i class="ti ti-arrow-left me-1"></i>Back to Accounts</a>
+                <a class="btn btn-outline-secondary" href="{{ route('loans.accounts.index') }}"><i class="ti ti-arrow-left me-1"></i>Back to Accounts</a>
             </div>
         </div>
     </div>
@@ -38,15 +32,15 @@
     <div class="row row-cards mb-3">
         <div class="col-sm-6 col-lg-3"><div class="card"><div class="card-body">
             <div class="text-secondary mb-1">Original Principal</div>
-            <div class="h3 mb-0">{{ $money($record->principal_amount) }}</div>
+            <div class="h3 mb-0"><x-ui.money :amount="$record->principal_amount" :currency="$record->currency_code" :decimals="2" /></div>
         </div></div></div>
         <div class="col-sm-6 col-lg-3"><div class="card"><div class="card-body">
             <div class="text-secondary mb-1">Principal Outstanding</div>
-            <div class="h3 mb-0">{{ $money($record->principal_outstanding) }}</div>
+            <div class="h3 mb-0"><x-ui.money :amount="$record->principal_outstanding" :currency="$record->currency_code" :decimals="2" /></div>
         </div></div></div>
         <div class="col-sm-6 col-lg-3"><div class="card"><div class="card-body">
             <div class="text-secondary mb-1">Total Outstanding</div>
-            <div class="h3 mb-0">{{ $money($totalOutstanding) }}</div>
+            <div class="h3 mb-0"><x-ui.money :amount="$totalOutstanding" :currency="$record->currency_code" :decimals="2" /></div>
         </div></div></div>
         <div class="col-sm-6 col-lg-3"><div class="card"><div class="card-body">
             <div class="text-secondary mb-1">Days Past Due</div>
@@ -82,12 +76,12 @@
             <div class="card-header"><h3 class="card-title">Balance Breakdown</h3></div>
             <div class="card-body">
                 <dl class="row mb-0">
-                    <dt class="col-7 text-secondary">Principal Outstanding</dt><dd class="col-5 text-end">{{ $money($record->principal_outstanding) }}</dd>
-                    <dt class="col-7 text-secondary">Interest Outstanding</dt><dd class="col-5 text-end">{{ $money($record->interest_outstanding) }}</dd>
-                    <dt class="col-7 text-secondary">Fees Outstanding</dt><dd class="col-5 text-end">{{ $money($record->fees_outstanding) }}</dd>
-                    <dt class="col-7 text-secondary">Penalty Outstanding</dt><dd class="col-5 text-end">{{ $money($record->penalty_outstanding) }}</dd>
-                    <dt class="col-7 border-top pt-2">Total Outstanding</dt><dd class="col-5 text-end border-top pt-2 fw-bold">{{ $money($totalOutstanding) }}</dd>
-                    <dt class="col-7 text-secondary">Total Paid</dt><dd class="col-5 text-end">{{ $money($record->total_paid) }}</dd>
+                    <dt class="col-7 text-secondary">Principal Outstanding</dt><dd class="col-5 text-end"><x-ui.money :amount="$record->principal_outstanding" :currency="$record->currency_code" :decimals="2" /></dd>
+                    <dt class="col-7 text-secondary">Interest Outstanding</dt><dd class="col-5 text-end"><x-ui.money :amount="$record->interest_outstanding" :currency="$record->currency_code" :decimals="2" /></dd>
+                    <dt class="col-7 text-secondary">Fees Outstanding</dt><dd class="col-5 text-end"><x-ui.money :amount="$record->fees_outstanding" :currency="$record->currency_code" :decimals="2" /></dd>
+                    <dt class="col-7 text-secondary">Penalty Outstanding</dt><dd class="col-5 text-end"><x-ui.money :amount="$record->penalty_outstanding" :currency="$record->currency_code" :decimals="2" /></dd>
+                    <dt class="col-7 border-top pt-2">Total Outstanding</dt><dd class="col-5 text-end border-top pt-2 fw-bold"><x-ui.money :amount="$totalOutstanding" :currency="$record->currency_code" :decimals="2" /></dd>
+                    <dt class="col-7 text-secondary">Total Paid</dt><dd class="col-5 text-end"><x-ui.money :amount="$record->total_paid" :currency="$record->currency_code" :decimals="2" /></dd>
                 </dl>
                 <div class="alert alert-info mt-3 mb-0" role="note">
                     Balances are maintained by the loan posting and repayment workflows, not edited on this page.
@@ -98,18 +92,18 @@
 
     <div class="card mb-3" id="schedule">
         <div class="card-header"><h3 class="card-title">Repayment Schedule</h3><div class="card-actions text-secondary">{{ $schedules->total() }} installment(s)</div></div>
-        <div class="table-responsive"><table class="table table-vcenter card-table table-hover">
+        <div class="table-responsive"><table class="table table-vcenter card-table table-hover msp-stack">
             <thead><tr><th>#</th><th>Due Date</th><th class="text-end">Principal Due</th><th class="text-end">Interest Due</th><th class="text-end">Fees / Penalties</th><th class="text-end">Principal Paid</th><th>Status</th></tr></thead>
             <tbody>
                 @forelse($schedules as $schedule)
                     <tr>
                         <td>{{ $schedule->installment_number }}</td>
                         <td>{{ $schedule->due_date?->format('d M Y') ?? '—' }}</td>
-                        <td class="text-end">{{ $money($schedule->principal_due) }}</td>
-                        <td class="text-end">{{ $money($schedule->interest_due) }}</td>
-                        <td class="text-end">{{ $money((float)$schedule->fees_due + (float)$schedule->penalty_due) }}</td>
-                        <td class="text-end">{{ $money($schedule->principal_paid) }}</td>
-                        <td><span class="badge bg-secondary-lt">{{ ucwords(str_replace('_', ' ', $schedule->status)) }}</span></td>
+                        <td class="text-end"><x-ui.money :amount="$schedule->principal_due" :currency="$record->currency_code" :decimals="2" /></td>
+                        <td class="text-end"><x-ui.money :amount="$schedule->interest_due" :currency="$record->currency_code" :decimals="2" /></td>
+                        <td class="text-end"><x-ui.money :amount="(string) \App\Support\Money\Decimal::add($schedule->fees_due, $schedule->penalty_due)" :currency="$record->currency_code" :decimals="2" /></td>
+                        <td class="text-end"><x-ui.money :amount="$schedule->principal_paid" :currency="$record->currency_code" :decimals="2" /></td>
+                        <td><x-ui.status :status="$schedule->status" :label="ucwords(str_replace('_', ' ', $schedule->status))" /></td>
                     </tr>
                 @empty
                     <tr><td colspan="7" class="text-center text-secondary py-4">No repayment schedule has been generated.</td></tr>
@@ -121,7 +115,7 @@
 
     <div class="card mb-3" id="disbursements">
         <div class="card-header"><h3 class="card-title">Disbursement History</h3><div class="card-actions text-secondary">{{ $disbursements->total() }} record(s)</div></div>
-        <div class="table-responsive"><table class="table table-vcenter card-table table-hover">
+        <div class="table-responsive"><table class="table table-vcenter card-table table-hover msp-stack">
             <thead><tr><th>Reference</th><th>Date</th><th>Payment Method</th><th class="text-end">Amount</th><th>Status</th></tr></thead>
             <tbody>
                 @forelse($disbursements as $disbursement)
@@ -129,8 +123,8 @@
                         <td>{{ $disbursement->disbursement_number }}</td>
                         <td>{{ $disbursement->disbursed_at?->format('d M Y H:i') ?? '—' }}</td>
                         <td>{{ ucwords(str_replace('_', ' ', $disbursement->payment_method)) }}</td>
-                        <td class="text-end">{{ $disbursement->currency_code }} {{ number_format((float)$disbursement->amount, 2) }}</td>
-                        <td><span class="badge bg-secondary-lt">{{ ucwords(str_replace('_', ' ', $disbursement->status)) }}</span></td>
+                        <td class="text-end"><x-ui.money :amount="$disbursement->amount" :currency="$disbursement->currency_code" :decimals="2" /></td>
+                        <td><x-ui.status :status="$disbursement->status" :label="ucwords(str_replace('_', ' ', $disbursement->status))" /></td>
                     </tr>
                 @empty
                     <tr><td colspan="5" class="text-center text-secondary py-4">No disbursements recorded.</td></tr>
@@ -142,7 +136,7 @@
 
     <div class="card" id="repayments">
         <div class="card-header"><h3 class="card-title">Repayment History</h3><div class="card-actions text-secondary">{{ $repayments->total() }} record(s)</div></div>
-        <div class="table-responsive"><table class="table table-vcenter card-table table-hover">
+        <div class="table-responsive"><table class="table table-vcenter card-table table-hover msp-stack">
             <thead><tr><th>Receipt Number</th><th>Received</th><th>Value Date</th><th>Method</th><th class="text-end">Amount</th><th>Status</th></tr></thead>
             <tbody>
                 @forelse($repayments as $repayment)
@@ -151,8 +145,8 @@
                         <td>{{ $repayment->received_at?->format('d M Y H:i') ?? '—' }}</td>
                         <td>{{ $repayment->value_date?->format('d M Y') ?? '—' }}</td>
                         <td>{{ ucwords(str_replace('_', ' ', $repayment->payment_method)) }}</td>
-                        <td class="text-end">{{ $repayment->currency_code }} {{ number_format((float)$repayment->amount, 2) }}</td>
-                        <td><span class="badge bg-secondary-lt">{{ ucwords(str_replace('_', ' ', $repayment->status)) }}</span></td>
+                        <td class="text-end"><x-ui.money :amount="$repayment->amount" :currency="$repayment->currency_code" :decimals="2" /></td>
+                        <td><x-ui.status :status="$repayment->status" :label="ucwords(str_replace('_', ' ', $repayment->status))" /></td>
                     </tr>
                 @empty
                     <tr><td colspan="6" class="text-center text-secondary py-4">No repayments recorded.</td></tr>

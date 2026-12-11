@@ -19,10 +19,7 @@
     ];
 @endphp
 
-@once
-    <link href="{{ asset('assets/libs/tom-select/dist/css/tom-select.bootstrap5.min.css') }}" rel="stylesheet">
-    <script src="{{ asset('assets/libs/tom-select/dist/js/tom-select.base.min.js') }}" defer></script>
-@endonce
+@include('partials.assets.tom-select')
 
 <div class="container-xl py-3">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -246,6 +243,7 @@
     </div>
 @endif
 
+@push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     // Initialize Tabler's bundled Tom Select plugin.
@@ -271,4 +269,5 @@ document.addEventListener('DOMContentLoaded', function () {
     initJournalSelects(document);
 });
 </script>
+@endpush
 @endsection

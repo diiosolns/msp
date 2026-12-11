@@ -11,6 +11,7 @@
         </div>
     </div>
     @if(count($data['trend']))
+        @include('partials.assets.charts')
         @push('scripts')
             <script>
                 document.addEventListener('DOMContentLoaded', function () {

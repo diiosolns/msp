@@ -14,10 +14,7 @@
   $reassignable=$writer && $canManage && (in_array($record->status,['draft','rejected','pending_approval'],true) || ($record->status==='approved' && $record->requires_separate_poster));
   $reversible=$writer && $record->status==='posted' && !$record->reversed_by_id;
 @endphp
-@once
-<link href="{{ asset('assets/libs/tom-select/dist/css/tom-select.bootstrap5.min.css') }}" rel="stylesheet">
-<script src="{{ asset('assets/libs/tom-select/dist/js/tom-select.base.min.js') }}" defer></script>
-@endonce
+@include('partials.assets.tom-select')
 <div class="container-xl py-3">
   <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3"><div><h2 class="page-title">{{ $record->journal_number }} <span class="badge bg-{{ $record->status==='posted'?'green':($record->status==='rejected'?'red':'azure') }}-lt ms-2">{{ ucfirst(str_replace('_',' ',$record->status)) }}</span></h2><div class="text-secondary">{{ $record->description }}</div></div><div class="btn-list"><a href="{{ route('accounting.journals.index') }}" class="btn btn-outline-secondary">Back to journals</a>@if($editable)<a href="{{ route('accounting.journals.edit',$record->id) }}" class="btn btn-outline-primary"><i class="ti ti-pencil me-1"></i>Edit draft</a>@endif</div></div>
   @include('accounting.partials.banking-alerts')
@@ -82,6 +79,7 @@
 <div class="modal modal-blur fade" id="journalReverseModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><form method="POST" action="{{ route('accounting.journals.reverse',$record->id) }}">@csrf<div class="modal-header"><h5 class="modal-title">Prepare reversal draft</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="alert alert-info">This creates a new unposted reversal draft. It must be assigned, approved and posted separately.</div><label class="form-label">Reason *</label><textarea name="reason" class="form-control" required minlength="10" maxlength="2000" rows="3"></textarea><label class="form-label mt-3">Reversal posting date *</label><input type="date" name="posting_date" class="form-control" value="{{ today()->toDateString() }}" required></div><div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-warning">Create reversal draft</button></div></form></div></div></div>
 @endif
 
+@push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function() {
 
@@ -106,4 +104,5 @@ function initJournalSelects(root) {
   initJournalSelects(document);
 });
 </script>
+@endpush
 @endsection

@@ -4,7 +4,7 @@
 <div class="page-header d-print-none"><div class="container-xl"><div class="page-pretitle">Loans / Repayments</div><h2 class="page-title">New Repayment Instruction</h2></div></div>
 <div class="page-body"><div class="container-xl">
     <div class="alert alert-info"><i class="ti ti-info-circle me-1"></i>This form records a <strong>pending</strong> repayment. Balances will change only after confirmed payment settlement and journal posting.</div>
-    <div class="card"><form method="POST" action="{{ route('loans.repayments.store') }}">@csrf
+    <div class="card"><form method="POST" action="{{ route('loans.repayments.store') }}" data-msp-check-url="{{ route('loans.repayments.index') }}">@csrf
         <input type="hidden" name="idempotency_key" value="{{ old('idempotency_key', $idempotencyKey) }}">
         <div class="card-header"><h3 class="card-title">Collection Details</h3></div>
         <div class="card-body"><div class="row g-3">

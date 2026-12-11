@@ -55,3 +55,15 @@ Before an institution lends, its administrator should configure the following (d
 4. **Settings.** Set `loans.approval_levels`, `loans.require_appraisal`, `kyc.owner_override` and `kyc.legacy_verified_eligible`. Empty values use the `MF_LOAN_*` / `MF_KYC_*` installation defaults.
 5. **Migrations.** Run `php artisan migrate --force` to apply `2026_12_13_000001_client_group_membership_periods`. It changes an index only; no rows are touched.
 
+## Interface assets and deployment (Phase 7B)
+
+Details, measurements and the asset inventory are in [`V1_INTERFACE.md`](V1_INTERFACE.md).
+
+- There is no front-end build. All styles and scripts are static files under `public/assets/`. Upload the changed files, including `public/assets/msp/` and `public/.htaccess`, then run `php artisan view:clear` and `php artisan view:cache`.
+- When the domain's document root is not `public/`, copy `public/assets/msp/` and the `.htaccess` compression and expiry rules to the folder that is served.
+- Asset URLs carry `?v=<modification time>`, so browsers fetch a new copy after each upload; no manual cache clearing is needed.
+- `.htaccess` turns on compression (`mod_deflate`) and browser caching of CSS/JS (7 days) and images/fonts (30 days) when the host provides those modules. HTML is never cached.
+- Chart and select libraries load only on the pages that use them. A page that needs a library includes `partials/assets/charts` or `partials/assets/tom-select` and pushes its initialiser with `@push('scripts')`.
+- To check a deployment: sign in, open a reconciliation, and confirm in the browser's network panel about 8 requests and no 404s.
+- Browser acceptance against a disposable staging copy: `tools/v1/ui/acceptance.mjs`. It refuses databases whose name does not end in `_test`. Never run it against live data: it creates and decides refund requests.
+
