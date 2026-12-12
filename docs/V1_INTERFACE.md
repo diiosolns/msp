@@ -205,4 +205,4 @@ There is no Node build. `vite.config.js` and Tailwind are present, but no view u
 
 ## 8. Defects and decisions
 
-Defects V1‑D76…D84 and decisions D‑36…D‑39 are in [`V1_WORKFLOW_MATRIX.md`](V1_WORKFLOW_MATRIX.md).
+Phase 9D: decision D‑39 replaced the shipped theme panel with *Institution branding* (accent colour, font, grey tone, corner radius saved for the whole institution; layout options fixed; light/dark personal); see the matrix. Defects V1‑D76…D84 and decisions D‑36…D‑39 are in [`V1_WORKFLOW_MATRIX.md`](V1_WORKFLOW_MATRIX.md).

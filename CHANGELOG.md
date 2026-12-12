@@ -2,7 +2,18 @@
 
 All V1 work is on `main` of diiosolns/msp through reviewed pull requests. Details, evidence and decisions are in `docs/V1_*.md`. The defect register and the decision list are in `docs/V1_WORKFLOW_MATRIX.md` §7–§8.
 
-## [Unreleased] — Phase 9C: owner decisions D‑40…D‑43 and setup guides
+## [Unreleased] — Phase 9D: profile photos, institution logo and branding (D‑39)
+
+**Added**
+- Profile photo upload, replace and remove on My Profile; initials when there is none (V1‑D104). Migration `2026_12_21_000001_v1_profile_photo`.
+- D‑39: the theme panel became **Institution branding**: accent colour, font, grey tone and corner radius chosen once by an administrator (`tenant.settings.update`) for the whole institution; layout options removed; light/dark stays personal; platform pages keep the standard look.
+
+**Fixed**
+- V1‑D105: institution logos (and photos) are served by the application from private storage, so they show without `storage:link` or a matching `APP_URL`; the logo appears at the top of the menu.
+- V1‑D106: the sidebar shows the same institution and role as the navbar (no more "No Role Assigned" for owners) and keeps its menu on My Profile.
+- V1‑D107: duplicate success message on My Profile.
+
+## [Merged, PR diiosolns/msp#13] — Phase 9C: owner decisions D‑40…D‑43 and setup guides
 
 **Added**
 - Setup guides with progress: the institution's *Setup Guide* (`/setup`, 17 steps, shown on the dashboard until complete), the platform's *Platform Setup* (`/platform/setup`, 11 steps, with every institution's percentage) and each institution's guide for platform staff (`/platform/tenants/{id}/setup`). Steps are ticked automatically from records, show who does them and link to the screen where they are done.

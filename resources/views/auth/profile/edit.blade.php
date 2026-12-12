@@ -4,10 +4,42 @@
 @include('auth.profile.partials.header', ['pageTitle' => 'Edit profile'])
 <div class="page-body">
     <div class="container-xl">
-        @if(session('success'))<div class="alert alert-success" role="alert">{{ session('success') }}</div>@endif
         @if($errors->has('account'))<div class="alert alert-danger" role="alert">{{ $errors->first('account') }}</div>@endif
         <div class="row g-3">
             <div class="col-lg-8">
+                <div class="card mb-3" id="photo">
+                    <div class="card-header"><h3 class="card-title">Profile photo</h3></div>
+                    <div class="card-body">
+                        @php($photoUrl = \App\Support\Ui\ViewerIdentity::avatarUrl($user))
+                        <div class="row g-3 align-items-center">
+                            <div class="col-auto">
+                                @if($photoUrl)
+                                    <span class="avatar avatar-xl" style="background-image: url('{{ $photoUrl }}')" role="img" aria-label="Your profile photo"></span>
+                                @else
+                                    <span class="avatar avatar-xl bg-primary-lt text-primary" aria-label="No profile photo">{{ \App\Support\Ui\ViewerIdentity::initials($user->name) }}</span>
+                                @endif
+                            </div>
+                            <div class="col">
+                                <form method="POST" action="{{ route('profile.photo.store') }}" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-start">
+                                    @csrf
+                                    <div class="flex-fill">
+                                        <label class="form-label visually-hidden" for="profile-photo">Choose a photo</label>
+                                        <input type="file" id="profile-photo" name="photo" required accept="image/png,image/jpeg,image/webp" class="form-control @error('photo', 'photo') is-invalid @enderror">
+                                        @error('photo', 'photo')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                        <small class="form-hint">PNG, JPG or WebP, up to 2 MB. A square photo looks best. It is shown to people in your institutions.</small>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary">{{ $photoUrl ? 'Replace photo' : 'Upload photo' }}</button>
+                                </form>
+                                @if($photoUrl)
+                                    <form method="POST" action="{{ route('profile.photo.destroy') }}" class="mt-2" onsubmit="return confirm('Remove your profile photo?')">
+                                        @csrf @method('DELETE')
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">Remove photo</button>
+                                    </form>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                </div>
                 <div class="card mb-3" id="details">
                     <div class="card-header"><h3 class="card-title">Personal information</h3></div>
                     <form method="POST" action="{{ route('profile.update') }}">
@@ -69,7 +101,7 @@
             <div class="col-lg-4">
                 <div class="card mb-3"><div class="card-body">
                     <div class="d-flex align-items-center gap-3 mb-3">
-                        <span class="avatar avatar-lg bg-blue-lt text-blue">{{ mb_strtoupper(mb_substr(trim($user->name ?: 'U'), 0, 2)) }}</span>
+                        @if($photoUrl)<span class="avatar avatar-lg" style="background-image: url('{{ $photoUrl }}')" role="img" aria-label="Profile photo"></span>@else<span class="avatar avatar-lg bg-blue-lt text-blue">{{ \App\Support\Ui\ViewerIdentity::initials($user->name) }}</span>@endif
                         <div><h3 class="mb-0">{{ $user->name }}</h3><div class="text-secondary small">{{ $user->email }}</div></div>
                     </div>
                     <h3 class="card-title">Account summary</h3>

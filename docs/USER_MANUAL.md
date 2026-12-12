@@ -41,11 +41,12 @@ Five wrong codes at sign-in lock the second step for a minute. A code that has a
 5. When you submit a form, the button you pressed changes to what is happening, for example "Submitting for approval…". Pressing it again does nothing. The record is only "Posted" or "Approved" when the next page says so.
 6. If a submission takes longer than 15 seconds, a notice tells you not to submit again. Open the record or its register (use **Check status** where shown) and look for your reference before trying anything else. A payment, deposit or withdrawal is never sent twice by the page itself.
 7. If a form has an error, the page returns with your entries kept, and the cursor in the first field to correct, with the message under it.
-8. Theme settings (colour, font, corner style) open from the brush icon in the top bar, or from your user menu on a phone.
+8. The moon/sun button in the top bar switches between light and dark mode, for you only.
+9. The brush icon opens **Institution branding**: the institution's accent colour, font, grey tone and corner radius. Only administrators who may change institution settings can choose them; they preview a choice at once and **Save for the institution** applies it for everyone (decision D‑39). Everyone else sees the panel read-only.
 
 ### First-time checklist
 
-1. Update your name, phone number and password from My Profile.
+1. Update your name, phone number and password from My Profile, and upload a profile photo (PNG, JPG or WebP, up to 2 MB) under **Profile photo**. It is shown in the top bar and the menu to people in your institutions; **Remove photo** returns to your initials.
 2. Confirm your assigned institution and branch.
 3. Review the applicable operating procedures and approval limits with your administrator.
 4. Contact support if an expected menu item is missing.
@@ -73,6 +74,11 @@ Guidance for owners and authorized institution administrators.
 4. Turn on two-factor sign-in for every owner, add staff with their own logins and give each one a role before serving clients.
 
 The guide has 17 steps: registration and owner, subscription, activation, owner two-factor sign-in, institution profile, branches, staff, staff roles, financial year and periods, chart of accounts, ledger mappings, cash boxes or bank accounts, KYC documents, loan products, savings products, approval limits, and customer message templates (or notifications switched off).
+
+### Logo and branding
+
+1. Upload the logo on **Institution settings → Institution profile** (PNG, JPG or WebP, up to 2 MB). It appears at the top of the menu for everyone in the institution.
+2. Choose the institution's colours and font from the brush icon in the top bar (**Institution branding**), then **Save for the institution**.
 
 ### Configuration
 

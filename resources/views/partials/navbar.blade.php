@@ -27,21 +27,10 @@
     $mode = $platformMode ? 'platform' : 'tenant';
     $platformLayout = $mode === 'platform';
     $institutionName = $mode === 'platform' ? 'Platform Administration' : (data_get($resolvedTenant, 'legal_name') ?? 'No Assigned Institution');
-    $userRole = 'No Role Assigned';
-    if ($viewer) {
-        if ($mode === 'platform') {
-            $userRole = method_exists($viewer, 'getRoleNames') ? $viewer->getRoleNames()->implode(', ') : '';
-            $userRole = $userRole ?: 'Platform Administrator';
-        } elseif ($tenantId) {
-            $navRoles = \Illuminate\Support\Facades\DB::table('sys_user_roles as ur')
-                ->join('sys_roles as r', function ($join) {
-                    $join->on('r.id', '=', 'ur.role_id')->on('r.tenant_id', '=', 'ur.tenant_id');
-                })->where('ur.user_id', $viewer->getAuthIdentifier())
-                ->where('ur.tenant_id', $tenantId)->distinct()->pluck('r.name');
-            $navOwner = (bool) data_get($navMemberships->firstWhere('tenant_id', $tenantId), 'is_owner');
-            $userRole = $navRoles->isNotEmpty() ? $navRoles->implode(', ') : ($navOwner ? 'Institution Owner' : 'No Role Assigned');
-        }
-    }
+    // Phase 9D: role label and photo from ViewerIdentity, shared with the sidebar.
+    $userRole = \App\Support\Ui\ViewerIdentity::roleLabel($viewer, $mode === 'platform' ? null : $resolvedTenant, $mode);
+    $avatarUrl = \App\Support\Ui\ViewerIdentity::avatarUrl($viewer);
+    $navInitials = \App\Support\Ui\ViewerIdentity::initials($displayName);
     $navDashboardRoute = collect($mode === 'platform' ? ['platform.dashboard'] : ['tenant.dashboard', 'dashboard'])
         ->first(fn ($name) => \Illuminate\Support\Facades\Route::has($name));
     $navProfileRoute = collect(['profile.show', 'profile.index', 'profile.edit'])
@@ -72,14 +61,16 @@
                     </button>
                 </div>
                 <!-- END THEME TOGGLE -->
+                @if($mode !== 'platform')
                 <div class="nav-item d-none d-sm-block">
-                    {{-- Phase 7B: opens the theme settings panel (was a floating button that covered page content). --}}
-                    <button type="button" class="btn btn-icon btn-ghost-secondary msp-settings-trigger" data-bs-toggle="offcanvas" data-bs-target="#offcanvas-settings" aria-controls="offcanvas-settings" aria-label="Theme settings" title="Theme settings">
+                    {{-- D-39 (Phase 9D): opens the institution branding panel. --}}
+                    <button type="button" class="btn btn-icon btn-ghost-secondary msp-settings-trigger" data-bs-toggle="offcanvas" data-bs-target="#offcanvas-settings" aria-controls="offcanvas-settings" aria-label="Institution branding" title="Institution branding">
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true" focusable="false">
                             <path d="M3 21v-4a4 4 0 1 1 4 4h-4" /><path d="M21 3a16 16 0 0 0 -12.8 10.2" /><path d="M21 3a16 16 0 0 1 -10.2 12.8" /><path d="M10.6 9a9 9 0 0 1 4.4 4.4" />
                         </svg>
                     </button>
                 </div>
+                @endif
             @include('partials.notifications')
             @include('partials.apps')
             <!-- LANGUAGE -->
@@ -105,7 +96,7 @@
             <!-- BEGIN USER MENU -->
             <div class="nav-item dropdown">
               <a href="#" class="nav-link d-flex lh-1 p-0 px-2" data-bs-toggle="dropdown" aria-label="Open user menu">
-                <span style="background-image: url({{ asset('assets/avatars/0001.jpg') }})" class="avatar avatar-sm"></span>
+                @if($avatarUrl)<span style="background-image: url('{{ $avatarUrl }}')" class="avatar avatar-sm" data-msp-avatar></span>@else<span class="avatar avatar-sm bg-primary-lt text-primary fw-bold" data-msp-avatar>{{ $navInitials }}</span>@endif
                 <div class="d-none d-xl-block ps-2">
                   <div class="mt-1 small text-secondary">{{ $displayName }}</div>
                   <div class="mt-1 small text-secondary">{{ $mode === 'platform' ? 'Platform Administrator' : ($currentTenant->legal_name ?? 'Institution Workspace') }}</div>
@@ -113,9 +104,7 @@
               </a>
               <div class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
                 <div class="d-flex1 align-items-center text-center gap-3 ps-2">
-                    <span class="avatar avatar-sm bg-primary-lt text-primary fw-bold flex-shrink-0">
-                        {{ strtoupper(substr(auth()->user()->name ?? 'U', 0, 1)) }}
-                    </span>
+                    @if($avatarUrl)<span class="avatar avatar-sm flex-shrink-0" style="background-image: url('{{ $avatarUrl }}')"></span>@else<span class="avatar avatar-sm bg-primary-lt text-primary fw-bold flex-shrink-0">{{ $navInitials }}</span>@endif
                     <div class="flex-fill overflow-hidden">
                         <div class="fw-semibold text-body text-truncate">
                             {{ $displayName }}

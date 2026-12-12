@@ -4,13 +4,12 @@
 @include('auth.profile.partials.header', ['pageTitle' => 'My profile'])
 <div class="page-body">
     <div class="container-xl">
-        @if(session('success'))<div class="alert alert-success" role="alert">{{ session('success') }}</div>@endif
         <div class="row g-3">
             <div class="col-lg-8">
                 <div class="card mb-3">
                     <div class="card-body">
                         <div class="d-flex align-items-center gap-3">
-                            <span class="avatar avatar-xl bg-blue-lt text-blue">{{ mb_strtoupper(mb_substr(trim($user->name ?: 'U'), 0, 2)) }}</span>
+                            @if($photoUrl = \App\Support\Ui\ViewerIdentity::avatarUrl($user))<span class="avatar avatar-xl" style="background-image: url('{{ $photoUrl }}')" role="img" aria-label="Profile photo"></span>@else<span class="avatar avatar-xl bg-blue-lt text-blue">{{ \App\Support\Ui\ViewerIdentity::initials($user->name) }}</span>@endif
                             <div class="flex-fill">
                                 <h2 class="mb-1">{{ $user->name }}</h2>
                                 <div class="text-secondary">{{ $user->email }}</div>

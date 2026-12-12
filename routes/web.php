@@ -137,6 +137,12 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])
         ->middleware('throttle:6,1,profile.password.update|')->name('profile.password.update');
+    // Phase 9D: own profile photo, and private media (profile photos, institution logos) served by the application.
+    Route::post('/profile/photo', [\App\Http\Controllers\Auth\ProfilePhotoController::class, 'store'])
+        ->middleware('throttle:10,1,profile.photo.store|')->name('profile.photo.store');
+    Route::delete('/profile/photo', [\App\Http\Controllers\Auth\ProfilePhotoController::class, 'destroy'])->name('profile.photo.destroy');
+    Route::get('/media/avatars/{user}', [\App\Http\Controllers\Media\MediaController::class, 'avatar'])->whereNumber('user')->name('media.avatar');
+    Route::get('/media/logos/{tenant}', [\App\Http\Controllers\Media\MediaController::class, 'logo'])->whereNumber('tenant')->name('media.logo');
     
 
     /*

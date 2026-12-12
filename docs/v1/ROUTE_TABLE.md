@@ -355,6 +355,13 @@ Role columns: `R1` Institution Owner, `R2` Institution Administrator, `R3` Branc
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | POST | `logout` | logout | Auth\LoginController@destroy ([src](../../app/Http/Controllers/Auth/LoginController.php#L94)) | authenticated |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |  |  |  |
 
+## media
+
+| Verb | URI | Name | Action | Ctx | Checks | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 | R9 | R10 | R11 | R12 | R13 | Observed | Writes | Flags |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| GET | `media/avatars/{user}` | media.avatar | Media\MediaController@avatar ([src](../../app/Http/Controllers/Media/MediaController.php#L20)) | authenticated |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P1:? P2:? P3:? P4:? P5:? P6:? P7:? |  |  |
+| GET | `media/logos/{tenant}` | media.logo | Media\MediaController@logo ([src](../../app/Http/Controllers/Media/MediaController.php#L34)) | authenticated |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P1:? P2:? P3:? P4:? P5:? P6:? P7:? |  |  |
+
 ## notifications
 
 | Verb | URI | Name | Action | Ctx | Checks | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 | R9 | R10 | R11 | R12 | R13 | Observed | Writes | Flags |
@@ -769,6 +776,8 @@ Role columns: `R1` Institution Owner, `R2` Institution Administrator, `R3` Branc
 | GET | `profile/edit` | profile.edit | Auth\ProfileController@edit ([src](../../app/Http/Controllers/Auth/ProfileController.php#L31)) | authenticated |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P1:302 P2:200 P3:200 P4:200 P5:200 P6:200 P7:200 |  |  |
 | PATCH | `profile` | profile.update | Auth\ProfileController@update ([src](../../app/Http/Controllers/Auth/ProfileController.php#L41)) | authenticated |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |  |  |  |
 | PUT | `profile/password` | profile.password.update | Auth\ProfileController@updatePassword ([src](../../app/Http/Controllers/Auth/ProfileController.php#L77)) | authenticated |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |  |  |  |
+| POST | `profile/photo` | profile.photo.store | Auth\ProfilePhotoController@store ([src](../../app/Http/Controllers/Auth/ProfilePhotoController.php#L16)) | authenticated |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |  | sys_users |  |
+| DELETE | `profile/photo` | profile.photo.destroy | Auth\ProfilePhotoController@destroy ([src](../../app/Http/Controllers/Auth/ProfilePhotoController.php#L29)) | authenticated |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |  | sys_users |  |
 
 ## register
 
@@ -930,7 +939,8 @@ Role columns: `R1` Institution Owner, `R2` Institution Administrator, `R3` Branc
 | GET | `tenant/settings/profile` | tenant.settings.profile | Tenants\TenantSettingsController@profile ([src](../../app/Http/Controllers/Tenants/TenantSettingsController.php#L21)) | tenant |  | m | m | m | m | m | m | m | m | m | m | m | m | m | P1:302 P2:200 P3:200 P4:200 P5:403 P6:403 P7:403 |  |  |
 | PUT | `tenant/settings/profile` | tenant.settings.profile.update | Tenants\TenantSettingsController@updateProfile ([src](../../app/Http/Controllers/Tenants/TenantSettingsController.php#L30)) | tenant |  | m | m | m | m | m | m | m | m | m | m | m | m | m |  | audit_logs | T L AU |
 | GET | `tenant/settings` | tenant.settings.index | Tenants\TenantSettingsController@index ([src](../../app/Http/Controllers/Tenants/TenantSettingsController.php#L47)) | tenant |  | m | m | m | m | m | m | m | m | m | m | m | m | m | P1:302 P2:200 P3:200 P4:200 P5:403 P6:403 P7:403 |  |  |
-| PUT | `tenant/settings` | tenant.settings.update | Tenants\TenantSettingsController@updateSettings ([src](../../app/Http/Controllers/Tenants/TenantSettingsController.php#L55)) | tenant |  | m | m | m | m | m | m | m | m | m | m | m | m | m |  | audit_logs | T L AU |
+| PUT | `tenant/settings` | tenant.settings.update | Tenants\TenantSettingsController@updateSettings ([src](../../app/Http/Controllers/Tenants/TenantSettingsController.php#L62)) | tenant |  | m | m | m | m | m | m | m | m | m | m | m | m | m |  | audit_logs | T L AU |
+| PUT | `tenant/settings/branding` | tenant.settings.branding.update | Tenants\TenantSettingsController@updateBranding ([src](../../app/Http/Controllers/Tenants/TenantSettingsController.php#L56)) | tenant |  | m | m | m | m | m | m | m | m | m | m | m | m | m |  | audit_logs, tenant_settings | T AU |
 
 ## tenant/subscription
 
