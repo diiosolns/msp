@@ -27,6 +27,7 @@ class PlatformUserMembershipService
             abort_unless(DB::table('tenant_institutions')->where('id',$data['tenant_id'])->exists(),404);
             $exists=DB::table('tenant_users')->where('user_id',$userId)->where('tenant_id',$data['tenant_id'])->exists();
             if ($exists) throw ValidationException::withMessages(['tenant_id'=>'This user already belongs to that institution. Edit the existing membership.']);
+            if (($data['status'] ?? null) === 'active') app(\App\Services\Platform\PlanQuota::class)->assertCanAdd((int)$data['tenant_id'],'users');
             DB::table('tenant_users')->insert([
                 'tenant_id'=>$data['tenant_id'],'user_id'=>$userId,
                 'employee_number'=>$data['employee_number'] ?? null,'job_title'=>$data['job_title'] ?? null,

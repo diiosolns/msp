@@ -419,8 +419,8 @@ final class DashboardController extends Controller
     private function healthData(): array
     {
         return [
-            'failed_jobs' => $this->countIfPresent('sys_failed_jobs'),
-            'queued_jobs' => $this->countIfPresent('sys_jobs'),
+            'failed_jobs' => $this->countIfPresent(\App\Services\Platform\QueueMonitoringService::failedTable()),
+            'queued_jobs' => $this->countIfPresent(\App\Services\Platform\QueueMonitoringService::jobsTable()),
             'failed_billing_payments' => $this->countIfPresent('sub_payments', 'failed'),
             'failed_integrations' => $this->countIfPresent('tenant_integrations', 'failed'),
             'failed_notifications' => $this->countIfPresent('notif_messages', 'failed'),
@@ -628,8 +628,8 @@ final class DashboardController extends Controller
             'tenant_institutions', 'sys_users', 'tenant_users', 'sub_plans',
             'sub_subscriptions', 'sub_invoices', 'sub_payments',
             'branch_offices', 'client_profiles', 'loan_accounts',
-            'savings_accounts', 'tenant_integrations', 'sys_jobs',
-            'sys_failed_jobs', 'notif_messages',
+            'savings_accounts', 'tenant_integrations', \App\Services\Platform\QueueMonitoringService::jobsTable(),
+            \App\Services\Platform\QueueMonitoringService::failedTable(), 'notif_messages',
         ];
 
         return array_values(array_filter($required, fn (string $table): bool => !$this->hasTable($table)));

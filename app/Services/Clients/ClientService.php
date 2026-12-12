@@ -28,6 +28,7 @@ class ClientService extends BaseService
         $data = $this->validateProfile($data, $tenant);
         $this->validateContacts($contacts);
         return $this->transaction(function () use ($data, $contacts, $tenant, $extra) {
+            app(\App\Services\Platform\PlanQuota::class)->assertCanAdd($tenant, 'clients');
             $record = new ClientProfile();
             $record->fill($data);
             $record->forceFill(['client_type' => $data['client_type']]);

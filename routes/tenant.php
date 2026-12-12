@@ -97,7 +97,9 @@ Route::middleware(['auth', 'tenant'])->group(function () {
 
     // Legacy /tenant/dashboard URL redirects to the canonical /dashboard.
     // Remove only after confirming no external links use the old URL.
-    Route::redirect('/tenant/dashboard', '/dashboard')->name('dashboard');
+    // GET only (Route::redirect answered POST/PUT/PATCH/DELETE too).
+    Route::get('/tenant/dashboard', \Illuminate\Routing\RedirectController::class)
+        ->defaults('destination', '/dashboard')->defaults('status', 302)->name('dashboard');
 
     // Branch Overview uses branches.index, registered in section 06.
     // Approval and Tasks (V1-D03/D04: one registration each; /{application} is numeric so

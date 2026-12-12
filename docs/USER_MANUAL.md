@@ -643,6 +643,55 @@ Exported reports may remain accessible outside the application.
 
 ---
 
+## Scheduled tasks, deliveries, reports and branches (V1)
+
+### Turn on scheduled tasks (institution owner)
+
+1. Open **Institution settings**. Under **Scheduler**, enter the user id of an active staff member in *Scheduled tasks run as staff member*.
+   - The tasks run with that person's permissions and branches.
+   - The audit trail shows their name.
+2. Enable each task you want:
+   - nightly overdue refresh;
+   - penalty assessment;
+   - savings interest accrual (through yesterday).
+3. Select **Save settings**.
+   - If a value is refused, the field keeps what you typed and shows the reason beneath it.
+   - The manual buttons on the loan and savings screens keep working.
+
+Your administrator must have set up the server's scheduler (see the administrator guide). Until then, nothing runs automatically.
+
+### Message delivery status
+
+Email and SMS messages are sent within a minute of being queued. A message can end in one of these states:
+
+| State | What happened |
+|---|---|
+| **Sent** | the provider accepted it. With a delivery report, it becomes **Delivered** |
+| **Scheduled** | a temporary error occurred; the reason shows the next attempt time. Temporary errors are retried after 5, then 15 minutes |
+| **Failed** | the provider rejected it, or the third attempt also failed with a temporary error |
+| **Failed: delivery is unknown** | the provider did not answer in time, or sending was interrupted. The message may have arrived, so it is **not** resent automatically. Check the provider log or the recipient before using **Retry** (staff with the notification retry permission) |
+
+Messages of a suspended institution wait until it is reactivated.
+
+### Reports in more than one currency
+
+Report totals are never added across currencies:
+- if all records use one currency, the summary shows a **Currency** line;
+- otherwise each figure is shown once per currency, for example *Principal outstanding (USD)*.
+
+The regulatory return has one line per currency. CSV, Excel and PDF exports have a **Currency** column on every row.
+
+### Branch page
+
+On a branch's page:
+- **Edit** appears only if you may change branches institution-wide;
+- **Assign employees** opens the assignment form with that branch already selected;
+- **Print** prints the page.
+
+### Plan limits
+
+Your subscription plan may limit the number of branches, clients and active users. The platform administrator decides whether reaching a limit is only reported or also blocks new records. When it blocks, the form says which limit was reached.
+
 ## Getting support
 
 Open `/help/support` in the application. Use the email form or configured WhatsApp support link. The form sends to the official support mailbox; it does not create a support ticket. Never include passwords, OTPs, secret keys or unnecessary client personal information.

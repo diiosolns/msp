@@ -8,12 +8,15 @@ use App\Http\Controllers\Notifications\NotificationWebhookController;
 Route::post('v1/payments/callbacks/{key}', \App\Http\Controllers\Payments\ProviderCallbackController::class)
     ->where('key', '[A-Za-z0-9]{32,64}')->middleware('throttle:api')->name('payments.callbacks');
 
+// SMS delivery reports. A provider holds no user token, so this route is outside the authenticated group (Phase 8,
+// it was unreachable inside it); the controller verifies the HMAC signature of the raw body (SMS_WEBHOOK_SECRET).
+Route::post('v1/communications/webhooks/sms', [NotificationWebhookController::class, 'sms'])
+    ->middleware('throttle:api')->name('communications.webhooks.sms');
+
 Route::prefix('v1')->middleware(['auth:sanctum','tenant','throttle:api'])->group(function(){
     // Add API controllers here; call the same Services used by the web controllers.
     Route::get('/me', fn(\Illuminate\Http\Request $request)=>$request->user());
     
-    //Notifications
-    Route::post('communications/webhooks/sms',[NotificationWebhookController::class,'sms'])->name('communications.webhooks.sms');
 
 
 });

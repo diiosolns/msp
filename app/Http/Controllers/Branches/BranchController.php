@@ -78,6 +78,7 @@ class BranchController extends Controller
         $data = $this->validateBranch($request);
 
         $branchId = DB::transaction(function () use ($data, $tenantId) {
+            app(\App\Services\Platform\PlanQuota::class)->assertCanAdd($tenantId, 'branches');
             return DB::table(self::TABLE)->insertGetId([
                 'tenant_id' => $tenantId,
                 'code' => $this->generateBranchCode($tenantId),

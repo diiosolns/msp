@@ -123,7 +123,8 @@ return [
     'failed' => [
         'driver' => env('QUEUE_FAILED_DRIVER', 'database-uuids'),
         'database' => env('DB_CONNECTION', 'sqlite'),
-        'table' => 'failed_jobs',
+        // Phase 8: the platform's failed-job screen (retry/forget) reads sys_failed_jobs, which has Laravel's layout.
+        'table' => env('QUEUE_FAILED_TABLE', 'sys_failed_jobs'),
     ],
 
 ];

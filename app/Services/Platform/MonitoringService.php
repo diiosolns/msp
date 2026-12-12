@@ -40,7 +40,8 @@ class MonitoringService
             $checks['storage'] = ['status' => 'error', 'detail' => 'Storage operation failed'];
         }
 
-        foreach (['sys_jobs' => 'jobs', 'sys_failed_jobs' => 'failed_jobs', 'sys_job_batches' => 'batches', 'tenant_integrations' => 'integrations'] as $table => $key) {
+        foreach ([QueueMonitoringService::jobsTable() => 'jobs', QueueMonitoringService::failedTable() => 'failed_jobs',
+            QueueMonitoringService::batchesTable() => 'batches', 'tenant_integrations' => 'integrations'] as $table => $key) {
             try {
                 $checks[$key] = Schema::hasTable($table)
                     ? ['status' => 'healthy', 'detail' => DB::table($table)->count() . ' records']

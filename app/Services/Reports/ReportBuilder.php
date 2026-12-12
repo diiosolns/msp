@@ -114,19 +114,45 @@ final class ReportBuilder
         $table = $this->catalog->definition($type)['table'];
         $q = $this->query($type, $filters);
         $result = ['Records' => (clone $q)->count()];
+        // V1-D30: amounts are never added across currencies. One currency: the figures plus a Currency line;
+        // several: one set of figures per currency, labelled with the code.
+        $currencies = $this->currencies($table, $q);
+        if ($currencies->count() <= 1) {
+            if ($currencies->count() === 1) $result['Currency'] = $currencies->first();
+            return $result + $this->moneySummary($type, $table, $q, '');
+        }
+        $column = $this->catalog->column($table, ['currency_code']);
+        foreach ($currencies as $currency) {
+            $result += $this->moneySummary($type, $table, (clone $q)->where($table.'.'.$column, $currency), ' ('.$currency.')');
+        }
+        return $result;
+    }
+
+    /** Distinct currency codes in the filtered rows (empty when the table has no currency column). */
+    private function currencies(string $table, $q): Collection
+    {
+        $column = $this->catalog->column($table, ['currency_code']);
+        if (!$column) return collect();
+        return (clone $q)->reorder()->select($table.'.'.$column.' as report_currency')->distinct()->pluck('report_currency')
+            ->filter()->map(fn ($c) => (string) $c)->unique()->sort()->values();
+    }
+
+    private function moneySummary(string $type, string $table, $q, string $suffix): array
+    {
+        $result = [];
         foreach ($this->catalog->definition($type)['money'] as $label) {
             $column = $this->catalog->fields($type)[$label] ?? null;
-            if ($column) $result[$label] = Decimal::fmt((clone $q)->sum($table.'.'.$column));
+            if ($column) $result[$label.$suffix] = Decimal::fmt((clone $q)->sum($table.'.'.$column));
         }
         if ($type === 'portfolio' || $type === 'arrears') {
             $column = $this->catalog->column($table, ['days_past_due']);
             $balance = $this->catalog->column($table, ['principal_outstanding']);
             if ($column && $balance) {
                 $atRisk = Decimal::fmt((clone $q)->where($table.'.'.$column, '>=', 30)->sum($table.'.'.$balance));
-                $result['PAR30 amount'] = $atRisk;
+                $result['PAR30 amount'.$suffix] = $atRisk;
                 if ($type === 'portfolio') {
                     $denominator = (clone $q)->sum($table.'.'.$balance);
-                    $result['PAR30 %'] = Decimal::isPositive($denominator) ? Decimal::fmt(Decimal::div(Decimal::mul($atRisk, '100', 8), $denominator, 2), 2) : '0.00';
+                    $result['PAR30 %'.$suffix] = Decimal::isPositive($denominator) ? Decimal::fmt(Decimal::div(Decimal::mul($atRisk, '100', 8), $denominator, 2), 2) : '0.00';
                 }
             }
         }
@@ -148,7 +174,18 @@ final class ReportBuilder
             $table = $this->catalog->definition($type)['table'];
             if (!Schema::hasTable($table)) continue;
             $col = $this->catalog->fields($type)[$metric[0]] ?? null;
-            if ($col) $output->push(['Indicator' => $metric[1], 'Value' => Decimal::fmt($this->query($type, $filters)->sum($table.'.'.$col)), 'Unit' => 'currency']);
+            if (!$col) continue;
+            $q = $this->query($type, $filters);
+            $currencyColumn = $this->catalog->column($table, ['currency_code']);
+            $currencies = $this->currencies($table, $q);
+            if ($currencies->isEmpty()) {
+                $output->push(['Indicator' => $metric[1], 'Value' => Decimal::fmt((clone $q)->sum($table.'.'.$col)), 'Unit' => 'currency']);
+                continue;
+            }
+            foreach ($currencies as $currency) {
+                // One line per currency (V1-D30); the unit names the currency.
+                $output->push(['Indicator' => $metric[1], 'Value' => Decimal::fmt((clone $q)->where($table.'.'.$currencyColumn, $currency)->sum($table.'.'.$col)), 'Unit' => $currency]);
+            }
         }
         return $output;
     }

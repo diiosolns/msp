@@ -8,9 +8,27 @@ use Illuminate\Validation\ValidationException;
 
 class QueueMonitoringService
 {
+    /** The table the database queue driver writes (config queue.connections.database.table), not a copy. */
+    public static function jobsTable(): string
+    {
+        return (string) config('queue.connections.database.table', 'jobs');
+    }
+
+    public static function failedTable(): string
+    {
+        return (string) config('queue.failed.table', 'sys_failed_jobs');
+    }
+
+    public static function batchesTable(): string
+    {
+        return (string) config('queue.batching.table', 'job_batches');
+    }
+
     public function jobs(array $filters)
     {
-        $query = DB::table('sys_jobs');
+        $table = self::jobsTable();
+        $query = DB::table($table)->select('*');
+        if (!Schema::hasColumn($table, 'created_at_epoch')) $query->addSelect(DB::raw('created_at as created_at_epoch'));
         if (!empty($filters['queue'])) $query->where('queue', $filters['queue']);
         if (!empty($filters['search'])) $query->where('id', 'like', '%' . $filters['search'] . '%');
         return $query->orderByDesc('id')->paginate(20)->withQueryString();
@@ -18,14 +36,17 @@ class QueueMonitoringService
 
     public function batches()
     {
-        return Schema::hasTable('sys_job_batches')
-            ? DB::table('sys_job_batches')->orderByDesc('created_at_epoch')->limit(15)->get()
-            : collect();
+        $table = self::batchesTable();
+        if (!Schema::hasTable($table)) return collect();
+        $laravel = !Schema::hasColumn($table, 'batch_id'); // Laravel's own layout: id is the batch id, created_at an epoch
+        return DB::table($table)->select('*')
+            ->when($laravel, fn ($q) => $q->addSelect(DB::raw('id as batch_id'), DB::raw('created_at as created_at_epoch')))
+            ->orderByDesc($laravel ? 'created_at' : 'created_at_epoch')->limit(15)->get();
     }
 
     public function failed(array $filters)
     {
-        $query = DB::table('sys_failed_jobs');
+        $query = DB::table(self::failedTable());
         if (!empty($filters['queue'])) $query->where('queue', $filters['queue']);
         if (!empty($filters['search'])) $query->where(function ($q) use ($filters) {
             $q->where('uuid', 'like', '%' . $filters['search'] . '%')
@@ -44,7 +65,7 @@ class QueueMonitoringService
     public function retry(string $uuid): void
     {
         $this->assertConfigured();
-        if (!DB::table('sys_failed_jobs')->where('uuid', $uuid)->exists()) abort(404);
+        if (!DB::table(self::failedTable())->where('uuid', $uuid)->exists()) abort(404);
         $code = Artisan::call('queue:retry', ['id' => [$uuid]]);
         if ($code !== 0) throw ValidationException::withMessages(['job' => 'Laravel could not retry the failed job.']);
     }
@@ -52,7 +73,7 @@ class QueueMonitoringService
     public function forget(string $uuid): void
     {
         $this->assertConfigured();
-        if (!DB::table('sys_failed_jobs')->where('uuid', $uuid)->exists()) abort(404);
+        if (!DB::table(self::failedTable())->where('uuid', $uuid)->exists()) abort(404);
         $code = Artisan::call('queue:forget', ['id' => $uuid]);
         if ($code !== 0) throw ValidationException::withMessages(['job' => 'Laravel could not forget the failed job.']);
     }

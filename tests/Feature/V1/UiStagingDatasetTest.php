@@ -68,6 +68,9 @@ final class UiStagingDatasetTest extends MariaDbTestCase
         $this->completedPayment('100.0000', 'TP-100', '2026-02-01 08:00:00');
         $this->completedPayment('50.0000', 'TP-050', '2026-02-01 09:00:00');
         $this->prepareProvider('acc', $this->statement([['ref' => 'TP-100', 'time' => '2026-02-01 11:00:00', 'gross' => '100.0000']]))->assertSessionHasNoErrors();
+        // Phase 8: one more settled receipt on 3 February, left unreconciled for the browser preparer/checker run
+        // (tools/v1/ui/reconciliation_acceptance.mjs prepares, submits and approves it through the screens).
+        $this->completedPayment('200.0000', 'TP-200', '2026-02-03 08:00:00');
 
         // Bank reconciliation with a deposit matched and a cheque outstanding.
         $this->postJournal('2026-01-20', [['bank', '1000.0000', '0'], ['capital', '0', '1000.0000']], 'CAP-OPEN');

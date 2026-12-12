@@ -170,7 +170,7 @@
                             @endforeach
 
                             {{-- Account Update --}}
-                            @if ($record->updated_at && $record->updated_at->gt($record->created_at))
+                            @if ($record->updated_at && $record->created_at && $record->updated_at->gt($record->created_at))
                                 <li class="timeline-event">
                                     <div class="timeline-event-icon bg-yellow-lt text-yellow">
                                         <i class="ti ti-settings"></i>

@@ -13,14 +13,14 @@ class FailedJobController extends Controller
         $filters = $request->validate(['queue' => 'nullable|string|max:255', 'search' => 'nullable|string|max:100']);
         return view('platform.monitoring.failed-jobs', [
             'jobs' => $service->failed($filters),
-            'queueNames' => DB::table('sys_failed_jobs')->distinct()->orderBy('queue')->pluck('queue'),
+            'queueNames' => DB::table(\App\Services\Platform\QueueMonitoringService::failedTable())->distinct()->orderBy('queue')->pluck('queue'),
             'actionsEnabled' => $service->actionAvailable(),
         ]);
     }
 
     public function show(string $uuid)
     {
-        $job = DB::table('sys_failed_jobs')->where('uuid', $uuid)->first();
+        $job = DB::table(\App\Services\Platform\QueueMonitoringService::failedTable())->where('uuid', $uuid)->first();
         abort_unless($job, 404);
         // Payload and full exception intentionally not exposed: may contain secrets or PII.
         return view('platform.monitoring.failed-job', ['job' => $job]);

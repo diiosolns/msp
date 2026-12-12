@@ -1,5 +1,5 @@
 {
-    "generated_at": "2026-12-11T10:36:34+00:00",
+    "generated_at": "2026-12-12T07:47:57+00:00",
     "generator": "tools/v1/route_inventory.php",
     "laravel": "13.35.0",
     "counts": {
@@ -3002,6 +3002,8 @@
                     "App\\Http\\Controllers\\Platform\\DashboardController::operationsData",
                     "App\\Http\\Controllers\\Platform\\DashboardController::countIfPresent",
                     "App\\Http\\Controllers\\Platform\\DashboardController::healthData",
+                    "App\\Services\\Platform\\QueueMonitoringService::failedTable",
+                    "App\\Services\\Platform\\QueueMonitoringService::jobsTable",
                     "App\\Http\\Controllers\\Platform\\DashboardController::missingTables",
                     "App\\Http\\Controllers\\Platform\\DashboardController::recentTenantsData",
                     "App\\Http\\Controllers\\Platform\\DashboardController::alertsData",
@@ -3091,6 +3093,8 @@
                     "App\\Http\\Controllers\\Platform\\DashboardController::operationsData",
                     "App\\Http\\Controllers\\Platform\\DashboardController::countIfPresent",
                     "App\\Http\\Controllers\\Platform\\DashboardController::healthData",
+                    "App\\Services\\Platform\\QueueMonitoringService::failedTable",
+                    "App\\Services\\Platform\\QueueMonitoringService::jobsTable",
                     "App\\Http\\Controllers\\Platform\\DashboardController::missingTables"
                 ]
             },
@@ -3664,6 +3668,8 @@
                     "App\\Http\\Controllers\\Platform\\DashboardController::hasTable",
                     "App\\Http\\Controllers\\Platform\\DashboardController::healthData",
                     "App\\Http\\Controllers\\Platform\\DashboardController::countIfPresent",
+                    "App\\Services\\Platform\\QueueMonitoringService::failedTable",
+                    "App\\Services\\Platform\\QueueMonitoringService::jobsTable",
                     "App\\Http\\Controllers\\Platform\\DashboardController::expiringSubscriptionsQuery"
                 ]
             },
@@ -3735,7 +3741,9 @@
                     "App\\Http\\Controllers\\Platform\\DashboardController::authorizePlatform",
                     "App\\Http\\Controllers\\Platform\\DashboardController::healthData",
                     "App\\Http\\Controllers\\Platform\\DashboardController::countIfPresent",
-                    "App\\Http\\Controllers\\Platform\\DashboardController::hasTable"
+                    "App\\Http\\Controllers\\Platform\\DashboardController::hasTable",
+                    "App\\Services\\Platform\\QueueMonitoringService::failedTable",
+                    "App\\Services\\Platform\\QueueMonitoringService::jobsTable"
                 ]
             },
             "roles": {
@@ -3817,6 +3825,8 @@
                     "App\\Http\\Controllers\\Platform\\DashboardController::operationsData",
                     "App\\Http\\Controllers\\Platform\\DashboardController::countIfPresent",
                     "App\\Http\\Controllers\\Platform\\DashboardController::healthData",
+                    "App\\Services\\Platform\\QueueMonitoringService::failedTable",
+                    "App\\Services\\Platform\\QueueMonitoringService::jobsTable",
                     "App\\Http\\Controllers\\Platform\\DashboardController::missingTables"
                 ]
             },
@@ -5840,7 +5850,9 @@
                 "traced": [
                     "App\\Http\\Controllers\\Platform\\UserController::addMembership",
                     "App\\Http\\Controllers\\Platform\\UserController::id",
-                    "App\\Services\\Platform\\PlatformUserMembershipService::add"
+                    "App\\Services\\Platform\\PlatformUserMembershipService::add",
+                    "App\\Services\\Platform\\PlanQuota::assertCanAdd",
+                    "App\\Services\\Platform\\PlanQuota::usage"
                 ]
             },
             "roles": {
@@ -8821,6 +8833,9 @@
                 "traced": [
                     "App\\Http\\Controllers\\Platform\\MonitoringController::index",
                     "App\\Services\\Platform\\MonitoringService::health",
+                    "App\\Services\\Platform\\QueueMonitoringService::jobsTable",
+                    "App\\Services\\Platform\\QueueMonitoringService::failedTable",
+                    "App\\Services\\Platform\\QueueMonitoringService::batchesTable",
                     "App\\Services\\Platform\\MonitoringService::recentLogs"
                 ]
             },
@@ -8892,7 +8907,9 @@
                 "traced": [
                     "App\\Http\\Controllers\\Platform\\JobMonitoringController::index",
                     "App\\Services\\Platform\\QueueMonitoringService::jobs",
-                    "App\\Services\\Platform\\QueueMonitoringService::batches"
+                    "App\\Services\\Platform\\QueueMonitoringService::batches",
+                    "App\\Services\\Platform\\QueueMonitoringService::jobsTable",
+                    "App\\Services\\Platform\\QueueMonitoringService::failedTable"
                 ]
             },
             "roles": {
@@ -8963,7 +8980,8 @@
                 "traced": [
                     "App\\Http\\Controllers\\Platform\\FailedJobController::index",
                     "App\\Services\\Platform\\QueueMonitoringService::failed",
-                    "App\\Services\\Platform\\QueueMonitoringService::actionAvailable"
+                    "App\\Services\\Platform\\QueueMonitoringService::actionAvailable",
+                    "App\\Services\\Platform\\QueueMonitoringService::failedTable"
                 ]
             },
             "roles": {
@@ -9034,7 +9052,8 @@
                 "abort_501": false,
                 "uses_scoped_records": false,
                 "traced": [
-                    "App\\Http\\Controllers\\Platform\\FailedJobController::show"
+                    "App\\Http\\Controllers\\Platform\\FailedJobController::show",
+                    "App\\Services\\Platform\\QueueMonitoringService::failedTable"
                 ]
             },
             "roles": {
@@ -16130,17 +16149,11 @@
             "seq": 208,
             "origin": "route-file",
             "methods": [
-                "GET",
-                "POST",
-                "PUT",
-                "PATCH",
-                "DELETE",
-                "OPTIONS",
-                "QUERY"
+                "GET"
             ],
             "uri": "tenant/dashboard",
             "name": "dashboard",
-            "action": "\\Illuminate\\Routing\\RedirectController@__invoke",
+            "action": "Illuminate\\Routing\\RedirectController@__invoke",
             "resolution": "ok",
             "source": "vendor/laravel/framework/src/Illuminate/Routing/RedirectController.php:19",
             "middleware": [
@@ -19963,7 +19976,9 @@
                     "App\\Services\\Audit\\AuditService::scrub",
                     "App\\Services\\Audit\\AuditService::correlationId",
                     "App\\Services\\Audit\\AuditAccess::tenantId",
-                    "App\\Services\\Audit\\AuditAccess::assertInnoDB"
+                    "App\\Services\\Audit\\AuditAccess::assertInnoDB",
+                    "App\\Services\\Platform\\PlanQuota::assertCanAdd",
+                    "App\\Services\\Platform\\PlanQuota::usage"
                 ]
             },
             "roles": {
@@ -25774,7 +25789,9 @@
                     "App\\Services\\Loans\\LoanCollectionsAccess::tenantId",
                     "App\\Services\\Loans\\LoanCollectionsAccess::audit",
                     "App\\Support\\Money\\Decimal::fmt",
-                    "App\\Support\\Money\\Decimal::eq"
+                    "App\\Support\\Money\\Decimal::eq",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::scoped",
+                    "App\\Services\\Loans\\LoanCollectionsAccess::branchIds"
                 ]
             },
             "roles": {
@@ -26850,6 +26867,7 @@
                     "App\\Services\\Savings\\SavingsAccess::branchIds",
                     "App\\Services\\Savings\\SavingsAccess::audit",
                     "App\\Support\\TenantAccess::record",
+                    "App\\Services\\Savings\\SavingsBalances::assertBacked",
                     "App\\Services\\Savings\\SavingsBalances::refresh",
                     "App\\Services\\Savings\\SavingsTerms::withdrawalFee",
                     "App\\Services\\Savings\\SavingsBalances::withdrawableUnits"
@@ -27031,6 +27049,7 @@
                     "App\\Services\\Savings\\SavingsAccess::branchIds",
                     "App\\Services\\Savings\\SavingsAccess::audit",
                     "App\\Support\\TenantAccess::record",
+                    "App\\Services\\Savings\\SavingsBalances::assertBacked",
                     "App\\Services\\Savings\\SavingsBalances::refresh",
                     "App\\Services\\Savings\\SavingsTerms::withdrawalFee",
                     "App\\Services\\Savings\\SavingsBalances::withdrawableUnits"
@@ -27388,8 +27407,9 @@
                     "App\\Services\\Savings\\SavingsAccess::audit",
                     "App\\Support\\TenantAccess::record",
                     "App\\Services\\Savings\\SavingsMoney::units",
-                    "App\\Services\\Savings\\SavingsBalances::refresh",
+                    "App\\Services\\Savings\\SavingsBalances::assertBacked",
                     "App\\Services\\Savings\\SavingsMoney::format",
+                    "App\\Services\\Savings\\SavingsBalances::refresh",
                     "App\\Services\\Savings\\SavingsBalances::pendingWithdrawalUnits"
                 ]
             },
@@ -27787,10 +27807,11 @@
                     "App\\Support\\Money\\Decimal::fmt",
                     "App\\Support\\Money\\Decimal::add",
                     "App\\Support\\Money\\Decimal::eq",
-                    "App\\Services\\Savings\\SavingsTerms::interest",
-                    "App\\Services\\Savings\\SavingsTerms::capitalisableThrough",
+                    "App\\Services\\Savings\\SavingsBalances::assertBacked",
                     "App\\Services\\Savings\\SavingsMoney::units",
-                    "App\\Services\\Savings\\SavingsMoney::format"
+                    "App\\Services\\Savings\\SavingsMoney::format",
+                    "App\\Services\\Savings\\SavingsTerms::interest",
+                    "App\\Services\\Savings\\SavingsTerms::capitalisableThrough"
                 ]
             },
             "roles": {
@@ -28837,6 +28858,7 @@
                     "App\\Services\\Savings\\SavingsLedgerReconciliation::check",
                     "App\\Services\\Accounting\\DomainJournalService::mapping",
                     "App\\Services\\Savings\\SavingsMoney::format",
+                    "App\\Services\\Savings\\SavingsBalances::legacyCount",
                     "App\\Services\\Savings\\SavingsBalances::ledgerUnits",
                     "App\\Services\\Savings\\SavingsMoney::units",
                     "App\\Support\\Money\\Decimal::fmt",
@@ -40087,12 +40109,9 @@
                     "App\\Services\\Reports\\ReportBuilder::query",
                     "App\\Services\\Reports\\ReportBuilder::displayRow",
                     "App\\Services\\Reports\\ReportBuilder::summary",
-                    "App\\Services\\Reports\\ReportCatalog::fields",
-                    "App\\Services\\Reports\\ReportCatalog::column",
-                    "App\\Support\\Money\\Decimal::fmt",
-                    "App\\Support\\Money\\Decimal::isPositive",
-                    "App\\Support\\Money\\Decimal::div",
-                    "App\\Support\\Money\\Decimal::mul"
+                    "App\\Services\\Reports\\ReportBuilder::currencies",
+                    "App\\Services\\Reports\\ReportBuilder::moneySummary",
+                    "App\\Services\\Reports\\ReportCatalog::column"
                 ]
             },
             "roles": {
@@ -40182,12 +40201,9 @@
                     "App\\Services\\Reports\\ReportBuilder::query",
                     "App\\Services\\Reports\\ReportBuilder::displayRow",
                     "App\\Services\\Reports\\ReportBuilder::summary",
-                    "App\\Services\\Reports\\ReportCatalog::fields",
-                    "App\\Services\\Reports\\ReportCatalog::column",
-                    "App\\Support\\Money\\Decimal::fmt",
-                    "App\\Support\\Money\\Decimal::isPositive",
-                    "App\\Support\\Money\\Decimal::div",
-                    "App\\Support\\Money\\Decimal::mul"
+                    "App\\Services\\Reports\\ReportBuilder::currencies",
+                    "App\\Services\\Reports\\ReportBuilder::moneySummary",
+                    "App\\Services\\Reports\\ReportCatalog::column"
                 ]
             },
             "roles": {
@@ -40277,12 +40293,9 @@
                     "App\\Services\\Reports\\ReportBuilder::query",
                     "App\\Services\\Reports\\ReportBuilder::displayRow",
                     "App\\Services\\Reports\\ReportBuilder::summary",
-                    "App\\Services\\Reports\\ReportCatalog::fields",
-                    "App\\Services\\Reports\\ReportCatalog::column",
-                    "App\\Support\\Money\\Decimal::fmt",
-                    "App\\Support\\Money\\Decimal::isPositive",
-                    "App\\Support\\Money\\Decimal::div",
-                    "App\\Support\\Money\\Decimal::mul"
+                    "App\\Services\\Reports\\ReportBuilder::currencies",
+                    "App\\Services\\Reports\\ReportBuilder::moneySummary",
+                    "App\\Services\\Reports\\ReportCatalog::column"
                 ]
             },
             "roles": {
@@ -40372,12 +40385,9 @@
                     "App\\Services\\Reports\\ReportBuilder::query",
                     "App\\Services\\Reports\\ReportBuilder::displayRow",
                     "App\\Services\\Reports\\ReportBuilder::summary",
-                    "App\\Services\\Reports\\ReportCatalog::fields",
-                    "App\\Services\\Reports\\ReportCatalog::column",
-                    "App\\Support\\Money\\Decimal::fmt",
-                    "App\\Support\\Money\\Decimal::isPositive",
-                    "App\\Support\\Money\\Decimal::div",
-                    "App\\Support\\Money\\Decimal::mul"
+                    "App\\Services\\Reports\\ReportBuilder::currencies",
+                    "App\\Services\\Reports\\ReportBuilder::moneySummary",
+                    "App\\Services\\Reports\\ReportCatalog::column"
                 ]
             },
             "roles": {
@@ -40467,12 +40477,9 @@
                     "App\\Services\\Reports\\ReportBuilder::query",
                     "App\\Services\\Reports\\ReportBuilder::displayRow",
                     "App\\Services\\Reports\\ReportBuilder::summary",
-                    "App\\Services\\Reports\\ReportCatalog::fields",
-                    "App\\Services\\Reports\\ReportCatalog::column",
-                    "App\\Support\\Money\\Decimal::fmt",
-                    "App\\Support\\Money\\Decimal::isPositive",
-                    "App\\Support\\Money\\Decimal::div",
-                    "App\\Support\\Money\\Decimal::mul"
+                    "App\\Services\\Reports\\ReportBuilder::currencies",
+                    "App\\Services\\Reports\\ReportBuilder::moneySummary",
+                    "App\\Services\\Reports\\ReportCatalog::column"
                 ]
             },
             "roles": {
@@ -40645,12 +40652,9 @@
                     "App\\Services\\Reports\\ReportBuilder::query",
                     "App\\Services\\Reports\\ReportBuilder::displayRow",
                     "App\\Services\\Reports\\ReportBuilder::summary",
-                    "App\\Services\\Reports\\ReportCatalog::fields",
-                    "App\\Services\\Reports\\ReportCatalog::column",
-                    "App\\Support\\Money\\Decimal::fmt",
-                    "App\\Support\\Money\\Decimal::isPositive",
-                    "App\\Support\\Money\\Decimal::div",
-                    "App\\Support\\Money\\Decimal::mul"
+                    "App\\Services\\Reports\\ReportBuilder::currencies",
+                    "App\\Services\\Reports\\ReportBuilder::moneySummary",
+                    "App\\Services\\Reports\\ReportCatalog::column"
                 ]
             },
             "roles": {
@@ -40740,12 +40744,9 @@
                     "App\\Services\\Reports\\ReportBuilder::query",
                     "App\\Services\\Reports\\ReportBuilder::displayRow",
                     "App\\Services\\Reports\\ReportBuilder::summary",
-                    "App\\Services\\Reports\\ReportCatalog::fields",
-                    "App\\Services\\Reports\\ReportCatalog::column",
-                    "App\\Support\\Money\\Decimal::fmt",
-                    "App\\Support\\Money\\Decimal::isPositive",
-                    "App\\Support\\Money\\Decimal::div",
-                    "App\\Support\\Money\\Decimal::mul"
+                    "App\\Services\\Reports\\ReportBuilder::currencies",
+                    "App\\Services\\Reports\\ReportBuilder::moneySummary",
+                    "App\\Services\\Reports\\ReportCatalog::column"
                 ]
             },
             "roles": {
@@ -40846,8 +40847,10 @@
                     "App\\Support\\TenantAccess::id",
                     "App\\Services\\Reports\\ReportBuilder::rows",
                     "App\\Services\\Reports\\ReportBuilder::summary",
-                    "App\\Services\\Reports\\ReportCatalog::fields",
+                    "App\\Services\\Reports\\ReportBuilder::currencies",
                     "App\\Services\\Reports\\ReportCatalog::column",
+                    "App\\Services\\Reports\\ReportBuilder::moneySummary",
+                    "App\\Services\\Reports\\ReportCatalog::fields",
                     "App\\Support\\Money\\Decimal::fmt",
                     "App\\Support\\Money\\Decimal::isPositive",
                     "App\\Support\\Money\\Decimal::div",
@@ -41778,7 +41781,9 @@
                     "App\\Http\\Controllers\\Branches\\BranchController::validateBranch",
                     "App\\Http\\Controllers\\Branches\\BranchController::generateBranchCode",
                     "App\\Support\\TenantAccess::manage",
-                    "App\\Support\\TenantAccess::canManage"
+                    "App\\Support\\TenantAccess::canManage",
+                    "App\\Services\\Platform\\PlanQuota::assertCanAdd",
+                    "App\\Services\\Platform\\PlanQuota::usage"
                 ]
             },
             "roles": {
@@ -41809,7 +41814,7 @@
             "name": "branches.show",
             "action": "App\\Http\\Controllers\\Branches\\BranchController@show",
             "resolution": "ok",
-            "source": "app/Http/Controllers/Branches/BranchController.php:102",
+            "source": "app/Http/Controllers/Branches/BranchController.php:103",
             "middleware": [
                 "web",
                 "auth",
@@ -41889,7 +41894,7 @@
             "name": "branches.edit",
             "action": "App\\Http\\Controllers\\Branches\\BranchController@edit",
             "resolution": "ok",
-            "source": "app/Http/Controllers/Branches/BranchController.php:116",
+            "source": "app/Http/Controllers/Branches/BranchController.php:117",
             "middleware": [
                 "web",
                 "auth",
@@ -41975,7 +41980,7 @@
             "name": "branches.update",
             "action": "App\\Http\\Controllers\\Branches\\BranchController@update",
             "resolution": "ok",
-            "source": "app/Http/Controllers/Branches/BranchController.php:133",
+            "source": "app/Http/Controllers/Branches/BranchController.php:134",
             "middleware": [
                 "web",
                 "auth",
@@ -42284,7 +42289,9 @@
                     "App\\Http\\Controllers\\Users\\UserController::assignBranch",
                     "App\\Http\\Controllers\\Users\\UserController::assignRole",
                     "App\\Support\\TenantAccess::manage",
-                    "App\\Support\\TenantAccess::canManage"
+                    "App\\Support\\TenantAccess::canManage",
+                    "App\\Services\\Platform\\PlanQuota::assertCanAdd",
+                    "App\\Services\\Platform\\PlanQuota::usage"
                 ]
             },
             "roles": {
@@ -42315,7 +42322,7 @@
             "name": "users.show",
             "action": "App\\Http\\Controllers\\Users\\UserController@show",
             "resolution": "ok",
-            "source": "app/Http/Controllers/Users/UserController.php:132",
+            "source": "app/Http/Controllers/Users/UserController.php:133",
             "middleware": [
                 "web",
                 "auth",
@@ -42395,7 +42402,7 @@
             "name": "users.edit",
             "action": "App\\Http\\Controllers\\Users\\UserController@edit",
             "resolution": "ok",
-            "source": "app/Http/Controllers/Users/UserController.php:175",
+            "source": "app/Http/Controllers/Users/UserController.php:176",
             "middleware": [
                 "web",
                 "auth",
@@ -42480,7 +42487,7 @@
             "name": "users.update",
             "action": "App\\Http\\Controllers\\Users\\UserController@update",
             "resolution": "ok",
-            "source": "app/Http/Controllers/Users/UserController.php:214",
+            "source": "app/Http/Controllers/Users/UserController.php:215",
             "middleware": [
                 "web",
                 "auth",
@@ -49213,47 +49220,6 @@
             "seq": 589,
             "origin": "route-file",
             "methods": [
-                "GET"
-            ],
-            "uri": "api/v1/me",
-            "name": null,
-            "action": "Closure",
-            "resolution": "closure",
-            "source": null,
-            "middleware": [
-                "api",
-                "auth:sanctum",
-                "tenant",
-                "throttle:api"
-            ],
-            "wheres": [],
-            "context": "tenant",
-            "runtime_active": true,
-            "shadowed": [],
-            "name_overwritten": false,
-            "analysis": null,
-            "roles": {
-                "Institution Owner": "member",
-                "Institution Administrator": "member",
-                "Branch Manager": "member",
-                "Loan Officer": "member",
-                "Credit Analyst": "member",
-                "Credit Approver": "member",
-                "Cashier": "member",
-                "Savings Officer": "member",
-                "Accountant": "member",
-                "Collections Officer": "member",
-                "Compliance Officer": "member",
-                "Institution Auditor": "member",
-                "Read Only": "member",
-                "__institution_owner_flag": "role-dependent",
-                "__platform_admin": "requires tenant membership; Gate::before returns true"
-            }
-        },
-        {
-            "seq": 590,
-            "origin": "route-file",
-            "methods": [
                 "POST"
             ],
             "uri": "api/v1/communications/webhooks/sms",
@@ -49263,12 +49229,10 @@
             "source": "app/Http/Controllers/Notifications/NotificationWebhookController.php:12",
             "middleware": [
                 "api",
-                "auth:sanctum",
-                "tenant",
                 "throttle:api"
             ],
             "wheres": [],
-            "context": "tenant",
+            "context": "api",
             "runtime_active": true,
             "shadowed": [],
             "name_overwritten": false,
@@ -49307,6 +49271,47 @@
                     "App\\Http\\Controllers\\Notifications\\NotificationWebhookController::sms"
                 ]
             },
+            "roles": {
+                "Institution Owner": "n/a",
+                "Institution Administrator": "n/a",
+                "Branch Manager": "n/a",
+                "Loan Officer": "n/a",
+                "Credit Analyst": "n/a",
+                "Credit Approver": "n/a",
+                "Cashier": "n/a",
+                "Savings Officer": "n/a",
+                "Accountant": "n/a",
+                "Collections Officer": "n/a",
+                "Compliance Officer": "n/a",
+                "Institution Auditor": "n/a",
+                "Read Only": "n/a",
+                "__institution_owner_flag": "n/a",
+                "__platform_admin": "n/a"
+            }
+        },
+        {
+            "seq": 590,
+            "origin": "route-file",
+            "methods": [
+                "GET"
+            ],
+            "uri": "api/v1/me",
+            "name": null,
+            "action": "Closure",
+            "resolution": "closure",
+            "source": null,
+            "middleware": [
+                "api",
+                "auth:sanctum",
+                "tenant",
+                "throttle:api"
+            ],
+            "wheres": [],
+            "context": "tenant",
+            "runtime_active": true,
+            "shadowed": [],
+            "name_overwritten": false,
+            "analysis": null,
             "roles": {
                 "Institution Owner": "member",
                 "Institution Administrator": "member",
