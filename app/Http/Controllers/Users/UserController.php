@@ -95,6 +95,7 @@ class UserController extends Controller
         $tenantId = $this->access->id();
 
         $membership = DB::transaction(function () use ($data, $tenantId) {
+            if (($data['status'] ?? null) === 'active') app(\App\Services\Platform\PlanQuota::class)->assertCanAdd($tenantId, 'users');
             $user = User::create([
                 'uuid' => (string) Str::uuid(),
                 'name' => $data['name'],

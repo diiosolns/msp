@@ -132,6 +132,8 @@ foreach ($users as $probe) {
             'name' => $route->getName(),
             'status' => $status,
             'redirect' => $location ? parse_url($location, PHP_URL_PATH) : null,
+            // Phase 8: placeholder buttons (href="#") on a rendered page.
+            'dummy_links' => isset($response) && $status === 200 ? preg_match_all('/<a[^>]*href="#"[^>]*class="[^"]*\bbtn\b/', (string) $response->getContent()) : 0,
             'exception' => $exception ? get_class($exception) . ': ' . mb_substr(str_replace($root . '/', '', preg_replace('/\s+/', ' ', $exception->getMessage())), 0, 240) : null,
             'exception_at' => $exception ? str_replace($root . '/', '', $exception->getFile()) . ':' . $exception->getLine() : null,
         ];

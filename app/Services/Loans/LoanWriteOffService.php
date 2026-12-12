@@ -90,6 +90,7 @@ final class LoanWriteOffService
     public function finalize(int $id): LoanWriteOff
     {
         $this->scope->authorize('loans.write_offs.decide');
+        $this->scope->scoped(LoanWriteOff::class)->whereKey($id)->firstOrFail(); // another institution's (or an unknown) write-off is a 404, not a 422
         $journal = DB::table('acc_journal_entries')->where('tenant_id', $this->scope->tenantId())->where('source_module', 'loans')
             ->where('source_type', 'loan_write_off')->where('source_id', $id)->where('status', 'posted')->whereNull('reversed_by_id')
             ->orderByDesc('id')->first();

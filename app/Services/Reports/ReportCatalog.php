@@ -15,6 +15,8 @@ final class ReportCatalog
             'fields' => [
                 'Loan ID' => ['id'], 'Account number' => ['account_number', 'loan_number'],
                 'Client ID' => ['client_id'], 'Status' => ['status'],
+                // V1-D90: every money row names its currency so exports never mix unlabeled currencies.
+                'Currency' => ['currency_code'],
                 'Principal outstanding' => ['principal_outstanding'],
                 'Disbursed amount' => ['disbursed_amount', 'principal_amount'],
                 'Days past due' => ['days_past_due'], 'Created' => ['created_at'],
@@ -27,7 +29,7 @@ final class ReportCatalog
             'title' => 'Arrears & PAR', 'table' => 'loan_accounts', 'description' => 'Current overdue loans and portfolio at risk; not a historical arrears reconstruction.',
             'fields' => [
                 'Loan ID' => ['id'], 'Account number' => ['account_number', 'loan_number'],
-                'Client ID' => ['client_id'], 'Status' => ['status'],
+                'Client ID' => ['client_id'], 'Status' => ['status'], 'Currency' => ['currency_code'],
                 'Days past due' => ['days_past_due'], 'Principal outstanding' => ['principal_outstanding'],
                 'Created' => ['created_at'],
             ],
@@ -38,7 +40,7 @@ final class ReportCatalog
             'title' => 'Savings & Deposits', 'table' => 'savings_accounts', 'description' => 'Current savings balances and account statuses.',
             'fields' => [
                 'Account ID' => ['id'], 'Account number' => ['account_number'],
-                'Client ID' => ['client_id'], 'Status' => ['status'],
+                'Client ID' => ['client_id'], 'Status' => ['status'], 'Currency' => ['currency_code'],
                 'Ledger balance' => ['ledger_balance'], 'Available balance' => ['available_balance'],
                 'Created' => ['created_at'],
             ],

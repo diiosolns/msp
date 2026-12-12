@@ -102,7 +102,7 @@ final class NotificationMessageService
         $m=DB::table('notif_messages')->where('id',$id)->where('tenant_id',$tenantId)->first();
         $attempt=(int)DB::table('notif_delivery_logs')->where('tenant_id',$tenantId)->where('message_id',$id)->max('attempt_number')+1;
         $provider=$m->channel==='email'?'laravel-mail':(string)config('communications.sms.provider','sms-http');
-        $status='sent'; $code=null; $providerId=null; $payload=null; $failure=null;
+        $status='sent'; $code=null; $providerId=null; $payload=null; $failure=null; $retryAt=null;
         try {
             if ($m->channel==='email') {
                 Mail::raw($m->body, function($mail) use($m){$mail->to($m->recipient)->subject($m->subject??'Notification');});
@@ -114,20 +114,56 @@ final class NotificationMessageService
                 $response=Http::timeout(15)->withToken($token)->acceptJson()->post($url,['to'=>$m->recipient,'message'=>$m->body]);
                 $code=(string)$response->status();
                 $json=$response->json();
-                if (!$response->successful() || (is_array($json) && ($json['success']??true)===false)) throw new \RuntimeException('SMS gateway rejected request (HTTP '.$code.').');
+                if (!$response->successful() || (is_array($json) && ($json['success']??true)===false)) throw new ProviderRejected('SMS gateway rejected request (HTTP '.$code.').', $response->status());
                 $providerId=is_array($json)?(string)($json['message_id']??$json['id']??''):null;
                 $payload=json_encode(['http_status'=>$response->status(),'provider_message_id'=>$providerId,'delivery_confirmed'=>false]);
             } else throw new \RuntimeException('Unsupported message channel.');
         } catch(Throwable $e) {
             $status='failed'; $failure=mb_substr($e->getMessage(),0,1000);
-            $payload=json_encode(['error_type'=>class_basename($e),'message'=>'Provider submission failed']);
+            $retryable=self::notAccepted($e);
+            $payload=json_encode(['error_type'=>class_basename($e),'message'=>'Provider submission failed','retryable'=>$retryable]);
+            $backoff=(array)config('communications.retry.backoff_minutes',[5,15,60]);
+            if ($retryable && $attempt < max(1,(int)config('communications.retry.max_attempts',3))) {
+                $retryAt=now()->addMinutes((int)($backoff[$attempt-1] ?? end($backoff) ?: 60));
+            }
         }
-        DB::transaction(function() use($tenantId,$id,$m,$attempt,$provider,$status,$code,$providerId,$payload,$failure){
+        DB::transaction(function() use($tenantId,$id,$attempt,$provider,$status,$code,$providerId,$payload,$failure,$retryAt){
             DB::table('notif_delivery_logs')->insert(['tenant_id'=>$tenantId,'message_id'=>$id,'provider'=>$provider,'provider_message_id'=>$providerId ?: null,
                 'attempt_number'=>$attempt,'response_code'=>$code,'response_payload'=>$payload,'delivered_at'=>null,'status'=>$status,'created_at'=>now(),'updated_at'=>now()]);
-            DB::table('notif_messages')->where('tenant_id',$tenantId)->where('id',$id)->where('status','processing')->update([
+            DB::table('notif_messages')->where('tenant_id',$tenantId)->where('id',$id)->where('status','processing')->update($retryAt ? [
+                // The provider certainly did not take it: queue the next attempt after a backoff.
+                'status'=>'scheduled','scheduled_at'=>$retryAt,'failure_reason'=>'Attempt '.$attempt.' not accepted: '.$failure.' Next attempt at '.$retryAt->toDateTimeString().'.','updated_at'=>now(),
+            ] : [
                 'status'=>$status,'sent_at'=>$status==='sent'?now():null,'failure_reason'=>$failure,'updated_at'=>now()]);
         });
         return true;
+    }
+
+    /**
+     * True only when the provider certainly did not accept the message, so sending again cannot duplicate it:
+     * the connection was never established, or the provider answered 429/5xx. A timeout after the request was
+     * sent, a 4xx answer or a configuration error is not retried automatically.
+     */
+    public static function notAccepted(Throwable $e): bool
+    {
+        if ($e instanceof ProviderRejected) {
+            return $e->status === 429 || $e->status >= 500;
+        }
+        $text = strtolower($e->getMessage());
+        foreach (['curl error 6:', 'curl error 7:', 'could not resolve host', 'connection refused', 'failed to connect', 'connection could not be established'] as $needle) {
+            if (str_contains($text, $needle)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Messages a dead worker left "processing": their outcome is unknown, so they are failed for a person to check. */
+    public function recoverStale(int $minutes): int
+    {
+        $this->access->assertTransactional(['notif_messages']);
+        return DB::table('notif_messages')->where('status','processing')->where('updated_at','<',now()->subMinutes(max(1,$minutes)))
+            ->update(['status'=>'failed','updated_at'=>now(),
+                'failure_reason'=>'Sending was interrupted; delivery is unknown. Check the provider log for this recipient before using Retry.']);
     }
 }

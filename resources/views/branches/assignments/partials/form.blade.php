@@ -19,7 +19,7 @@
                     <select id="assign-branch" name="branch_id" required class="form-select @error('branch_id') is-invalid @enderror">
                         <option value="">Select a branch</option>
                         @foreach($branches as $branch)
-                            <option value="{{ $branch->id }}" @selected((string)old('branch_id') === (string)$branch->id)>{{ $branch->name }} ({{ $branch->code }})</option>
+                            <option value="{{ $branch->id }}" @selected((string)old('branch_id', request()->query('branch_id')) === (string)$branch->id)>{{ $branch->name }} ({{ $branch->code }})</option>
                         @endforeach
                     </select>
                     <div class="form-hint">The same user cannot have duplicate active assignments to one branch.</div>

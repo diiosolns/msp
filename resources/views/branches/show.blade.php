@@ -80,9 +80,15 @@
                             <h3 class="card-title">Actions</h3>
                         </div>
                         <div class="card-body d-grid gap-2">
-                            <a href="{{ route('branches.edit', $record->id) }}" class="btn btn-primary">Edit</a>
-                            <a href="#" class="btn btn-primary">Assign Employees</a>
-                            <a href="#" class="btn btn-outline-secondary">Print / Export</a>
+                            @php($branchAccess = app(\App\Support\TenantAccess::class))
+                            @if($branchAccess->canManage('branches.update') && $branchAccess->hasInstitutionWideAccess())
+                                <a href="{{ route('branches.edit', $record->id) }}" class="btn btn-primary">Edit</a>
+                            @endif
+                            @if($branchAccess->canManage('branches.assign_users'))
+                                <a href="{{ route('branches.assignments.create', ['branch_id' => $record->id]) }}" class="btn btn-outline-primary">Assign Employees</a>
+                            @endif
+                            {{-- Phase 8: the former placeholder links (href="#") now open real screens or the browser's print dialog. --}}
+                            <button type="button" class="btn btn-outline-secondary" onclick="window.print()">Print</button>
                         </div>
                     </div>
                 </div>

@@ -67,3 +67,85 @@ Details, measurements and the asset inventory are in [`V1_INTERFACE.md`](V1_INTE
 - To check a deployment: sign in, open a reconciliation, and confirm in the browser's network panel about 8 requests and no 404s.
 - Browser acceptance against a disposable staging copy: `tools/v1/ui/acceptance.mjs`. It refuses databases whose name does not end in `_test`. Never run it against live data: it creates and decides refund requests.
 
+
+## Scheduler, workers and callbacks (Phase 8)
+
+Evidence and the acceptance record are in [`V1_RELEASE_ACCEPTANCE.md`](V1_RELEASE_ACCEPTANCE.md).
+
+**Host cron (one line, as the web user):**
+
+```
+* * * * * cd /path/to/app && php artisan schedule:run >> /dev/null 2>&1
+```
+
+The schedule is in `routes/console.php`. Every entry is `withoutOverlapping`, so a slow run is never started twice.
+
+| Task | When | What it does |
+|---|---|---|
+| `communications:dispatch --limit=100` | every minute | sends queued email/SMS |
+| `loans:refresh-overdue` | daily `MF_SCHEDULE_OVERDUE_AT` (01:10) | days past due and delinquency |
+| `loans:assess-penalties` | daily `MF_SCHEDULE_PENALTIES_AT` (01:40) | the product's penalty rule |
+| `savings:accrue-interest` | daily `MF_SCHEDULE_ACCRUAL_AT` (02:10) | accrual through yesterday |
+
+Times are in the application time zone.
+
+**Institution opt-in.** The three daily institution tasks do nothing until the owner opens **Institution settings → Scheduler** and does both of these:
+- names an active staff member under *Scheduled tasks run as staff member* (user id);
+- enables each task.
+
+The task then runs with that member's permissions and branch scope. The audit trail names them.
+
+Each run is recorded in `sys_scheduled_task_runs`, with one of these outcomes:
+- `completed`, with a summary;
+- `skipped`, with the reason: not opted in, no run-as user, inactive user, or inactive institution;
+- `failed`;
+- `interrupted`, for a run that a killed process left `running`.
+
+**Queue worker.** Queued jobs use the `database` connection. Run one worker under a process supervisor, for example:
+
+```
+php artisan queue:work database --tries=1 --max-time=3600
+```
+
+Failed jobs are stored in `sys_failed_jobs` (`QUEUE_FAILED_TABLE`). They appear under **Platform → Monitoring → Failed jobs**, where *Retry* requeues a job once and *Forget* removes it. Retry only jobs that are safe to repeat.
+
+**Notification delivery** (`config/communications.php`, `config/scheduler.php`):
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `MF_NOTIFY_MAX_ATTEMPTS` | 3 | attempts on a provider 5xx or a refused connection, with 5/15/60-minute backoff |
+| `MF_NOTIFY_STALE_MINUTES` | 15 | a message `processing` longer than this is failed as "delivery is unknown" and is not resent, because it may have been delivered |
+
+- A rejection (4xx) and a timeout fail at once.
+- Messages of a suspended institution stay queued.
+
+**SMS delivery reports.** Give the provider this URL:
+
+```
+POST https://<central domain>/api/v1/communications/webhooks/sms
+```
+
+- Set `SMS_WEBHOOK_SECRET`. The provider signs the raw body as `X-Communications-Signature: <hex HMAC-SHA256 of the body with the secret>`.
+- Unsigned or mis-signed calls get 401.
+- Without a secret the endpoint answers 503.
+- Payment provider callbacks are unchanged (Phase 5).
+
+**Plan quotas.** `MF_QUOTA_ENFORCEMENT`:
+- `report` (default): limits shown on the platform usage page only;
+- `block`: adding a branch, client or active user beyond the subscription plan's limit is refused. A limit of 0 or empty means unlimited.
+
+**Control totals.** `php artisan v1:control-totals [--tenant=ID] [--as-of=YYYY-MM-DD] [--json=file]` is read-only. It compares, per institution, branch and currency:
+- loan principal with the GL account mapped to `loan.disbursement`;
+- savings ledger balances with the GL account mapped to `savings.deposit`;
+- the posted trial balance.
+
+It also lists journals that are not posted. Run it before and after an upgrade and keep both outputs.
+
+**Upgrade check.** `tools/v1/upgrade_rehearsal.sh <copy-of-production>` runs the upgrade twice with interruptions and restores the copy. It then runs `tools/v1/original_columns_check.sh`, which fails if any original column of any original row changed. Run it only on a disposable copy.
+
+**Staging browser acceptance.** These scripts need `APP_URL` set to the served address, so that the host is the central domain:
+- `tools/v1/ui/reconciliation_acceptance.mjs`
+- `tools/v1/ui/acceptance.mjs`
+- `tools/v1/ui/phase8_acceptance.mjs`
+
+Each refuses a database whose name does not end in `_test`. Rebuild the staging copy before each, because they approve records.

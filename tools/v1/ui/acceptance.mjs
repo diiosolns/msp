@@ -59,11 +59,22 @@ async function storageFor (user) {
   if (signedIn[user]) return signedIn[user]
   const context = await browser.newContext()
   const page = await context.newPage()
-  await page.goto(base + '/login')
-  await page.fill('input[name=email]', `${user}@example.test`)
-  await page.fill('input[name=password]', PASSWORD)
-  await Promise.all([page.waitForNavigation(), page.click('button[type=submit]')])
-  if (/\/login/.test(page.url())) throw new Error(`Sign-in failed for ${user}`)
+  // POST /login is limited to 5 sign-ins a minute per IP (throttle:5,1). Every persona signs in from
+  // 127.0.0.1, so wait out the limiter and try again instead of failing the run.
+  let response
+  for (let attempt = 0; attempt < 4; attempt++) {
+    await page.goto(base + '/login')
+    await page.fill('input[name=email]', `${user}@example.test`)
+    await page.fill('input[name=password]', PASSWORD)
+    ;[response] = await Promise.all([page.waitForNavigation(), page.click('button[type=submit]')])
+    if (!response || response.status() !== 429) break
+    const wait = Number(response.headers()['retry-after'] || 60)
+    await new Promise((resolve) => setTimeout(resolve, (wait + 1) * 1000))
+  }
+  if (/\/login/.test(page.url())) {
+    const shown = (await page.locator('.invalid-feedback, .alert').allInnerTexts()).join(' | ')
+    throw new Error(`Sign-in failed for ${user}: HTTP ${response && response.status()} ${shown}`)
+  }
   signedIn[user] = await context.storageState()
   await context.close()
   return signedIn[user]

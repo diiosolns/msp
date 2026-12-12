@@ -216,7 +216,7 @@ Probe on a disposable copy of the masked dump (`msp_probe`), GET only, in-proces
 
 ---
 
-## 7. Defect register (Phase 1, updated in Phases 2–7)
+## 7. Defect register (Phase 1, updated in Phases 2–8)
 
 Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = broken screen/feature, **L** = hygiene. Tests in `tests/Feature/V1/*Baseline*` pin each confirmed defect and are inverted by the fixing phase.
 
@@ -232,26 +232,26 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | V1‑D08 | B | `php artisan db:seed` (default `DatabaseSeeder`) loads development sample data incl. financial rows | test D08 | 3 ✔ |
 | V1‑D09 | B | Self-registration creates an **active** institution, bypassing platform approval | source `RegisteredUserController::createInstitution` | 3 ✔ (pending by default, D‑4 default) |
 | V1‑D10 | M | 2FA / verify-email / confirm-password / reset-password screens are placeholders posting to `#`; `TwoFactorController` unrouted | blade_forms.json | 3 ✔ partly (reset, verify, confirm real; 2FA honest "unavailable") |
-| V1‑D11 | M | 500s: `users/{user}` with null `last_login_at`; `accounting/bank-reconciliations/{id}` (`BankingDateFilter::apply()` given `HasMany`) | probe | 3/5 (bank-reconciliation show: 5 ✔) |
-| V1‑D12 | M | Views reference 16 missing route names (client KYC store/update, group member CRUD, disbursement create/store/approve, `verification.send`, …) | blade_forms.json | 3 partly (disbursement create/store/approve, `verification.send`, reset/confirm routes added; KYC create/edit views and group members remain → 4) |
+| V1‑D11 | M | 500s: `users/{user}` with a null date (Phase 8 found the null column is `created_at`, not `last_login_at`); `accounting/bank-reconciliations/{id}` (`BankingDateFilter::apply()` given `HasMany`) | probe | 5 ✔ bank-reconciliation show; 8 ✔ users/{user} (V1‑D86) |
+| V1‑D12 | M | Views reference 16 missing route names (client KYC store/update, group member CRUD, disbursement create/store/approve, `verification.send`, …) | blade_forms.json | 3 partly (disbursement create/store/approve, `verification.send`, reset/confirm routes added; KYC create/edit views and group members remain → 4); 4 ✔ group members; 8 ✔ the orphan `clients/kyc/create` and `edit` views (no route; KYC is decided on the client page since Phase 4) removed |
 | V1‑D13 | L | `ScopedRecords::tenantId()` reads request attribute `tenant_id` never set by `ResolveTenant`; the 10 controllers using it are unrouted dead code and would always 403 if routed | source, matrix (no route) | documented (dead code, not routed) |
 | V1‑D14 | **B** | Settlement/posting paths have no caller: `LoanDisbursementService::finalizeConfirmedSettlement`, `LoanRepaymentService::postConfirmed|reverseConfirmed`, `SavingsTransactionService::postConfirmed`, `SavingsInterestService::recordCalculated|postConfirmed`, `PaymentTransactionService::confirmFromProvider|markFailedFromProvider`, `PaymentWebhookService::ingestVerified`; no provider callback route | grep: 0 callers | 5 ✔ for repayment, savings, refund and expense through the settlement handoff (`SettlementService`); disbursement waits for D46; real provider waits for D‑1. 6 ✔ disbursement (`finalize` from the settlement) and recovery; real provider still waits for D‑1 |
-| V1‑D15 | M | No scheduler: notification dispatch, overdue, penalties, interest never run | `routes/console.php`, no `withSchedule` | 5; 6: overdue refresh and penalty assessment are manual buttons (`loans.overdue.refresh`, `loans.penalties.assess`). A scheduler needs host cron and decision D‑28 |
+| V1‑D15 | M | No scheduler: notification dispatch, overdue, penalties, interest never run | `routes/console.php`, no `withSchedule` | 5; 6: overdue refresh and penalty assessment are manual buttons (`loans.overdue.refresh`, `loans.penalties.assess`); 8 ✔ `routes/console.php`: `communications:dispatch` every minute, daily overdue refresh, penalty assessment and savings accrual, all `withoutOverlapping`; institution tasks opt-in with a run-as staff member (D‑41). Host cron still required |
 | V1‑D16 | M | Driver checks hard-code `mysql`; `mariadb` driver breaks a migration and skips engine safeguards (11 checks, incl. journal/cashbox InnoDB guards) | migrate under `mariadb` | 2 ✔ (`MySqlFamily`) |
 | V1‑D17 | **B** | 62 production tables MyISAM (all loan/savings/payment), 0 FKs; schema drift (9 indexes, `report_exports.tenant_id`) | §6 | 2 ✔ (`2026_12_11_000001`, rehearsed; deploy pending approval) |
 | V1‑D18 | M | No supported way to create the first platform administrator on an empty install | empty install | 3 ✔ (`v1:platform-admin`) |
 | V1‑D19 | L | `composer.json` PHP constraint did not match lock (**fixed in Phase 1**) | composer install on 8.3 | 1 ✔ |
 | V1‑D20 | M | 73 dependency advisories; abandoned `phpoffice/phpexcel` via `maatwebsite/excel ^1.1` | `composer audit` | 5 (needs D‑3) |
-| V1‑D21 | L | Layouts reference missing `assets/tabler/preview/css/demo.min.css` (404 on every page) | release tree | 3 |
+| V1‑D21 | L | Layouts reference missing `assets/tabler/preview/css/demo.min.css` (404 on every page) | release tree | 7B ✔ (as V1‑D78) |
 | V1‑D22 | M | Owner explicit **deny** grants are ignored (`is_owner` short-circuits before deny) | `TenantAccess::canManage`, dump user 5 | 3 ✔ (deny binds owner, D‑2 default) |
-| V1‑D23 | L | Test suite cannot exercise the database: `phpunit.xml` uses SQLite and the KYC migration refuses non-MySQL; `TenantIsolationTest` is a placeholder | baseline run | 1 ✔ (MariaDB config added) |
+| V1‑D23 | L | Test suite cannot exercise the database: `phpunit.xml` uses SQLite and the KYC migration refuses non-MySQL; `TenantIsolationTest` is a placeholder | baseline run | 1 ✔ (MariaDB config added); 8 ✔ placeholder replaced by `V1/TenantIsolationTest` (every record route, 215 refusals) |
 | V1‑D24 | M | Production holds factory-generated rows (ids 1–3, tenants 1–3): `Effect n`, `Scope n`, `SYS_PE-0001`, `Provider 1`, and status `active` (never written by code) on ids 1–3 of `loan_repayments`, `loan_disbursements`, `savings_transactions`, `pay_transactions`, `acc_journal_entries` | `v1:schema-audit` (54 seed-like, 11 unexpected values) | reported only (D‑7) |
 | V1‑D25 | **B** | 89 model casts `decimal:2` on DECIMAL(20,4) money and DECIMAL(18,8) rates: reads rounded to cents, rates to two decimals, and rewrites persisted the rounding | `MoneyPrecisionTest` | 2 ✔ |
 | V1‑D26 | **B** | Float arithmetic on money: penalties, recoveries, write-offs, schedule replacement (2-dp rounding, ±0.01 tolerance on principal), schedule generator, platform journals (`(int)round(float*10000)` wrong above ~9×10¹¹), journal lines silently truncated a fifth decimal, report/dashboard totals | `DecimalTest`, `ScheduleGeneratorTest` | 2 ✔ |
 | V1‑D27 | M | A fresh install on a server whose default engine is MyISAM fails at `2026_11_19_000001` (key > 1000 bytes) — the way production was built | `msp_fresh_myisam` | 2 ✔ (`DB_ENGINE` default InnoDB) |
 | V1‑D28 | M | No unique keys for numbers the app treats as unique (`acc_expenses.expense_number`, `acc_expense_categories.code` — validated in code only; `pay_refunds.refund_reference`) → concurrent duplicates | audit `unenforced_reference` | 2 ✔ (added when data passes) |
 | V1‑D29 | L | Views format amounts with `number_format((float) …, 2)`: display shows two of four decimals | grep views | 3; 5 ✔ for reconciliation, bank-reconciliation, settlement and expense screens (exact strings); 7B ✔ loan account, client collateral and refund screens (`x-ui.money`, rounding on digits). 146 uses in 88 other views remain |
-| V1‑D30 | M | Report summaries (`ReportBuilder::summary`, `PortfolioReportService`) add amounts across currencies | source | 5 |
+| V1‑D30 | M | Report summaries (`ReportBuilder::summary`, `PortfolioReportService`) add amounts across currencies | source | 8 ✔ (one figure set per currency, labelled; regulatory one line per currency; exports V1‑D90) |
 | V1‑D31 | **B** | KYC decision, document verification and reassignment checked `clients.update` (held by Loan Officer), so the client's maker could approve KYC | `PersonaAccessMatrixTest::test_officer_cannot_decide_kyc_assigned_to_them` | 3 ✔ (`clients.kyc.verify` in client branch) |
 | V1‑D32 | M | `config/tenant_management.php` used non-catalogue codes: institution profile, settings, integrations, number sequences, KYC requirements returned 403 for everyone, owners included, while the sidebar showed them | sidebar test | 3 ✔ |
 | V1‑D33 | M | Copies of branch-scope logic ignored future assignments, used branch `manager_user_id`, or treated only owners as institution-wide (clients, documents, guarantors, collaterals, branches, approval queue, reports); record scope ignored which permission was exercised (dual-role users) | `test_user_in_two_branches_with_distinct_roles`, `test_ended_and_future…` | 3 ✔ |
@@ -306,6 +306,18 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | V1‑D82 | M | `x-forms.money` used `type=number step=0.01` (refusing 4-decimal amounts), its label was not linked and it showed no error; other form components did not link errors to fields | component review | 7B ✔ (`inputmode=decimal` pattern, `aria-invalid`/`aria-describedby`, linked labels) |
 | V1‑D83 | M | On phones the reconciliation, savings and loan line tables cut off the amount, status and action columns | screenshots | 7B ✔ (`msp-stack` labelled rows; acceptance at 390 px) |
 | V1‑D84 | L | Demo leftovers in the shared layout: Tabler marketing meta description and the demo "report" modal | layout review | 7B ✔ (application name; modal removed) |
+| V1‑D85 | **B** | The SMS delivery webhook sat inside `auth:sanctum` + tenant middleware: a provider (no session, no tenant) could never reach it, so delivery reports never arrived | `SchedulerCommunicationsTest` | 8 ✔ (outside the session/tenant groups, `throttle:api`, HMAC `X-Communications-Signature`; route name `communications.webhooks.sms`) |
+| V1‑D86 | M | `users/{user}` returned 500 for users whose `created_at` is NULL (production rows) | probe, `Phase8RegressionTest` | 8 ✔ |
+| V1‑D87 | L | Write-off *finalize* for an unknown or another institution's id answered 422 "journal not posted" instead of 404 | `TenantIsolationTest` | 8 ✔ (record resolved in scope first) |
+| V1‑D88 | M | Branch page: *Edit*, *Assign employees* and *Print* were dummy `href="#"` buttons, and Edit showed to users who could not edit | probe `dummy_links`, browser | 8 ✔ (real links gated by permission; assignment form preselects the branch; Print prints) |
+| V1‑D89 | M | Institution settings: (a) the controller capped every integer at 0–3650 whatever its definition, so a run-as staff id above 3650 could never be saved; (b) a refused save lost what was typed (dotted setting keys broke `old()`); (c) the error read "The value field …" and was not shown beside its field; (d) the view hard-coded `max=3650` | browser `phase8_acceptance.mjs`, `Phase8RegressionTest` | 8 ✔ |
+| V1‑D90 | M | Report exports (CSV, XLSX, PDF) had no currency column: a multi-currency institution received unlabeled mixed amounts | browser, `Phase8RegressionTest` | 8 ✔ (`Currency` on portfolio, arrears and savings rows) |
+| V1‑D91 | **B** | Notification dispatch: a message claimed by a worker that died stayed `processing` forever; provider 5xx and connection failures failed at once with no retry; a timeout (possibly delivered) was indistinguishable from a rejection; suspended institutions' messages were sent | `SchedulerCommunicationsTest` | 8 ✔ (bounded retry with backoff, stale claims failed as "delivery is unknown", held institutions skipped, single claim) |
+| V1‑D92 | M | Platform queue monitoring read the wrong tables (failed jobs went to `failed_jobs`, while the screens and retry expected `sys_failed_jobs`; job and batch lists used a non-Laravel layout), so failures never showed and *Retry* was unavailable | `SchedulerCommunicationsTest`, browser | 8 ✔ (`queue.failed.table` = `sys_failed_jobs`; one table source for screens, dashboard, reports) |
+| V1‑D93 | L | `Route::redirect('/tenant/dashboard')` answered every HTTP method, POST/PUT/DELETE included | `StateChangingRouteGuardTest` | 8 ✔ (GET only, same name and target) |
+| V1‑D94 | M | Subscription plan limits (branches, clients, users) were never checked, and the usage page counted clients from a table the application does not use | `PlatformOnboardingBillingTest` | 8 ✔ (`PlanQuota`; `report` mode default, `block` refuses beyond the plan, D‑40; usage reads `client_profiles`) |
+| V1‑D95 | L | 77 unrendered scaffold views contain dummy `href="#"` actions (`settings.*`, `reports.loans.*`, `users.roles.*`, `profile.*`, `notifications.show`, `savings.deposits.create` …) | probe, view references | documented; not deleted (no route renders them; removal is a cleanup decision) |
+| V1‑D96 | L | Many form requests validate before the record is looked up, so another institution's user sees field-level validation messages (never data) before the 404 | `TenantIsolationTest` (fills bodies to reach the lookup) | documented; refusal and no change proven for every route |
 
 ---
 
@@ -340,18 +352,23 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | D‑25 | **Phase 6 default implemented:** upfront fees withheld from the payout; repayment fees spread evenly over installments; closure fees on the last installment; legacy applications without a fee snapshot use the product's current fees | Confirm the fee policy |
 | D‑26 | **Phase 6 default implemented:** Collections Officer may view and assess penalties, Branch Manager may waive. Disbursement approval, reschedule and write-off decisions stay explicit grants or owner | Confirm role defaults |
 | D‑27 | A term that is not a whole number of repayment periods (e.g. 30 days repaid monthly) is refused | Business rule for a short final period, if wanted |
-| D‑28 | Automatic overdue refresh and penalty assessment (scheduler, run time, which tenants) | Needs host cron and an agreed run policy; manual buttons work meanwhile |
+| D‑28 | Automatic overdue refresh and penalty assessment (scheduler, run time, which tenants) | **Phase 8 implemented:** opt-in per institution (D‑41), 01:10 and 01:40 (`MF_SCHEDULE_*`); needs host cron. Confirm the times |
 | D‑29 | Products 1–3 in production use `declining_balance`, term unit `Term Unit n` and penalty method `cash` (seed values) | They cannot be scheduled or penalised until corrected; data correction is the owner's decision (D‑7) |
 | D‑30 | **Phase 7 default implemented:** interest on the daily closing ledger balance, actual/365 (rate / 36 500), each day rounded half-up to 4 decimals; zero days recorded | Confirm the day-count and rounding convention |
 | D‑31 | **Phase 7 default implemented:** `withdrawal_fee` is a fixed amount per withdrawal, charged in the withdrawal journal; a closing withdrawal pays it too | Confirm, or specify percentage or tiered fees |
 | D‑32 | **Phase 7 default implemented:** accrual is a memo; interest expense is recognised at capitalisation, by calendar-aligned periods (monthly/quarterly/semi-annual/annual), closing takes all accruals | Confirm, or require accrued-interest-payable postings (needs a mapping) |
 | D‑33 | Production savings data: tenants 1–3 accounts carry pre-V1 rows (`credit`/`active`) and unbacked balances; tenant 5's product has `interest_calculation = 'SAV'`, frequency `'12'` | Refused until the institution reconciles them (opening balances through a reviewed journal and deposit) or corrects the product; no automatic change (D‑7) |
 | D‑34 | **Phase 7 default implemented:** Branch Manager approves accounts and transactions, closes, cancels and releases holds; Cashier posts and cancels; Accountant reverses and accrues/capitalises interest | Confirm role defaults |
-| D‑35 | Automatic daily accrual (scheduler) | Manual "Accrue" button meanwhile; same dependency as D‑28 |
+| D‑35 | Automatic daily accrual (scheduler) | **Phase 8 implemented:** opt-in per institution, 02:10, through yesterday, idempotent; needs host cron |
 | D‑36 | **Phase 7B default implemented:** pending labels are derived from the button text in English ("Submit for approval" → "Submitting for approval…"); other locales show "Working…" unless a view sets `data-pending-label`. The application has no translation files | Confirm, or supply translations for the strings in `App\Support\Ui\Asset::scriptStrings()` |
 | D‑37 | **Phase 7B default implemented:** on-screen amounts use thousands separators and the stored decimals; key screens round to 2 decimals on the digits where the old view showed 2. Exports, signed-off files and evidence hashes are unchanged | Confirm the display convention (and whether TZS should show decimals at all) |
 | D‑38 | No screen loads data asynchronously, so the async-panel rules (busy region, skeleton, stale-response discard, retry) have no subject. Styles exist; no page was converted to AJAX | Name any panel that should refresh in place in V1 |
 | D‑39 | The Tabler theme-settings panel is kept as shipped (all its options). It is now opened from the navbar instead of a floating button | Confirm, or restrict options to the institution's branding |
+| D‑40 | **Phase 8 default implemented:** plan limits are reported, not enforced (`MF_QUOTA_ENFORCEMENT=report`). `block` refuses a branch, client or active user beyond the subscription plan's limit (0 or empty = unlimited) | Choose `report` or `block`, and whether existing excess is grandfathered |
+| D‑41 | **Phase 8 default implemented:** scheduled institution tasks are off until the institution turns each on (`scheduler.*` settings) and names an active staff member to run as; that member's branch scope and permissions apply and the audit trail names them | Confirm opt-in, or run for every active institution under a system identity |
+| D‑42 | The sign-in route allows 5 attempts a minute **per IP** (`throttle:5,1`, as released) in addition to the per-email lockout. Staff of one branch behind a shared address can be refused at shift start | Keep, raise, or key the limit by email and IP |
+| D‑43 | **Phase 8 default implemented:** notifications retry up to 3 attempts with 5/15/60-minute backoff on 5xx and connection failures; rejections fail at once; timeouts and stale claims (15 min) fail as "delivery is unknown" and are never resent automatically | Confirm the retry policy and whether staff may resend an unknown delivery |
+| D‑44 | Production control totals cannot be compared for tenants 1–3: no GL mapping for `loan.disbursement` / `savings.deposit`, and their journals carry the pre-V1 status `active` | Configure mappings and decide how the legacy journals and unbacked balances are brought into V1 (with D‑7, D‑33); nothing is rewritten automatically |
 
 ---
 
@@ -389,6 +406,11 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | After Phase 7B, MariaDB with `route:cache` + `config:cache` | same result |
 | Phase 7B browser acceptance (`tools/v1/ui/acceptance.mjs`, Chromium, staging copy) | 28/28 checks passed (`V1_INTERFACE.md` §6) |
 | Phase 7B before/after capture (`tools/v1/ui/capture.mjs`, cache disabled, 7 screens × 2 devices) | ordinary pages 16 → 8 requests, 2.26 → 0.99 MiB; no console errors (`V1_INTERFACE.md` §2) |
+| After Phase 8, SQLite | 131 tests: 24 passed, 107 skipped (MariaDB-only), **0 incomplete**, 0 failed |
+| After Phase 8, MariaDB | 131 tests: 130 passed (1 skipped: the staging builder), 0 incomplete, 0 failed (4 892 assertions), incl. both route sweeps |
+| After Phase 8, MariaDB with `route:cache` + `config:cache` | same result |
+| Phase 8 upgrade rehearsal + `tools/v1/original_columns_check.sh` | REHEARSAL PASSED; 118 tables' original rows and columns unchanged; restore 0 differences (`V1_RELEASE_ACCEPTANCE.md` §6) |
+| Phase 8 browser acceptance (Chromium, staging copy) | reconciliation 17/17, Phase 7B 28/28, repaired workflows 14/14 (`V1_RELEASE_ACCEPTANCE.md` §5) |
 
 New tests (`tests/Feature/V1`): `FreshInstallTest` (migrations on production driver, all InnoDB, catalogue seeded, no financial rows), `RouteInventoryTest` (every runtime route present; shadowed registrations detected; committed matrix current), `TenantAccessBaselineTest` (guest redirect, own vs. foreign client, session tenant spoof, suspended membership, suspended institution, platform guard, role grant, defects D03/D05), `ReleaseDefectBaselineTest` (D01, D02, D04, D06, D07, D08). `MariaDbTestCase` refuses any database not named `msp_*test*`.
 
@@ -397,6 +419,49 @@ Missing services in this environment: none required for Phase 1 (mail = array, q
 ---
 
 ## 10. Next phase handoff
+
+### After Phase 8
+
+Phase 8 (remaining modules and release acceptance) is recorded in [`V1_RELEASE_ACCEPTANCE.md`](V1_RELEASE_ACCEPTANCE.md).
+
+**Scheduling and delivery:**
+- registered schedules with overlap protection: `communications:dispatch` every minute, plus opt-in daily overdue, penalty and savings-accrual runs under a named staff member, recorded in `sys_scheduled_task_runs`;
+- notification retry, backoff and stale-claim recovery;
+- the SMS webhook reachable by the provider;
+- failed jobs visible and retryable.
+
+**Modules and reports:**
+- plan quotas;
+- per-currency reports and exports;
+- read-only control totals (`v1:control-totals`).
+
+**Fixes and checks:**
+- branch page, settings and routing fixes;
+- route sweeps over every tenant record route and every state-changing route;
+- browser acceptance: reconciliation 17/17, 7B 28/28, repaired workflows 14/14;
+- upgrade rehearsal with a per-column original-data check.
+
+One migration, `2026_12_17_000001_v1_scheduled_task_runs`, which only adds a new table.
+
+Defects V1‑D85…D96. Decisions D‑40…D‑44; D‑28 and D‑35 are implemented as opt-in.
+
+New tests:
+- `V1/TenantIsolationTest` (replaces the placeholder; no incomplete test remains);
+- `StateChangingRouteGuardTest`, `SchedulerCommunicationsTest`, `PlatformOnboardingBillingTest`, `Phase8RegressionTest`;
+- the `RouteSweep` trait and the `Support/FailingProbeJob` helper.
+
+New tools: `v1:control-totals`, `tools/v1/original_columns_check.sh`, `tools/v1/ui/reconciliation_acceptance.mjs`, `tools/v1/ui/phase8_acceptance.mjs`.
+
+**Still open before production:**
+- D‑1: the provider and its sandbox credentials;
+- D‑44 with D‑7 and D‑33: GL mappings and the legacy journals of tenants 1–3;
+- confirmations of D‑40…D‑43 and the earlier defaults;
+- host cron, a supervised queue worker and `SMS_WEBHOOK_SECRET` at deployment;
+- D‑3: dependency advisories (D20);
+- D‑6: Boost installation;
+- V1‑D95/D96 cleanup.
+
+Production deployment and tagging need separate instructions.
 
 ### After Phase 7B
 

@@ -60,16 +60,26 @@ class TenantSettingsController extends Controller
         if (!is_array($submitted) || array_diff(array_keys($submitted), array_keys($definitions))) {
             throw ValidationException::withMessages(['settings' => 'Unknown or invalid institution setting.']);
         }
+        // V1-D89: each setting is checked against its own definition (range and label) and every error is reported
+        // under settings.<key>, so the screen can show it beside the field; previously every integer was capped at
+        // 3650 and the message read "The value field ...".
         $values = [];
+        $errors = [];
         foreach ($definitions as $key => $definition) {
             $type = $definition['type'] ?? 'text';
             $rule = match ($type) {
                 'boolean' => ['required','boolean'],
-                'integer' => ['required','integer','between:0,3650'],
+                'integer' => ['required','integer','between:'.($definition['min'] ?? 0).','.($definition['max'] ?? 3650)],
                 default => ['nullable','string','max:255'],
             };
-            $values[$key] = Validator::make(['value' => $submitted[$key] ?? null], ['value' => $rule])->validate()['value'] ?? null;
+            $validator = Validator::make(['value' => $submitted[$key] ?? null], ['value' => $rule], [], ['value' => $definition['label'] ?? $key]);
+            if ($validator->fails()) {
+                $errors['settings.'.$key] = $validator->errors()->first('value');
+                continue;
+            }
+            $values[$key] = $validator->validated()['value'] ?? null;
         }
+        if ($errors !== []) throw ValidationException::withMessages($errors);
         $this->settingsService->save($values);
         return redirect()->route('tenant.settings.index')->with('success', 'Settings saved.');
     }

@@ -53,7 +53,11 @@ art $A v1:schema-upgrade | tail -n 1
 echo "after upgrade: $(engines $A)fks=$(fks $A); ledger: $(mariadb -N $A -e "SELECT GROUP_CONCAT(CONCAT(status,'=',n)) FROM (SELECT status, COUNT(*) n FROM sys_db_upgrade_steps GROUP BY status) s")"
 art $A v1:schema-audit --output="$WORK/audit_after.json"
 art $A v1:fingerprint --output="$WORK/fp_upgraded.json" >/dev/null
-compare "$WORK/fp_source.json" "$WORK/fp_upgraded.json"
+# Since Phase 3 the upgrade adds columns, tables and catalogue rows, so the full fingerprint is expected to differ
+# (listed for the record). The gate is that every original row is unchanged (Phase 8).
+compare "$WORK/fp_source.json" "$WORK/fp_upgraded.json" > "$WORK/fp_upgraded_diff.txt" || true
+tail -n 1 "$WORK/fp_upgraded_diff.txt"
+tools/v1/original_columns_check.sh "$SRC" "$A"
 
 echo "== 4. restore backup into $B"
 sha256sum -c "$WORK/backup.sql.sha256"

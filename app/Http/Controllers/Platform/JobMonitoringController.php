@@ -15,11 +15,11 @@ class JobMonitoringController extends Controller
         return view('platform.monitoring.jobs', [
             'jobs' => $service->jobs($filters),
             'batches' => $service->batches(),
-            'queueNames' => DB::table('sys_jobs')->distinct()->orderBy('queue')->pluck('queue'),
+            'queueNames' => DB::table(QueueMonitoringService::jobsTable())->distinct()->orderBy('queue')->pluck('queue'),
             'counts' => [
-                'pending' => DB::table('sys_jobs')->whereNull('reserved_at')->count(),
-                'reserved' => DB::table('sys_jobs')->whereNotNull('reserved_at')->count(),
-                'failed' => Schema::hasTable('sys_failed_jobs') ? DB::table('sys_failed_jobs')->count() : null,
+                'pending' => DB::table(QueueMonitoringService::jobsTable())->whereNull('reserved_at')->count(),
+                'reserved' => DB::table(QueueMonitoringService::jobsTable())->whereNotNull('reserved_at')->count(),
+                'failed' => Schema::hasTable(QueueMonitoringService::failedTable()) ? DB::table(QueueMonitoringService::failedTable())->count() : null,
             ],
         ]);
     }
