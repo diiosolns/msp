@@ -199,6 +199,12 @@ Approval rights depend on configured roles, branches, levels and amount limits.
 2. An institution owner is not automatically exempt from monetary approval limits.
 3. If a record is missing, confirm branch access and current approval level.
 
+### Approval limits and client exposure
+
+1. Your limit applies to the client's total exposure, not only to this application: the client's open loan principal and approved loans not yet disbursed, plus the amount you approve, must fit within your limit.
+2. The decision form shows your limit, the client's current exposure and the most you may approve. If the exposure already uses your limit, you can still reject or return the application for a higher authority.
+3. At a later approval level you may approve a lower amount than the previous level, never a higher one.
+
 ---
 
 ## Loan disbursement
@@ -304,7 +310,7 @@ Journal posting and reversal require appropriate access.
 1. Post or reject every journal dated in the period. A period with unposted journals cannot be closed.
 2. Approve the provider and bank reconciliations for the period and post their fee and interest journals.
 3. Reconcile cash, bank, loan and savings control accounts; investigate unusual balances and post authorized corrections.
-4. Export the signed reconciliations and the period reports, then ask the platform administrator to close the period. A closed period accepts no postings and cannot be reopened from the screen.
+4. Export the signed reconciliations and the period reports, then ask platform staff with the period-closing right (Platform Super Administrator or Platform Administrator) to close the period. A closed period accepts no postings and cannot be reopened from the screen.
 
 ---
 
@@ -365,7 +371,7 @@ Every reconciliation is prepared by one person and approved by another. Exceptio
 2. Post or reject every journal dated in the period.
 3. Approve every provider window and every bank account reconciliation up to the period end.
 4. Export the signed reconciliations, the trial balance and the period reports.
-5. Ask the platform administrator to close the period. Closing is refused while journals are unposted, and a closed period accepts no postings.
+5. Ask platform staff with the period-closing right to close the period. Closing is refused while journals are unposted, and a closed period accepts no postings.
 
 ### Next-period carry-forward
 
@@ -673,11 +679,18 @@ Internal indicators do not automatically constitute an official regulatory retur
 
 Platform-level controls must remain separate from tenant business operations.
 
+### Platform roles
+
+1. Each platform page needs a platform role: Platform Super Administrator, Platform Administrator, Platform Billing Manager, Platform Support Agent or Platform Security Auditor. Being a platform user alone opens nothing.
+2. Assign or remove roles on Platform → Users → user → Platform roles. You cannot change your own roles or grant a role with more rights than you hold, and the last Super Administrator cannot be removed.
+3. Every role change is recorded with who made it and when.
+
 ### Manage institutions
 
-1. Review institution registration and onboarding status.
-2. Configure approved subscription and operating parameters.
-3. Verify tenant domain mapping and tenant isolation before activation.
+1. Self-registered institutions wait in status pending. Check the registration and licence, then set the status to active to approve it; until then nobody can use the institution.
+2. Review institution registration and onboarding status.
+3. Configure approved subscription and operating parameters.
+4. Verify tenant domain mapping and tenant isolation before activation.
 
 ### Operate the platform
 

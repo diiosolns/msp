@@ -89,7 +89,7 @@ final class RegisteredUserController extends Controller
         ]);
 
         return redirect()->route('verification.notice')
-            ->with('status', 'Registration successful. Verify your email; institution activation may still be required.');
+            ->with('status', 'Registration successful. Verify your email; the institution can be used once the platform approves it.');
     }
 
     
@@ -139,17 +139,18 @@ final class RegisteredUserController extends Controller
             'currency_code' => 'TZS',
             'timezone' => 'Africa/Dar_es_Salaam',
     
-            // Institution status (decision D-4): 'pending' awaits platform approval unless configured 'active'.
-            'status' => self::mode() === 'active' ? 'active' : 'pending',
+            // Institution status (decision D-4, decided): always 'pending' until platform staff holding
+            // platform.tenants.change_status approve it (Platform > Institutions > status: active).
+            'status' => 'pending',
     
             // Registration and license dates
-            'onboarded_at' => self::mode() === 'active' ? $now : null,
+            'onboarded_at' => null,
             'license_expiry' => $now->copy()->addDays(30)->toDateString(),
     
             // Additional institution metadata
             'metadata' => [
                 'registration_source' => 'self_registration',
-                'onboarding_status' => self::mode() === 'active' ? 'completed' : 'pending_approval',
+                'onboarding_status' => 'pending_approval',
                 'license_duration_days' => 30,
             ],
     
@@ -204,11 +205,13 @@ final class RegisteredUserController extends Controller
     }
 
 
-    /** config('microfinance_access.self_registration'): pending (default) | active | disabled */
+    /**
+     * config('microfinance_access.self_registration'): pending (default) | disabled. Decision D-4 removed the former
+     * 'active' value: any value other than 'disabled' registers a pending institution awaiting platform approval.
+     */
     private static function mode(): string
     {
-        $mode = (string) config('microfinance_access.self_registration', 'pending');
-        return in_array($mode, ['pending', 'active', 'disabled'], true) ? $mode : 'pending';
+        return (string) config('microfinance_access.self_registration', 'pending') === 'disabled' ? 'disabled' : 'pending';
     }
 
     private function assignOwnerRole(TenantInstitution $institution, SysUser $user): void

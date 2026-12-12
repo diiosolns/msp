@@ -26,7 +26,8 @@ final class ReleaseDefectBaselineTest extends TestCase
         $active = new SysUser(['is_platform_admin' => true, 'status' => 'active']);
         $inactive = new SysUser(['is_platform_admin' => true, 'status' => 'suspended']);
         $tenantUser = new SysUser(['is_platform_admin' => false, 'status' => 'active']);
-        $this->assertTrue(Gate::forUser($active)->allows('platform.dashboard.view'));
+        // Decision D-5: the flag alone grants no platform code; roles are proven in PlatformPermissionTest.
+        $this->assertFalse(Gate::forUser($active)->allows('platform.dashboard.view'));
         $this->assertFalse(Gate::forUser($inactive)->allows('platform.dashboard.view'));
         $this->assertFalse(Gate::forUser($tenantUser)->allows('platform.dashboard.view'));
     }

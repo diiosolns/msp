@@ -55,7 +55,7 @@ vendor/bin/pest -c phpunit.mariadb.xml   # same suites on disposable MariaDB msp
 | Public marketing | 12 (`/`, about, features, solutions, pricing, testimonials, contact GET/POST, `/up`, sanctum csrf, `storage/{path}` GET/PUT) | `web` (+`throttle:5,60` on contact POST) | none | anyone |
 | Guest auth | 9 (login, register, forgot/reset password, terms, privacy) | `web`, `guest`, `throttle:5,1` on POSTs | none | unauthenticated |
 | Authenticated (any context) | 16 (profile, password, logout, locale, notifications read, help centre, 2FA/verify/confirm placeholders) | `web`, `auth` | none | any active session |
-| Platform | 174 under `/platform/*` | `web`, `auth`, `platform.admin` | not required; `EnsurePlatformAdmin` → `sys_users.is_platform_admin` | platform administrators |
+| Platform | 174 under `/platform/*` | `web`, `auth`, `platform.admin` | not required; `EnsurePlatformAdmin` → `sys_users.is_platform_admin`, then (since Phase 9B, D‑5) the route's `platform.*` code from a platform role | platform staff by role |
 | Tenant workspace | 321 web + 2 API | `web`, `auth`, `tenant` (API: `api`, `auth:sanctum`, `tenant`, `throttle:api`) | `ResolveTenant`: verified custom domain → `{tenant}` route param (central host only) → `session.active_tenant_id` (dropped if no active membership) → single active membership (409 if several); then active membership + `tenant.status = active` required | institution members |
 | Client-facing (borrower/saver self-service) | **none** | — | — | No client portal, client login or client API exists; clients appear only as records. |
 | Provider callbacks | **none reachable**: `POST api/v1/communications/webhooks/sms` requires a Sanctum *user* token and tenant membership, and 500s (missing `api` limiter). No payment provider callback route exists; `PaymentWebhookService::ingestVerified()` has no caller. | | | |
@@ -72,7 +72,7 @@ Authorisation layers in force (verified at runtime):
 
 ## 3. Role model
 
-13 tenant role templates are seeded per institution from `config/microfinance_access.php` (Institution Owner, Institution Administrator, Branch Manager, Loan Officer, Credit Analyst, Credit Approver, Cashier, Savings Officer, Accountant, Collections Officer, Compliance Officer, Institution Auditor, Read Only); the dump additionally carries a legacy `tenant_admin` role per tenant. `tenant_users.is_owner` bypasses permission checks inside `TenantAccess`. Platform administrators are a flag, not a role; the optional Spatie platform roles are not seeded by default and not consulted by middleware.
+13 tenant role templates are seeded per institution from `config/microfinance_access.php` (Institution Owner, Institution Administrator, Branch Manager, Loan Officer, Credit Analyst, Credit Approver, Cashier, Savings Officer, Accountant, Collections Officer, Compliance Officer, Institution Auditor, Read Only); the dump additionally carries a legacy `tenant_admin` role per tenant. `tenant_users.is_owner` bypasses permission checks inside `TenantAccess`. Platform administrators were a flag, not a role (Phase 1); since Phase 9B (D‑5) the flag only admits a login to the platform area, and each platform page needs the `platform.*` code that one of the five platform roles grants (`PlatformPermissionResolver`, `config/platform_route_permissions.php`).
 
 **Permission-code drift (V1‑D05, highest impact).** Controllers check 23 codes that are not in the catalogue the seeders install, and no role in either database grants them:
 
@@ -92,7 +92,7 @@ Each row: user action → route → tenant/branch resolution → permission actu
 
 | Action | Route | Check | Writes | Result / gap |
 |---|---|---|---|---|
-| Onboard institution | `POST platform/tenants` → `TenantController@store` → `PlatformTenantService` | `platform.admin` flag | `tenant_institutions`, `tenant_settings`, domains, owner membership | Redirect to tenant. Platform permission codes (`platform.tenants.create` …) exist but are not enforced: every platform admin can do everything (by design of `EnsurePlatformAdmin`; decision D‑5). |
+| Onboard institution | `POST platform/tenants` → `TenantController@store` → `PlatformTenantService` | `platform.admin` flag | `tenant_institutions`, `tenant_settings`, domains, owner membership | Redirect to tenant. Needs `platform.tenants.onboard` through a platform role (D‑5, enforced since Phase 9B). |
 | Change tenant status | `PATCH platform/tenants/{tenant}/status` | flag | `tenant_institutions.status`, audit | Suspended tenant → members get 403 (`TenantAccessBaselineTest::test_suspended_institution_is_refused`). |
 | Users / memberships / branches | `platform/users/*` | flag | `sys_users`, `tenant_users`, `branch_user_assignments` | Works (200). The tenant-side `users/{user}` 500s when `last_login_at` is null (Carbon `gt(null)`, V1‑D11). |
 | Billing | `platform/invoices`, `platform/payments` (store, void, reverse) | flag | `sub_invoices`, `sub_payments` | Manual entry; no provider settlement. |
@@ -103,7 +103,7 @@ Each row: user action → route → tenant/branch resolution → permission actu
 
 | Action | Route | Behaviour |
 |---|---|---|
-| Self-register institution | `POST /register` (`register.store`) | Creates `tenant_institutions` with `status = active` and `onboarding_status = completed`, a `sys_users` owner and `tenant_users.is_owner = 1` — **bypasses platform approval** although the success message says activation may still be required (V1‑D09, decision D‑4). |
+| Self-register institution | `POST /register` (`register.store`) | Creates a `pending` institution (`onboarding_status = pending_approval`), a `sys_users` owner and `tenant_users.is_owner = 1`; the institution is unusable until platform approval (V1‑D09 fixed; D‑4 decided in Phase 9B). |
 | Log in | `POST /login` | `Auth::attempt`, session regenerate, redirect to platform or tenant dashboard. Throttled 5/min. |
 | Forgot password | `GET /forgot-password` **500** (`verification.send` route missing); `POST /forgot-password` is routed to `LoginController@store` and therefore fails validation (needs a password) — **password reset cannot work** (V1‑D06). |
 | 2FA / verify email / confirm password / reset password | `Route::view` placeholders; their forms post to `#`. `TwoFactorController` exists without routes (V1‑D10). |
@@ -230,7 +230,7 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | V1‑D06 | B | Password reset not wired (POST to login handler; page 500 on missing `verification.send`) | test D06 | 3 ✔ |
 | V1‑D07 | M | `throttle:api` used but no `api` rate limiter defined → all API routes 500 | test D07, probe | 3 ✔ |
 | V1‑D08 | B | `php artisan db:seed` (default `DatabaseSeeder`) loads development sample data incl. financial rows | test D08 | 3 ✔ |
-| V1‑D09 | B | Self-registration creates an **active** institution, bypassing platform approval | source `RegisteredUserController::createInstitution` | 3 ✔ (pending by default, D‑4 default) |
+| V1‑D09 | B | Self-registration creates an **active** institution, bypassing platform approval | source `RegisteredUserController::createInstitution` | 3 ✔ (pending by default); 9B ✔ always pending, no bypass value (D‑4 decided), `SelfRegistrationTest` |
 | V1‑D10 | M | 2FA / verify-email / confirm-password / reset-password screens are placeholders posting to `#`; `TwoFactorController` unrouted | blade_forms.json | 3 ✔ partly (reset, verify, confirm real; 2FA honest "unavailable"); 9 ✔ TOTP two-factor (RFC 6238; enrol with password confirmation and a matching code; sign-in challenge with replay protection, 5-attempt lock per login, 5-minute window; 8 single-use recovery codes; disable needs a current code) — `TwoFactorAuthenticationTest` |
 | V1‑D11 | M | 500s: `users/{user}` with a null date (Phase 8 found the null column is `created_at`, not `last_login_at`); `accounting/bank-reconciliations/{id}` (`BankingDateFilter::apply()` given `HasMany`) | probe | 5 ✔ bank-reconciliation show; 8 ✔ users/{user} (V1‑D86) |
 | V1‑D12 | M | Views reference 16 missing route names (client KYC store/update, group member CRUD, disbursement create/store/approve, `verification.send`, …) | blade_forms.json | 3 partly (disbursement create/store/approve, `verification.send`, reset/confirm routes added; KYC create/edit views and group members remain → 4); 4 ✔ group members; 8 ✔ the orphan `clients/kyc/create` and `edit` views (no route; KYC is decided on the client page since Phase 4) removed; 9 ✔ last dead reference (group member *Remove* behind `Route::has`, memberships are ended, never deleted) removed; no view refers to a missing route name — `Phase9RegressionTest` |
@@ -334,10 +334,10 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | D‑1 | **Payment/settlement provider(s)** for disbursement, repayment, savings and refunds (e.g. mobile-money aggregator), sandbox credentials, and whether manual cash/bank confirmation by a checker is an accepted settlement source for V1 | D14 cannot be completed without fabricating settlement; only the supported (manual-confirmation) portion can be built and tested |
 | D‑2 | Should an institution owner be bound by explicit deny grants? | Current data contains owner denies that have no effect **Phase 3 default implemented:** yes (`MF_OWNER_BOUND_BY_DENIES=true`); confirm. |
 | D‑3 | Dependency upgrade policy (Laravel patch, replace `maatwebsite/excel 1.x` with PhpSpreadsheet exports already in use) | **Phase 9 implemented (owner approval of the defect fixes):** unused `maatwebsite/excel` removed, lock updated within the existing `composer.json` constraints (no major version change); `composer audit` clean. Re-run `composer audit` before each release |
-| D‑4 | Self-registration: create institution as `pending` awaiting platform approval, or disable public registration | Business rule **Phase 3 default implemented:** `pending` (`MF_SELF_REGISTRATION`); confirm or choose `disabled`. |
-| D‑5 | Enforce `platform.*` permission codes for platform staff, or keep "every platform admin is super-user" | Access model **Phase 3 default implemented:** every active platform admin is super-user for `platform.*`; inactive admins refused; confirm. |
+| D‑4 | Self-registration: create institution as `pending` awaiting platform approval, or disable public registration | **Decided (Phase 9B): `pending` awaiting platform approval.** Every self-registration creates a `pending` institution (`onboarding_status: pending_approval`); the former `active` value of `MF_SELF_REGISTRATION` is removed (any value but `disabled` means pending). Platform staff holding `platform.tenants.change_status` approve it (status → `active`, onboarding `completed`, approver recorded). `SelfRegistrationTest` |
+| D‑5 | Enforce `platform.*` permission codes for platform staff, or keep "every platform admin is super-user" | **Decided and implemented (Phase 9B): enforced.** Every platform route declares one `platform.*` code (`config/platform_route_permissions.php`, 176 routes); platform staff reach only what their platform roles grant (Platform Super Administrator, Platform Administrator, Platform Billing Manager, Platform Support Agent, Platform Security Auditor). The `is_platform_admin` flag alone opens nothing. Roles are assigned with `v1:platform-role` or on the platform user screen, audited in `sys_platform_audit_events`; nobody changes their own roles or grants more than they hold; the last Super Administrator cannot be removed. `PlatformPermissionTest` |
 | D‑6 | Run `boost:install` (rewrites AGENTS.md/CLAUDE.md)? | Repository guidance files. Still not run (it would rewrite the guidance files); `composer update` ran `boost:update`, which changed nothing |
-| D‑7 | Production seed residue (`SYS_PE-*`, `Effect n`) — leave, or mark inactive via migration (no deletes) | Data hygiene. **Phase 9 implemented:** not a migration; the operator runs `php artisan v1:seed-residue` (list), then `--apply` after review. Only the tenant‑1 fee and KYC requirement are switched off (audited, `--revert` restores); permission, role and financial residue stays as found. Confirm whether to run it on production |
+| D‑7 | Production seed residue (`SYS_PE-*`, `Effect n`) — leave, or mark inactive via migration (no deletes) | Data hygiene. **Phase 9 implemented:** not a migration; the operator runs `php artisan v1:seed-residue` (list), then `--apply` after review. Only the tenant‑1 fee and KYC requirement are switched off (audited, `--revert` restores); permission, role and financial residue stays as found. **Phase 9B (D‑44):** financial residue of tenants 1–3 is brought into V1 only through reviewed opening journals (`v1:legacy-ledger`); nothing is rewritten. Whether to run `--apply` on production remains the owner's call |
 | D‑8 | Mapping between legacy codes (`loans.approve`, `loans.create`…) and catalogue codes: map in code (preferred) or add legacy codes to the catalogue and grant them | Direction for D05 fix **Phase 3 implemented:** map in code (`legacy_code_map`), historical rows kept. |
 | D‑9 | Which reference numbers must be unique per institution (vendor/client tax and registration numbers, bank-statement and provider references; 15 `unenforced_reference` findings) | Business rule; not enforced until decided |
 | D‑10 | Keep two loan-approval entry points (cross-branch queue `/approvals/*` and register `/loans/approvals/*`) or retire one | Both enforce the same per-branch codes; UX duplication only. **Phase 4:** both call one `LoanApprovalService::decide`; retiring one is now purely a UX choice |
@@ -347,7 +347,7 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | D‑14 | Approval levels per institution and whether an appraisal recommending approval is mandatory (and whether an approver may approve against a negative recommendation) | **Phase 4 default implemented:** 1 level, appraisal required, no approval against a negative recommendation; settings `loans.approval_levels`, `loans.require_appraisal` |
 | D‑15 | Tenant 5 requires **both** NIDA and passport; requirements cannot express "one of". `validation_rules` JSON is not interpreted | Confirm tenant 5's rule; if "either", add requirement groups (schema change) |
 | D‑16 | KYC owner override (owner may decide their own or another reviewer's KYC with a reason) | **Phase 4 default implemented:** allowed with reason ≥ 10 characters, recorded as override; setting `kyc.owner_override` |
-| D‑17 | Should an approver of level *n* be allowed to approve a lower amount than level *n‑1*, and should approval limits cumulate per client exposure? | Implemented: lower allowed, never higher; limit is per decision, not per exposure |
+| D‑17 | Should an approver of level *n* be allowed to approve a lower amount than level *n‑1*, and should approval limits cumulate per client exposure? | **Decided (Phase 9B): yes to both.** A level‑*n* approver may approve a lower amount than level *n‑1* (never higher). Approval limits cumulate per client exposure: the client's existing exposure in the currency (outstanding principal of open loans, full principal of approved loans not yet disbursed; closed, written-off and cancelled loans excluded) plus the amount approved must fit the approver's limit. The screens show the limit, the exposure and what the approver may still approve. `LoanDecisionWorkflowTest::test_approval_limits_cumulate_per_client_exposure` |
 | D‑18 | Production `client_type = 'Lend'` (tenant 5): meaning | Treated as individual for validation; not rewritten |
 | D‑19 | Phase 5 default-role additions: Branch Manager confirms settlements and approves/exports provider reconciliations; Cashier opens settlements; Accountant investigates/exports provider reconciliations and opens settlements | **Phase 5 default implemented** (`config/microfinance_access.php`); confirm per institution |
 | D‑20 | Bank matching is 1:1. Should one statement line match several book lines (batched deposits), and with what tolerance? | Batched deposits appear as exceptions until decided |
@@ -363,7 +363,7 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | D‑30 | **Phase 7 default implemented:** interest on the daily closing ledger balance, actual/365 (rate / 36 500), each day rounded half-up to 4 decimals; zero days recorded | Confirm the day-count and rounding convention |
 | D‑31 | **Phase 7 default implemented:** `withdrawal_fee` is a fixed amount per withdrawal, charged in the withdrawal journal; a closing withdrawal pays it too | Confirm, or specify percentage or tiered fees |
 | D‑32 | **Phase 7 default implemented:** accrual is a memo; interest expense is recognised at capitalisation, by calendar-aligned periods (monthly/quarterly/semi-annual/annual), closing takes all accruals | Confirm, or require accrued-interest-payable postings (needs a mapping) |
-| D‑33 | Production savings data: tenants 1–3 accounts carry pre-V1 rows (`credit`/`active`) and unbacked balances; tenant 5's product has `interest_calculation = 'SAV'`, frequency `'12'` | Refused until the institution reconciles them (opening balances through a reviewed journal and deposit) or corrects the product; no automatic change (D‑7) |
+| D‑33 | Production savings data: tenants 1–3 accounts carry pre-V1 rows (`credit`/`active`) and unbacked balances; tenant 5's product has `interest_calculation = 'SAV'`, frequency `'12'` | **Phase 9B (D‑44):** an unbacked savings account is brought into V1 by a reviewed opening journal (`v1:legacy-ledger --prepare`); when a different user posts it, one `opening_balance` transaction backs the stored balance and the account can be used. The pre-V1 rows stay as found. Tenant 5's product still needs correcting by the institution (no automatic change) |
 | D‑34 | **Phase 7 default implemented:** Branch Manager approves accounts and transactions, closes, cancels and releases holds; Cashier posts and cancels; Accountant reverses and accrues/capitalises interest | Confirm role defaults |
 | D‑35 | Automatic daily accrual (scheduler) | **Phase 8 implemented:** opt-in per institution, 02:10, through yesterday, idempotent; needs host cron |
 | D‑36 | **Phase 7B default implemented:** pending labels are derived from the button text in English ("Submit for approval" → "Submitting for approval…"); other locales show "Working…" unless a view sets `data-pending-label`. The application has no translation files | Confirm, or supply translations for the strings in `App\Support\Ui\Asset::scriptStrings()` |
@@ -374,9 +374,9 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | D‑41 | **Phase 8 default implemented:** scheduled institution tasks are off until the institution turns each on (`scheduler.*` settings) and names an active staff member to run as; that member's branch scope and permissions apply and the audit trail names them | Confirm opt-in, or run for every active institution under a system identity |
 | D‑42 | The sign-in route allows 5 attempts a minute **per IP** (since Phase 9 its own counter, V1‑D97) (`throttle:5,1`, as released) in addition to the per-email lockout. Staff of one branch behind a shared address can be refused at shift start | Keep, raise, or key the limit by email and IP |
 | D‑43 | **Phase 8 default implemented:** notifications retry up to 3 attempts with 5/15/60-minute backoff on 5xx and connection failures; rejections fail at once; timeouts and stale claims (15 min) fail as "delivery is unknown" and are never resent automatically | Confirm the retry policy and whether staff may resend an unknown delivery |
-| D‑44 | Production control totals cannot be compared for tenants 1–3: no GL mapping for `loan.disbursement` / `savings.deposit`, and their journals carry the pre-V1 status `active` | Configure mappings and decide how the legacy journals and unbacked balances are brought into V1 (with D‑7, D‑33); nothing is rewritten automatically |
+| D‑44 | Production control totals cannot be compared for tenants 1–3: no GL mapping for `loan.disbursement` / `savings.deposit`, and their journals carry the pre-V1 status `active` | **Decided and implemented (Phase 9B).** The institution configures `loan.disbursement`, `savings.deposit`, `legacy.opening.loan` and `legacy.opening.savings` (Platform › Institution › Accounting operations › GL mappings). `php artisan v1:legacy-ledger` lists pre-V1 journals and unbacked balances (read-only); `--prepare --maker=… --date=… --reference=…` drafts one opening journal per account, which another user reviews and posts in Accounting. Pre-V1 journals (status `active`) are never posted, edited or deleted and stay outside every total. Reversing an opening journal restores the pre-V1 state. `LegacyLedgerTest`; procedure in [`V1_OPERATIONS.md`](V1_OPERATIONS.md) §8.8. Running it on production tenants 1–3 is an operator step |
 | D‑45 | **Phase 9 default implemented:** two-factor sign-in is optional for every login (each user turns it on from *Profile → Two-factor sign-in*); nothing forces it for owners or platform administrators, and an administrator cannot reset another user's second factor (recovery codes, or a database reset by the operator) | Choose whether to require it for platform administrators / institution owners, and an administrator reset procedure |
-| D‑46 | Closing a fiscal period requires all its journals to be posted, but not that the period's provider and bank reconciliations are approved; that is a manual checklist ([`V1_OPERATIONS.md`](V1_OPERATIONS.md) §8.4) | Keep the checklist, or refuse to close a period while a bank account or provider window in it has no approved reconciliation |
+| D‑46 | Closing a fiscal period requires all its journals to be posted, but not that the period's provider and bank reconciliations are approved; that is a manual checklist ([`V1_OPERATIONS.md`](V1_OPERATIONS.md) §8.4) | **Decided (Phase 9B): keep the checklist.** Period close refuses unposted journals; approving the period's bank and provider reconciliations stays a manual checklist ([`V1_OPERATIONS.md`](V1_OPERATIONS.md) §8.4) and is not enforced in code |
 
 ---
 
@@ -424,6 +424,10 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | After Phase 9, MariaDB with `route:cache` + `config:cache` | same result |
 | Phase 9 upgrade rehearsal + `tools/v1/original_columns_check.sh` | REHEARSAL PASSED; 118 tables' original rows and columns unchanged; restore 0 differences |
 | Phase 9 GET probe (`msp_p8`, 7 personas) | no 500; per-persona 200 counts unchanged from Phase 8; changes only `two-factor` 200 → 302 for signed-in users, `users/{user}` 403 → 404 for another institution's membership id, new `profile/two-factor` |
+| After Phase 9B, SQLite | 161 tests: 24 passed, 137 skipped (MariaDB-only), 0 failed |
+| After Phase 9B, MariaDB | 161 tests: 160 passed (1 skipped: the staging builder), 0 failed (5 568 assertions) |
+| After Phase 9B, MariaDB with `route:cache` + `config:cache` | same result |
+| Phase 9B upgrade rehearsal + `tools/v1/original_columns_check.sh` | REHEARSAL PASSED; original rows unchanged in all 118 tables; the platform role catalogue is appended to the empty `permissions` (62), `roles` (5) and `role_has_permissions` (143); `model_has_roles` unchanged (no role assigned); restore 0 differences |
 | `composer audit` after Phase 9 | no advisories (76 across 12 packages before Phase 9; 73 at Phase 1, V1‑D20) |
 
 New tests (`tests/Feature/V1`): `FreshInstallTest` (migrations on production driver, all InnoDB, catalogue seeded, no financial rows), `RouteInventoryTest` (every runtime route present; shadowed registrations detected; committed matrix current), `TenantAccessBaselineTest` (guest redirect, own vs. foreign client, session tenant spoof, suspended membership, suspended institution, platform guard, role grant, defects D03/D05), `ReleaseDefectBaselineTest` (D01, D02, D04, D06, D07, D08). `MariaDbTestCase` refuses any database not named `msp_*test*`.
@@ -433,6 +437,36 @@ Missing services in this environment: none required for Phase 1 (mail = array, q
 ---
 
 ## 10. Next phase handoff
+
+### After Phase 9B — owner decisions D‑4, D‑5, D‑17, D‑44, D‑46 (branch `release/v1-phase-09B`)
+
+Owner instruction: fix the listed decisions with the given answers and update the documents.
+
+**Implemented:**
+- D‑4: self-registration always creates a `pending` institution; the bypass value `active` of `MF_SELF_REGISTRATION` is gone; platform approval completes onboarding and records the approver;
+- D‑5: `platform.*` codes enforced per platform route through five platform roles; role assignment screen and `v1:platform-role`; audited in the new `sys_platform_audit_events`; `v1:install` and `v1:platform-admin` give the first owner the Platform Super Administrator role;
+- D‑17: approval limits cumulate per client exposure; lower amounts than the previous level remain allowed;
+- D‑44 (with D‑7, D‑33): `v1:legacy-ledger` inventory and reviewed opening journals; savings accounts are usable once their opening journal is posted by a second user; pre-V1 rows are never changed;
+- D‑46: the reconciliation checklist is kept (documentation only).
+
+**Migration:** `2026_12_19_000001_v1_platform_permissions` (creates `sys_platform_audit_events`; adds the new platform codes and the five platform roles; assigns no role).
+
+**Upgrade step (new):** after `php artisan migrate`, give the platform owner the Super Administrator role, otherwise every platform page answers 403:
+`php artisan v1:platform-role <owner email> --role="Platform Super Administrator"` ([`V1_OPERATIONS.md`](V1_OPERATIONS.md) §3).
+
+**Results:** SQLite 161 (24 passed, 137 MariaDB-only skipped); MariaDB 160/161 passed (1 skipped), same with `route:cache` + `config:cache`; upgrade rehearsal passed (§9). `tools/v1/original_columns_check.sh` accepts appended rows in the platform role catalogue tables, which were empty before; `model_has_roles` stays strict.
+
+**New tests:** `PlatformPermissionTest`, `SelfRegistrationTest`, `LegacyLedgerTest`, `LoanDecisionWorkflowTest::test_approval_limits_cumulate_per_client_exposure`. `tools/v1/concurrent_decision.php` now gives each race scenario its own client (limits cumulate per client).
+
+**Pending, all external:**
+- D‑1 provider acceptance;
+- on production: configure the GL mappings of tenants 1–3, run `v1:legacy-ledger --prepare` and have a second user post the journals; decide on `v1:seed-residue --apply` (D‑7);
+- legacy loans of tenants 1–3 have no repayment schedule: their principal reaches the GL through the opening journal, but servicing them needs a schedule entered by the institution (no automatic change);
+- a real host deployment (cron, SMTP, SMS);
+- confirmation of the defaults D‑40…D‑43, D‑45;
+- D‑6 (Boost, not installed).
+
+Production deployment and tagging need separate instructions.
 
 ### After Phase 9 — installation and handover (branch `release/v1-phase-09`)
 

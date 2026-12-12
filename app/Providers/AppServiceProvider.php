@@ -19,6 +19,7 @@ class AppServiceProvider extends ServiceProvider
         );
         // One resolver (and its per-user snapshot) per request; ResolveTenant also resets it.
         $this->app->scoped(\App\Services\Access\PermissionResolver::class);
+        $this->app->scoped(\App\Services\Access\PlatformPermissionResolver::class);
     }
 
     /**

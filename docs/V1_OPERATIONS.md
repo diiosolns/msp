@@ -151,8 +151,8 @@ Every line must be `OK` or a `WARN` you accept. Nothing is changed by this step.
 2. It refuses a database that already holds institution data; that is an upgrade (§3).
 3. `migrate --force`.
 4. Reference data only: the permission catalogue and the default role definitions. **No institution, client, user or money row.**
-5. The first platform owner. The password must have at least 12 characters, upper and lower case, a number and a symbol. There is no default password.
-6. Post-checks: every table is InnoDB, no institution or money rows, one active owner, catalogue present.
+5. The first platform owner, with the **Platform Super Administrator** role (decision D‑5). The password must have at least 12 characters, upper and lower case, a number and a symbol. There is no default password.
+6. Post-checks: every table is InnoDB, no institution or money rows, one active owner holding the Super Administrator role, catalogue present.
 
 It is safe to re-run: completed steps are skipped and a second owner is never created.
 
@@ -165,7 +165,8 @@ php artisan optimize
 
 Then add the cron entries (§4), take the first backup (§5), and sign in at `https://<domain>/login`. Then:
 - turn on two-factor sign-in for the owner (*Profile → Two-factor sign-in*);
-- create the first institution under *Platform → Institutions* (onboarding);
+- give other platform staff only the platform role they need (*Platform → Users → user → Platform roles*; [`V1_ACCESS.md`](V1_ACCESS.md) *Platform roles*);
+- create the first institution under *Platform → Institutions* (onboarding), or approve a self-registered one (status `pending` → `active`, decision D‑4);
 - create the institution owner, branches, fiscal year, chart of accounts, GL mappings, products and staff, as described in [`ADMIN_SETUP.md`](ADMIN_SETUP.md) and [`USER_MANUAL.md`](USER_MANUAL.md).
 
 The health endpoint `GET /up` answers 200 when the application boots.
@@ -216,15 +217,23 @@ Rehearsed on `msp_upgrade`, the sanitised pre-V1 production export:
    ```
 
    After the upgrade, the schema audit must show no blocker (rehearsal: 0 blockers, 65 warnings, 182 info). Keep the control-totals output. The fingerprint comparison lists only the added columns, tables and catalogue rows; `tools/v1/original_columns_check.sh` proves that original rows are unchanged when run on a copy.
-8. `php artisan optimize`, `php artisan up`, re-enable cron.
-9. Smoke test:
+8. **Give the platform owner a platform role (decision D‑5).** The upgrade creates the five platform roles but assigns none, so every platform page answers 403 until this runs:
+
+   ```bash
+   php artisan v1:platform-role owner@example.org --role="Platform Super Administrator"
+   ```
+
+   The owner then assigns roles to other platform staff on *Platform › Users › user › Platform roles*.
+9. `php artisan optimize`, `php artisan up`, re-enable cron.
+10. Smoke test:
    - `GET /up` answers 200;
-   - sign in as the platform owner and as one institution user;
+   - sign in as the platform owner (the platform dashboard opens) and as one institution user;
    - open a loan, a savings account and a reconciliation;
    - *Platform → Monitoring* (system health).
-10. **Data hygiene (optional, decision D‑7).** Run `php artisan v1:seed-residue` and review the list. Run `--apply` only after the owner approves it ([`ADMIN_SETUP.md`](ADMIN_SETUP.md)).
+11. **Data hygiene (optional, decision D‑7).** Run `php artisan v1:seed-residue` and review the list. Run `--apply` only after the owner approves it ([`ADMIN_SETUP.md`](ADMIN_SETUP.md)).
+12. **Pre-V1 balances (decision D‑44).** Run `php artisan v1:legacy-ledger` and bring the listed balances in with reviewed opening journals (§8.8).
 
-The upgrade never deletes or rewrites customer or financial rows. Rows that need a business decision are reported and refused by the workflows until they are reconciled: legacy `active` statuses, unbacked balances (D‑33, D‑44).
+The upgrade never deletes or rewrites customer or financial rows. Rows that need a business decision are reported and refused by the workflows until they are reconciled: legacy `active` statuses, unbacked balances (D‑33, D‑44, §8.8).
 
 ---
 
@@ -451,7 +460,7 @@ Do these in order for each institution:
    - bank fee and interest journals are posted.
 5. Run `php artisan v1:control-totals --as-of=<period end> --json=…`. The loan and savings sub-ledgers must agree with their GL accounts per branch and currency. Keep the output.
 6. Export and file the signed reconciliation CSVs, the trial balance and the period reports. Reports are under *Reports*, one currency per figure.
-7. The **platform administrator** closes the fiscal period: *Platform → Institutions → <institution> → Accounting Operations → Fiscal → Periods → Close period*.
+7. Platform staff holding `platform.tenant_accounting.close_periods` (Platform Super Administrator or Platform Administrator, D‑5) close the fiscal period: *Platform → Institutions → <institution> → Accounting Operations → Fiscal → Periods → Close period*.
 
    Closing:
    - is refused while unposted journals exist;
@@ -459,7 +468,7 @@ Do these in order for each institution:
    - cannot be undone from the screen;
    - makes the journal service refuse any posting dated inside the closed period.
 
-The system does **not** check steps 3–4 before closing. They are a checklist; decision D‑46 asks whether closing should require them.
+The system does **not** check steps 3–4 before closing. Decision D‑46 (decided, Phase 9B): they stay a checklist that the person closing the period confirms; they are not enforced in code.
 
 ### 8.5 Next-period carry-forward
 
@@ -498,6 +507,41 @@ Use the disposable staging dataset. Never use production.
 6. Repeat with the bank fixture: cheque CHQ‑100 outstanding, deposit DEP‑200 cleared, a bank fee drafted and posted.
 
 The expected values are in `V1_PAYMENTS_LEDGER_RECONCILIATION.md` §6.
+
+### 8.8 Pre-V1 journals and balances (decision D‑44, with D‑7 and D‑33)
+
+Institutions carried over from before V1 can hold journals with a pre-V1 status (`active`) and loan or savings balances that no V1 journal backs (production tenants 1–3). V1 never posts, edits or deletes those rows: pre-V1 journals stay outside every total, and unbacked savings accounts refuse deposits, withdrawals, holds and interest. A balance is brought in only by an opening journal that one person drafts and another posts.
+
+1. **List** (read-only):
+
+   ```bash
+   php artisan v1:legacy-ledger --tenant=1 --json=storage/app/private/legacy-1.json
+   ```
+
+   It shows the GL mappings, each pre-V1 journal (with a note when it is not a postable double entry), each open loan whose principal is not on the GL, and each savings account whose stored balance is not backed by V1 transactions. Interest outstanding on pre-V1 loans is shown but not booked (decision D‑24: interest is income when received).
+2. **The institution confirms the balances** (statement, ledger card, auditor sign-off). Record the reference (e.g. a board minute).
+3. **Configure the mappings** on *Platform › Institutions › <institution> › Accounting operations › GL mappings* (needs `platform.tenant_accounting.manage`):
+
+   | Event | Debit | Credit |
+   |---|---|---|
+   | `loan.disbursement` | loan portfolio (control) | cash/channel, as for new loans |
+   | `savings.deposit` | cash/channel | client savings (control) |
+   | `legacy.opening.loan` | the **same** loan portfolio account | the opening-balance account chosen by the institution (e.g. equity *Opening balances (pre-V1)*) |
+   | `legacy.opening.savings` | the opening-balance account | the **same** client savings account |
+
+   Drafting is refused when an opening mapping does not land on the control account, so the control totals agree after posting.
+4. **Draft** the opening journals as a named accountant (holding `accounting.journals.create` and access to the branch); the posting date must be in an open fiscal period:
+
+   ```bash
+   php artisan v1:legacy-ledger --tenant=1 --prepare --maker=accountant@inst.example --date=2026-12-31 --reference="Board minute 12/2026"
+   ```
+
+   Add `--loan=ID` or `--savings=ID` (repeatable) to limit it. One draft is created per account (`OPEN-…`), tagged with the client and loan; running it again creates nothing new.
+5. **Review and post** in *General Ledger → Journal Entries*: the maker submits each draft to a different accountant, who checks the amount against the confirmed balance and posts it (or rejects it with a reason).
+6. When a savings opening journal is posted, one `opening_balance` transaction for the reviewed amount is added to the account; from then on its balance is backed and the account can be used. If the stored balance changed after drafting, nothing is added and an audit entry `savings.journal_follow_up.pending` explains why; resolve it and run step 4 again (it applies the follow-up without drafting twice).
+7. Run `php artisan v1:control-totals --tenant=1`: the savings and loan portfolio lines show `agrees`; the pre-V1 journals stay listed under *journals not posted*.
+
+A wrong opening balance is corrected by **reversing** its journal in Accounting (reason required, second user posts). The savings account then returns to its pre-V1, blocked state with the stored balance unchanged, and a new opening journal can be drafted. Pre-V1 loans have no repayment schedule; the opening journal puts their principal on the GL, but servicing them (repayments, overdue) needs a schedule that the institution enters; nothing is generated automatically.
 
 ---
 

@@ -171,8 +171,8 @@ final class V1Install extends Command
         $out[] = ['level' => $notInnodb ? 'FAIL' : 'OK', 'check' => 'All tables InnoDB', 'detail' => $notInnodb ? implode(', ', $notInnodb) : 'yes'];
         $data = $this->businessRows();
         $out[] = ['level' => $data ? 'FAIL' : 'OK', 'check' => 'No institution or money rows', 'detail' => $data ? json_encode($data) : 'none'];
-        $admins = DB::table('sys_users')->where('is_platform_admin', 1)->where('status', 'active')->count();
-        $out[] = ['level' => $admins >= 1 ? 'OK' : 'FAIL', 'check' => 'Active platform owner', 'detail' => (string) $admins];
+        $admins = \App\Services\Access\PlatformPermissionResolver::activeSuperAdministrators();
+        $out[] = ['level' => $admins >= 1 ? 'OK' : 'FAIL', 'check' => 'Active platform owner (Super Administrator role, D-5)', 'detail' => (string) $admins];
         $perms = DB::table('sys_permissions')->count();
         $out[] = ['level' => $perms > 0 ? 'OK' : 'FAIL', 'check' => 'Permission catalogue', 'detail' => $perms.' codes'];
         return $out;

@@ -45,14 +45,17 @@ class LoanApprovalService
 
     /**
      * Whether the current user may record a decision now, without locking.
-     * @return array{allowed:bool, reason:?string, can_approve:bool, approve_reason:?string, limit:?string, level:?int}
+     * Decision D-17: the approval limit cumulates per client exposure, so `headroom` = limit - exposure is what this
+     * approver may still approve for the client; `limit` stays the configured maximum.
+     * @return array{allowed:bool, reason:?string, can_approve:bool, approve_reason:?string, limit:?string, level:?int, exposure?:?string, headroom?:?string}
      */
     public function eligibility(object $app, string $permission = 'loans.approvals.decide'): array
     {
         $tenantId = (int) $this->access->id();
         $userId = (int) auth()->id();
         $deny = static fn (string $reason, ?int $level = null): array =>
-            ['allowed' => false, 'reason' => $reason, 'can_approve' => false, 'approve_reason' => $reason, 'limit' => null, 'level' => $level];
+            ['allowed' => false, 'reason' => $reason, 'can_approve' => false, 'approve_reason' => $reason, 'limit' => null, 'level' => $level,
+                'exposure' => null, 'headroom' => null];
 
         $branchId = (int) $app->branch_id;
         if (!$this->resolver->isActiveMember($tenantId, $userId)) return $deny('Active institution membership is required.');
@@ -78,9 +81,17 @@ class LoanApprovalService
             ->where('id', $app->loan_product_id)->value('currency_code'));
         $limit = $this->maxLimit($tenantId, $userId, $currency, $branchId);
         $approveReason = null;
+        $exposure = $this->clientExposure($tenantId, (int) $app->client_id, $currency, (int) $app->id);
+        $headroom = null;
+        if ($limit !== null && Decimal::isPositive($limit)) {
+            $headroom = Decimal::fmt(Decimal::sub($limit, $exposure));
+        }
         if ($limit === null || !Decimal::isPositive($limit)) {
             $approveReason = 'No active approval limit for this currency and branch. You may reject or return.';
             $limit = null;
+        } elseif (!Decimal::isPositive($headroom)) {
+            $approveReason = sprintf('The client\'s existing exposure of %s %s already uses your approval limit of %s (limits cumulate per client, D-17). You may reject or return.',
+                $currency, $exposure, $limit);
         } elseif (TenantPolicy::requireAppraisal($tenantId) && $appraisal === null) {
             $approveReason = 'An appraisal for the current submission is required before approval.';
         } elseif ($appraisal !== null && $appraisal->recommendation !== 'recommend_approval' && TenantPolicy::requireAppraisal($tenantId)) {
@@ -89,7 +100,27 @@ class LoanApprovalService
             $approveReason = implode(' ', $reasons);
         }
         return ['allowed' => true, 'reason' => null, 'can_approve' => $approveReason === null,
-            'approve_reason' => $approveReason, 'limit' => $limit, 'level' => $level];
+            'approve_reason' => $approveReason, 'limit' => $limit, 'level' => $level, 'exposure' => $exposure, 'headroom' => $headroom];
+    }
+
+    /**
+     * Decision D-17: the client's current credit exposure in one currency, which an approval limit is measured against
+     * together with the amount being approved. Open loan accounts count with their outstanding principal; accounts
+     * approved but not yet disbursed count with their full principal (the commitment). Closed, written-off and
+     * cancelled accounts, and the application being decided, do not count.
+     */
+    public function clientExposure(int $tenantId, int $clientId, string $currency, ?int $excludeApplicationId = null): string
+    {
+        $rows = DB::table('loan_accounts')->where('tenant_id', $tenantId)->where('client_id', $clientId)
+            ->where('currency_code', $currency)->whereNotIn('status', ['closed', 'written_off', 'cancelled'])
+            ->when($excludeApplicationId !== null, fn ($q) => $q->where(fn ($w) => $w->whereNull('application_id')
+                ->orWhere('application_id', '<>', $excludeApplicationId)))
+            ->get(['status', 'principal_amount', 'principal_outstanding']);
+        $total = '0';
+        foreach ($rows as $r) {
+            $total = Decimal::add($total, (string) ($r->status === 'pending_disbursement' ? $r->principal_amount : $r->principal_outstanding));
+        }
+        return Decimal::fmt($total);
     }
 
     /** Fingerprint of the state a decision form was rendered from. Any intervening change invalidates it. */
@@ -163,7 +194,7 @@ class LoanApprovalService
                     throw ValidationException::withMessages(['approved_amount' => 'Enter a positive approved amount with at most four decimal places.']);
                 }
                 $amount = Decimal::fmt($amount);
-                $this->assertAmount($tenantId, $app, $product, $amount, $previous, (string) $check['limit']);
+                $this->assertAmount($tenantId, $app, $product, $amount, $previous, (string) $check['limit'], (string) $check['exposure']);
             }
 
             $before = ['status' => $app->status, 'approved_amount' => $app->approved_amount, 'rejection_reason' => $app->rejection_reason];
@@ -201,7 +232,7 @@ class LoanApprovalService
         }, 3);
     }
 
-    private function assertAmount(int $tenantId, LoanApplication $app, object $product, string $amount, ?object $previous, string $limit): void
+    private function assertAmount(int $tenantId, LoanApplication $app, object $product, string $amount, ?object $previous, string $limit, string $exposure = '0'): void
     {
         $fail = static fn (string $m) => throw ValidationException::withMessages(['approved_amount' => $m]);
         if (Decimal::cmp($amount, $app->requested_amount) > 0) $fail('Approved amount cannot exceed the requested amount.');
@@ -212,7 +243,13 @@ class LoanApprovalService
         if ($appraisal !== null && $appraisal->recommended_amount !== null && Decimal::cmp($amount, $appraisal->recommended_amount) > 0) {
             $fail('Approved amount cannot exceed the appraisal recommended amount.');
         }
+        // D-17: a lower amount than the previous level is allowed (checked above only as an upper bound), and the limit
+        // cumulates per client exposure: existing exposure plus this amount must fit the approver's limit.
         if (Decimal::cmp($amount, $limit) > 0) $fail('Amount exceeds your configured approval limit.');
+        if (Decimal::cmp(Decimal::add($exposure, $amount), $limit) > 0) {
+            $fail(sprintf('The client\'s existing exposure of %s plus this amount exceeds your approval limit of %s; you may approve at most %s.',
+                $exposure, $limit, Decimal::fmt(Decimal::sub($limit, $exposure))));
+        }
         LoanFees::assertAffordable(LoanFees::quote($tenantId, (int) $app->loan_product_id, $amount), $amount, 'approved_amount');
     }
 

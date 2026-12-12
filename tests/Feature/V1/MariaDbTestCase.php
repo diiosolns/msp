@@ -56,13 +56,17 @@ abstract class MariaDbTestCase extends TestCase
         return (object) ['id' => $tenantId, 'branch_id' => $branchId, 'owner' => $owner];
     }
 
-    protected function user(string $handle, bool $platformAdmin = false): \App\Models\User
+    /** A platform admin gets $platformRole (decision D-5; null = the flag without any role). */
+    protected function user(string $handle, bool $platformAdmin = false, ?string $platformRole = 'Platform Super Administrator'): \App\Models\User
     {
         $id = DB::table('sys_users')->insertGetId([
             'uuid' => (string) Str::uuid(), 'name' => $handle, 'email' => $handle . '@example.test',
             'password' => bcrypt('not-a-real-password'), 'status' => 'active',
             'is_platform_admin' => $platformAdmin, 'created_at' => now(), 'updated_at' => now(),
         ]);
+        if ($platformAdmin && $platformRole !== null) {
+            app(\App\Services\Access\PlatformPermissionResolver::class)->change(null, $id, $platformRole, true);
+        }
         return \App\Models\User::query()->findOrFail($id);
     }
 

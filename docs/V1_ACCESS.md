@@ -28,7 +28,21 @@ Resolver rules:
 4. Direct rules (`sys_user_permissions`): `allow`/`deny` only, case-insensitive; other effect text (`Effect 1`) is ignored. A branch-scoped allow only applies in a currently assigned branch.
 5. **Deny wins**, including for the owner (decision D‑2, `MF_OWNER_BOUND_BY_DENIES=true`).
 6. The owner holds every catalogue code institution-wide unless denied.
-7. `platform.*` codes are never granted through tenant rules. Platform screens use `EnsurePlatformAdmin` (requires `is_platform_admin` **and** status `active`); `Gate::before` grants `platform.*` to any active platform admin (decision D‑5 default).
+7. `platform.*` codes are never granted through tenant rules. Platform screens use `EnsurePlatformAdmin` (requires `is_platform_admin` **and** status `active`) and then the route's own code from `config/platform_route_permissions.php`; `Gate::before` answers every `platform.*` ability from `PlatformPermissionResolver`, i.e. from the platform roles the login holds (decision D‑5, enforced since Phase 9B). The flag without a role opens no platform page.
+
+### Platform roles (decision D‑5)
+
+Defined in `config/microfinance_access.php` `roles` (names starting `Platform `), stored in the Spatie tables (`roles`, `permissions`, `role_has_permissions`, `model_has_roles`, guard `web`) by the migration `2026_12_19_000001_v1_platform_permissions` and `MicrofinancePlatformSpatieSeeder`. Nobody is assigned a role automatically.
+
+| Role | Reach |
+|---|---|
+| Platform Super Administrator | every `platform.*` code, including platform access management and role assignment |
+| Platform Administrator | institutions, users, plans, subscriptions, billing, reports, reference data, institution accounting; read-only access management |
+| Platform Billing Manager | subscriptions, billing, usage and plan/institution views |
+| Platform Support Agent | read-only dashboards, institutions, users, subscriptions, monitoring, audit and security |
+| Platform Security Auditor | audit, security, access, API clients, webhooks and reports (read-only) |
+
+Assign or remove a role on *Platform › Users › user › Platform roles* (needs `platform.users.assign_roles`) or with `php artisan v1:platform-role <email> --role="…" [--revoke]`. A user cannot change their own roles, cannot grant or remove a role whose codes they do not all hold, and the last active Platform Super Administrator cannot be removed. Every change is written to `sys_platform_audit_events` (actor, target, role, time).
 8. Record scope follows the permission being exercised: a list or record is filtered to `branchIdsFor(code)`, so a user who is Cashier in branch A and Loan Officer in branch B can edit clients only in B.
 
 ## 2. Catalogue and grants
@@ -75,8 +89,9 @@ legacy rows (`access.grants.manage`, `tenant_admin` role, `SYS_PE-*`) remain.
 | Email verification | `EmailVerificationController` (signed link, own user only, resend); `User` implements `MustVerifyEmail`, **not enforced** on routes (decision D‑12) |
 | Confirm password | real form, sets `auth.password_confirmed_at` |
 | Two-factor | honest "not enabled" page; no fake form (unavailable in V1) |
-| Self-registration | `MF_SELF_REGISTRATION=pending` (default: user and institution pending platform approval), `active`, or `disabled` (404) — decision D‑4 default |
-| First platform admin | `php artisan v1:platform-admin {email} [--name=] [--additional]` (secret prompt, strong password; refuses if an active platform admin exists unless `--additional`) |
+| Self-registration | `MF_SELF_REGISTRATION=pending` (default: the institution is `pending` until platform staff holding `platform.tenants.change_status` activate it) or `disabled` (404). Decision D‑4 (decided, Phase 9B): there is no value that skips the approval |
+| First platform admin | `php artisan v1:platform-admin {email} [--name=] [--additional] [--role=…]` (secret prompt, strong password; refuses if an active platform admin exists unless `--additional`). Gives the Platform Super Administrator role when no active one exists, otherwise the roles named with `--role` |
+| Platform roles | `php artisan v1:platform-role {email} --role="Platform Super Administrator" [--revoke]` — required once after upgrading, since no login holds a platform role until assigned (D‑5) |
 | Seeding | `db:seed` = reference data + catalogue + roles only; development data needs `MF_SEED_DEVELOPMENT_DATA=true` **and** env local/testing |
 | Institution switching | users with several active memberships are redirected to `/institutions/select` (JSON/non-GET → 409); only active memberships in active institutions can be chosen; "Switch institution" in the user menu |
 | API | `throttle:api` limiter defined (`MF_API_RATE_PER_MINUTE`, default 60, per user or IP) |
@@ -101,7 +116,7 @@ Allowed = not 401/403/404. Same results with `route:cache` + `config:cache` (bui
 | list `GET /roles` | ✔ | ✔ | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ |
 | open `GET /loans/repayments/create` | ✔ | ✘ | ✘ | ✘ | ✔ | ✘ | ✘ | ✘ |
 | open `GET /loans/applications/create` | ✔ | ✘ | ✔ | ✔ | ✘ | ✘ | ✘ | ✘ |
-| `GET /platform/dashboard` | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ | ✔ | ✘ |
+| `GET /platform/dashboard` | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ | ✔ (with a platform role, D‑5) | ✘ |
 
 Edge cases covered: owner and officer direct denials (deny beats role and ownership, edit button hidden); branch-
 scoped direct allow; ended and future branch assignments grant nothing; inactive membership, suspended user,

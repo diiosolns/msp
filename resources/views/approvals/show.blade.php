@@ -30,7 +30,7 @@
                 <div class="card-body">
                     @if($eligibility['allowed'])
                         @if($eligibility['can_approve'])
-                            <div class="alert alert-success">Authorized for approval level {{ $eligibility['level'] }} of {{ $requiredLevels }}. Your maximum configured authority is <strong>{{ $record->currency_code }} {{ \App\Support\Ui\Money::text($eligibility['limit'], 2) }}</strong>.</div>
+                            <div class="alert alert-success">Authorized for approval level {{ $eligibility['level'] }} of {{ $requiredLevels }}. Your maximum configured authority is <strong>{{ $record->currency_code }} {{ \App\Support\Ui\Money::text($eligibility['limit'], 2) }}</strong>. Limits cumulate per client: the client's current exposure is {{ $record->currency_code }} {{ \App\Support\Ui\Money::text($eligibility['exposure'] ?? 0, 2) }}, so you may approve up to <strong>{{ $record->currency_code }} {{ \App\Support\Ui\Money::text($eligibility['headroom'] ?? $eligibility['limit'], 2) }}</strong>.</div>
                         @else
                             <div class="alert alert-warning">You may return or reject at level {{ $eligibility['level'] }}. Approval is blocked: {{ $eligibility['approve_reason'] }}</div>
                         @endif

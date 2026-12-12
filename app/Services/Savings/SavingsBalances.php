@@ -19,7 +19,8 @@ use Illuminate\Validation\ValidationException;
  */
 final class SavingsBalances
 {
-    public const CREDIT = ['deposit', 'interest_credit'];
+    /** opening_balance (D-44): a reviewed pre-V1 balance brought in by a posted opening journal. */
+    public const CREDIT = ['deposit', 'interest_credit', 'opening_balance'];
     public const DEBIT = ['withdrawal', 'fee'];
 
     /** Signed amount of one posted transaction in units (reversal: the opposite of its original). */
@@ -79,10 +80,24 @@ final class SavingsBalances
     }
 
     /** Transaction types and statuses V1 derives balances from; anything else predates V1. */
-    public const TYPES = ['deposit', 'withdrawal', 'fee', 'interest_credit', 'reversal'];
+    public const TYPES = ['deposit', 'withdrawal', 'fee', 'interest_credit', 'reversal', 'opening_balance'];
     public const STATUSES = ['pending', 'approved', 'posted', 'reversed', 'cancelled'];
 
+    /**
+     * Pre-V1 rows that still block the account. Once a reviewed opening balance is posted (D-44) the pre-V1 rows are
+     * superseded: they stay as historical rows but no longer block it. Reversing the opening balance blocks it again.
+     */
     public static function legacyCount(int $tenantId, int $accountId): int
+    {
+        if (DB::table('savings_transactions')->where('tenant_id', $tenantId)->where('savings_account_id', $accountId)
+            ->where('transaction_type', 'opening_balance')->where('status', 'posted')->exists()) {
+            return 0;
+        }
+        return self::legacyRowCount($tenantId, $accountId);
+    }
+
+    /** Rows outside the V1 vocabulary, whether superseded or not. */
+    public static function legacyRowCount(int $tenantId, int $accountId): int
     {
         return DB::table('savings_transactions')->where('tenant_id', $tenantId)->where('savings_account_id', $accountId)
             ->where(fn ($q) => $q->whereNotIn('transaction_type', self::TYPES)->orWhereNotIn('status', self::STATUSES))->count();

@@ -55,6 +55,7 @@ final class RouteInventoryTest extends TestCase
         $this->assertSame(0, $counts['order_captured']);
         $this->assertSame(0, $counts['missing_actions']);
         $this->assertSame(0, $counts['routes_checking_non_catalogue_codes']);
+        $this->assertSame(0, $counts['platform_routes_without_code'], 'D-5: every platform route declares its platform.* code');
         $this->assertSame([], $this->fresh()['order_captures']);
     }
 

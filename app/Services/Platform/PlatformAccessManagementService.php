@@ -7,7 +7,6 @@ namespace App\Services\Platform;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -17,37 +16,17 @@ use Illuminate\Validation\ValidationException;
  */
 final class PlatformAccessManagementService
 {
-    public function assertOwner(Request $request): int
+    /**
+     * Decision D-5: institution access is viewed with platform.access.view and changed with platform.access.manage
+     * (the code is checked here as well as by the route map, so a service caller cannot skip it).
+     */
+    public function assertOwner(Request $request, string $code = 'platform.access.manage'): int
     {
         $user = $request->user();
         abort_unless($user && is_numeric($user->getAuthIdentifier()), 403);
-        $actor = (int) $user->getAuthIdentifier();
-        $admin = DB::table('sys_users')->where('id', $actor)->where('is_platform_admin', 1);
-        if (Schema::hasColumn('sys_users', 'status')) {
-            $admin->where('status', 'active');
-        }
-        abort_unless($admin->exists(), 403, 'Platform administrator account required.');
-
-        $ids = array_map('intval', config('platform_access.owner_user_ids', []));
-        if (in_array($actor, $ids, true)) {
-            return $actor;
-        }
-
-        // Optional Spatie-style owner role; must be assigned to the *platform*
-        // user model, not to a tenant membership. No ordinary platform admin bypass.
-        if (Schema::hasTable('roles') && Schema::hasTable('model_has_roles')) {
-            $morph = method_exists($user, 'getMorphClass') ? $user->getMorphClass() : get_class($user);
-            $role = DB::table('model_has_roles as m')
-                ->join('roles as r', 'r.id', '=', 'm.role_id')
-                ->where('m.model_id', $actor)
-                ->where('m.model_type', $morph)
-                ->where('r.guard_name', config('platform_access.permission_guard', 'web'))
-                ->whereIn('r.name', config('platform_access.owner_role_names', []));
-            if ($role->exists()) {
-                return $actor;
-            }
-        }
-        abort(403, 'Only the platform owner can manage institution access.');
+        abort_unless(app(\App\Services\Access\PlatformPermissionResolver::class)->allows($user, $code), 403,
+            "This needs the {$code} permission.");
+        return (int) $user->getAuthIdentifier();
     }
 
     public function tenant(int $tenantId): object

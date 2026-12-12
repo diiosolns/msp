@@ -20,7 +20,7 @@ final class SavingsTransactionController extends Controller
             ->orWhereHas('savingsAccount',fn ($a) => $a->where('account_number','like','%'.$f['search'].'%')));
         if (!empty($f['status'])) $q->where('status',$f['status']);
         if (!empty($f['branch_id'])) $q->where('branch_id',$f['branch_id']);
-        if ($request->filled('type')) { $request->validate(['type'=>['nullable',Rule::in(['deposit','withdrawal','fee','interest_credit','reversal'])]]); $q->where('transaction_type',$request->input('type')); }
+        if ($request->filled('type')) { $request->validate(['type'=>['nullable',Rule::in(['deposit','withdrawal','fee','interest_credit','reversal','opening_balance'])]]); $q->where('transaction_type',$request->input('type')); }
         $this->dates($q,$f,'value_date');
         return view('savings.transactions.index',['records'=>$q->orderByDesc('id')->paginate($this->pageSize($f))->withQueryString()]);
     }

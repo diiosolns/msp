@@ -11,7 +11,6 @@ return [
     'guard' => env('MF_PERMISSION_GUARD', 'web'),
     'tenant_scope_value' => env('MF_ROLE_TENANT_SCOPE', 'institution'),
     'branch_scope_value' => env('MF_ROLE_BRANCH_SCOPE', 'branch'),
-    'seed_platform_spatie' => env('MF_SEED_PLATFORM_SPATIE', false),
     'seed_tenant_id' => env('MF_SEED_TENANT_ID'),
     // DatabaseSeeder loads development sample data (incl. sample money) only when true AND env is local/testing.
     'seed_development_data' => (bool) env('MF_SEED_DEVELOPMENT_DATA', false),
@@ -19,8 +18,7 @@ return [
     'owner_bound_by_denies' => (bool) env('MF_OWNER_BOUND_BY_DENIES', true),
     // Named 'api' rate limiter (requests per minute per user, or per IP when signed out).
     'api_rate_per_minute' => (int) env('MF_API_RATE_PER_MINUTE', 60),
-    // Decision D-4: self-registered institutions start 'pending' until a platform administrator activates
-    // them. 'active' restores the legacy behaviour; 'disabled' removes public registration (404).
+    // Decision D-4: 'pending' (default; platform approval required) or 'disabled' (no public registration).
     'self_registration' => env('MF_SELF_REGISTRATION', 'pending'),
     'modules' => [
         'platform.dashboard' => ['view', 'export'],
@@ -41,6 +39,9 @@ return [
         'platform.currencies' => ['view', 'manage'],
         'platform.countries' => ['view', 'manage'],
         'platform.feature_flags' => ['view', 'manage'],
+        // Decision D-5: platform access management and per-institution accounting administration have their own codes.
+        'platform.access' => ['view', 'manage'],
+        'platform.tenant_accounting' => ['view', 'manage', 'post_journals', 'close_periods'],
 
         'tenant.dashboard' => ['view', 'export'],
         'approvals' => ['view', 'decide', 'export', 'manage_limits'],
@@ -157,10 +158,10 @@ return [
     ],
     'roles' => [
         'Platform Super Administrator' => ['platform.*'],
-        'Platform Administrator' => ['platform.dashboard.*', 'platform.tenants.*', 'platform.users.*', 'platform.plans.*', 'platform.features.*', 'platform.subscriptions.*', 'platform.billing.*', 'platform.usage.*', 'platform.monitoring.view', 'platform.audit.view', 'platform.reports.*', 'platform.settings.view', 'platform.currencies.*', 'platform.countries.*', 'platform.feature_flags.*'],
+        'Platform Administrator' => ['platform.dashboard.*', 'platform.tenants.*', 'platform.users.*', 'platform.plans.*', 'platform.features.*', 'platform.subscriptions.*', 'platform.billing.*', 'platform.usage.*', 'platform.monitoring.view', 'platform.audit.view', 'platform.reports.*', 'platform.settings.view', 'platform.currencies.*', 'platform.countries.*', 'platform.feature_flags.*', 'platform.access.view', 'platform.tenant_accounting.*'],
         'Platform Billing Manager' => ['platform.dashboard.view', 'platform.tenants.view', 'platform.plans.view', 'platform.subscriptions.*', 'platform.billing.*', 'platform.usage.view', 'platform.reports.view', 'platform.reports.download'],
-        'Platform Support Agent' => ['platform.dashboard.view', 'platform.tenants.view', 'platform.users.view', 'platform.subscriptions.view', 'platform.monitoring.view', 'platform.audit.view', 'platform.security.view'],
-        'Platform Security Auditor' => ['platform.dashboard.view', 'platform.audit.*', 'platform.security.view', 'platform.monitoring.view', 'platform.api_clients.view', 'platform.webhooks.view', 'platform.reports.view', 'platform.reports.download'],
+        'Platform Support Agent' => ['platform.dashboard.view', 'platform.tenants.view', 'platform.users.view', 'platform.subscriptions.view', 'platform.monitoring.view', 'platform.audit.view', 'platform.security.view', 'platform.access.view'],
+        'Platform Security Auditor' => ['platform.dashboard.view', 'platform.audit.*', 'platform.access.view', 'platform.security.view', 'platform.monitoring.view', 'platform.api_clients.view', 'platform.webhooks.view', 'platform.reports.view', 'platform.reports.download'],
         'Institution Owner' => ['!platform.*', '*'],
         'Institution Administrator' => ['tenant.view', 'loans.view', 'branches.manage', 'users.manage', 'tenant.dashboard.*', 'clients.*', 'loans.*.view', 'savings.*.view', 'payments.*.view', 'reports.*', 'branches.*', 'users.*', 'roles.*', 'permissions.*', 'notifications.*', 'audit.view', 'audit.export', 'audit.security.view', 'compliance.*', 'tenant.settings.*', 'tenant.integrations.*', 'tenant.number_sequences.*', 'tenant.kyc_requirements.*', 'tenant.subscription.view', 'approvals.view', 'approvals.manage_limits'],
         'Branch Manager' => ['tenant.view', 'loans.view', 'tenant.dashboard.*', 'approvals.view', 'approvals.decide', 'clients.*', 'loans.*.view', 'loans.applications.create', 'loans.applications.update', 'loans.applications.submit', 'loans.appraisals.*', 'loans.collections.*', 'loans.penalties.*', 'savings.*.view', 'savings.accounts.create', 'savings.accounts.approve', 'savings.accounts.close', 'savings.transactions.approve', 'savings.transactions.cancel', 'savings.holds.release', 'payments.view', 'payments.settlements.view', 'payments.settlements.confirm', 'payments.reconciliations.view', 'payments.reconciliations.approve', 'payments.reconciliations.export', 'reports.view', 'reports.portfolio', 'reports.arrears', 'reports.clients', 'reports.savings', 'branches.view', 'users.view', 'notifications.view'],

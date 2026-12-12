@@ -16,10 +16,10 @@ This file was written before V1 as advice about rows the seeders did not populat
 - Branch scope follows the permission being exercised (`branchIdsFor(code)`) and the dates of the branch assignment.
 - A role scope other than `institution` / `tenant` / `branch` grants nothing (`MF_ROLE_TENANT_SCOPE`, `MF_ROLE_BRANCH_SCOPE`).
 - The institution owner holds every catalogue code institution-wide unless denied. The owner is not a platform administrator.
-- `platform.*` is never granted through tenant rules. Platform screens require `is_platform_admin` and an active account.
+- `platform.*` is never granted through tenant rules. Platform screens require `is_platform_admin`, an active account and the route's `platform.*` code from one of the platform roles (decision D‑5; [`V1_ACCESS.md`](V1_ACCESS.md) *Platform roles*).
 
 **Approval controls** are separate from permissions. Each of these is enforced server-side ([`V1_CLIENTS_KYC_LENDING.md`](V1_CLIENTS_KYC_LENDING.md), [`V1_LOAN_LIFECYCLE.md`](V1_LOAN_LIFECYCLE.md), [`V1_PAYMENTS_LEDGER_RECONCILIATION.md`](V1_PAYMENTS_LEDGER_RECONCILIATION.md)):
-- amount limits per transaction type and currency (`Settings → Approval limits`);
+- amount limits per transaction type and currency (`Settings → Approval limits`); for loan approval the limit cumulates per client exposure (decision D‑17);
 - maker-checker: no self-approval of applications, journals, reversals or reconciliations;
 - state checks with optimistic locking.
 

@@ -45,7 +45,29 @@ class UserController extends Controller
             'assignments'=>$this->memberships->assignments($id),
             'tenants'=>$this->memberships->tenants(),
             'branches'=>$this->memberships->branchesForUser($id),
+            'platformRoles'=>app(\App\Services\Access\PlatformPermissionResolver::class)->roles($id),
+            'platformRoleNames'=>array_keys(\App\Services\Access\PlatformPermissionResolver::definitions()),
         ]);
+    }
+
+    /** Decision D-5: assign one platform role (rules in PlatformPermissionResolver::change). */
+    public function assignPlatformRole(Request $request,string|int $user)
+    {
+        return $this->changePlatformRole($request,$user,true);
+    }
+
+    public function revokePlatformRole(Request $request,string|int $user)
+    {
+        return $this->changePlatformRole($request,$user,false);
+    }
+
+    private function changePlatformRole(Request $request,string|int $user,bool $grant)
+    {
+        $id=$this->id($user);
+        $this->users->get($id);
+        $data=$request->validate(['role'=>['required','string',Rule::in(array_keys(\App\Services\Access\PlatformPermissionResolver::definitions()))]]);
+        $changed=app(\App\Services\Access\PlatformPermissionResolver::class)->change((int)$request->user()->getAuthIdentifier(),$id,$data['role'],$grant);
+        return redirect()->route('platform.users.show',$id)->with('success',$changed ? ($grant ? 'Platform role assigned.' : 'Platform role removed.') : 'No change.');
     }
 
     public function edit(string|int $user)

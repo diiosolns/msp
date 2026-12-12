@@ -399,6 +399,8 @@ foreach ($recording->registrations as $reg) {
         'shadowed' => $shadowedBy,
         'name_overwritten' => (bool) $nameOverwritten,
         'analysis' => $analysis,
+        // Decision D-5: the platform.* code EnsurePlatformAdmin requires (config/platform_route_permissions.php).
+        'platform_code' => $context === 'platform' ? (config('platform_route_permissions', [])[(string) $r->getName()] ?? null) : null,
     ];
 }
 
@@ -444,6 +446,8 @@ foreach ($entries as &$e) {
     $matrix = [];
     foreach ($roles as $role => $granted) {
         if (str_starts_with($role, 'Platform ')) {
+            $matrix[$role] = $e['context'] === 'platform'
+                ? (in_array($e['platform_code'], $granted, true) ? 'allow' : 'deny') : 'n/a';
             continue;
         }
         if ($e['context'] !== 'tenant') {
@@ -460,8 +464,8 @@ foreach ($entries as &$e) {
     $matrix['__institution_owner_flag'] = $e['context'] === 'tenant'
         ? (($e['analysis']['owner_bypass'] ?? false) ? 'bypass' : 'role-dependent') : 'n/a';
     $matrix['__platform_admin'] = match ($e['context']) {
-        'platform' => 'allow',
-        'tenant' => 'requires tenant membership; Gate::before returns true',
+        'platform' => 'requires a platform role granting '.($e['platform_code'] ?? '(undeclared: refused)'),
+        'tenant' => 'platform roles grant nothing here: needs tenant membership and tenant rules',
         default => 'n/a',
     };
     $e['roles'] = $matrix;
@@ -480,6 +484,7 @@ $out = [
         'overwritten_names' => count(array_filter($entries, fn ($e) => $e['name_overwritten'])),
         'order_captured' => count($captures),
         'routes_checking_non_catalogue_codes' => count(array_filter($entries, fn ($e) => ($e['analysis']['non_catalogue_codes'] ?? []) !== [])),
+        'platform_routes_without_code' => count(array_filter($entries, fn ($e) => $e['context'] === 'platform' && $e['platform_code'] === null)),
         'missing_actions' => count(array_filter($entries, fn ($e) => in_array($e['resolution'], ['missing_controller', 'missing_method', 'not_public'], true))),
     ],
     'roles' => array_map(fn ($c) => count($c), $roles),

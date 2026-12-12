@@ -30,7 +30,7 @@ final class PlatformAccessController extends Controller
 
     private function actor(Request $request): int
     {
-        return $this->access->assertOwner($request);
+        return $this->access->assertOwner($request, $request->isMethodSafe() ? 'platform.access.view' : 'platform.access.manage');
     }
 
     public function index(Request $request): View

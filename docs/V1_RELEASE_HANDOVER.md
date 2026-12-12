@@ -1,5 +1,7 @@
 # V1 Release Handover — 1.0.0-rc.1 (Phase 9: installation and handover)
 
+> **Phase 9B update (branch `release/v1-phase-09B`).** The owner decided D‑4, D‑5, D‑17, D‑44 and D‑46; all five are implemented or documented (matrix §8, §10 *After Phase 9B*). Changes to this handover: platform access is now by platform role (an extra upgrade step, §8 and [`V1_OPERATIONS.md`](V1_OPERATIONS.md) §3 step 8); the tenants 1–3 limitation in §9 now has a supported, reviewed procedure (`v1:legacy-ledger`, [`V1_OPERATIONS.md`](V1_OPERATIONS.md) §8.8) that still has to be run on production; D‑46 is no longer open.
+
 **Branch:** `release/v1-phase-09`, from `main` at `93fe9eec` (the merge of PR diiosolns/msp#10).
 
 **Procedures:** [`V1_OPERATIONS.md`](V1_OPERATIONS.md). **Changes:** [`../CHANGELOG.md`](../CHANGELOG.md). **Defect register and decisions:** [`V1_WORKFLOW_MATRIX.md`](V1_WORKFLOW_MATRIX.md) §7–§8.
@@ -25,10 +27,10 @@
 
 **What still blocks a "V1 ready" mark** is external acceptance that cannot be produced from this environment (§10):
 - **Electronic settlement:** settlement with a real provider (D‑1). Only signed fakes and manual confirmation were proven.
-- **Production control totals:** these need the owner's data decisions for tenants 1–3 (D‑44, D‑7, D‑33).
+- **Production control totals:** for tenants 1–3 the institution must configure the GL mappings and post reviewed opening journals (`v1:legacy-ledger`, D‑44 decided in Phase 9B).
 - **The deployment itself:** a real cPanel or VPS host, cron, SMTP and SMS sender.
 
-The owner should also confirm or change the implemented defaults D‑40…D‑43, D‑45 and the new D‑46.
+The owner should also confirm or change the implemented defaults D‑40…D‑43 and D‑45 (D‑46 was decided in Phase 9B: keep the checklist).
 
 ## 2. Changelog (this phase)
 
@@ -205,7 +207,7 @@ The brand reads "Laravel" in the screenshots because the staging `APP_NAME` is t
 ## 8. Release checklist (operator)
 
 1. Build the archive from the merged, approved commit (`V1_OPERATIONS.md` §1). Verify `SHA256SUMS`.
-2. Upgrade: §3, including the backup, the maintenance window, the schema audit, `migrate`, the fingerprint, control totals and the smoke test. Fresh install: §2.
+2. Upgrade: §3, including the backup, the maintenance window, the schema audit, `migrate`, the fingerprint, control totals, the platform role of the owner (`v1:platform-role`, D‑5) and the smoke test. Fresh install: §2.
 3. Cron entries (§4), first backup (§5), uptime monitor on `/up` (§7).
 4. Platform owner turns on two-factor sign-in.
 5. Configure SMTP; test a password reset to a real mailbox.
@@ -217,8 +219,9 @@ The brand reads "Laravel" in the screenshots because the staging `APP_NAME` is t
 - **Tenants 1–3 in the production export (D‑44, with D‑7 and D‑33):**
   - they have no GL mappings;
   - their journals carry the pre-V1 status `active`;
-  - their sub-ledger and GL control totals cannot be compared until the owner decides how to bring them into V1. Nothing is rewritten automatically.
-- **Period close does not check reconciliations (new decision D‑46).** It refuses unposted journals only; the reconciliation steps are a documented checklist.
+  - their sub-ledger and GL control totals cannot be compared until the institution configures the mappings and posts reviewed opening journals (`v1:legacy-ledger`, [`V1_OPERATIONS.md`](V1_OPERATIONS.md) §8.8; D‑44 decided in Phase 9B). Nothing is rewritten automatically;
+  - their loans have no repayment schedule: the opening journal puts the principal on the GL, but servicing needs a schedule the institution enters.
+- **Period close does not check reconciliations (D‑46, decided: keep the checklist).** It refuses unposted journals only; the reconciliation steps are a documented checklist.
 - **Two-factor sign-in is optional (D‑45)**, and an administrator cannot reset another user's second factor from the screens. The reset is a documented database operation.
 - **Plan quotas are reported, not enforced, by default (D‑40).** Scheduled institution tasks are opt-in (D‑41).
 - **No cPanel rehearsal.** The procedures were rehearsed with the same commands on local MariaDB 10.11. Hosts differ in PHP binary paths and cron limits; `v1:install --check` reports what a host lacks.
@@ -231,8 +234,9 @@ The brand reads "Laravel" in the screenshots because the staging `APP_NAME` is t
 | Item | Who | Blocks |
 |---|---|---|
 | Provider sandbox, then production, callbacks and statements (D‑1) | owner and provider | sign-off of electronic settlement |
-| GL mappings and legacy journals for tenants 1–3 (D‑44, D‑7, D‑33); `v1:seed-residue --apply` decision | owner and accountant | production control totals |
+| Run the D‑44 procedure for tenants 1–3 on production (mappings, `v1:legacy-ledger --prepare`, second-user posting); `v1:seed-residue --apply` decision (D‑7) | institution accountant and owner | production control totals |
 | Qualified review of the accounting and regulatory calculations | institution's accountant or auditor | statutory use of reports |
 | SMTP, SPF/DKIM and SMS delivery from the production sender | operator | notifications |
 | Production deployment, cron and tagging | owner (separate instruction) | go-live |
-| Confirmation of defaults D‑40…D‑43, D‑45, D‑46 | owner | — |
+| Confirmation of defaults D‑40…D‑43, D‑45 | owner | — |
+| Assign platform roles after the production upgrade (`v1:platform-role`, D‑5) | operator | platform access |

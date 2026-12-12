@@ -74,16 +74,17 @@ if ($mode === 'setup') {
     DB::table('sys_approval_limits')->insert(['tenant_id' => $tenant, 'role_id' => DB::table('sys_roles')->where('tenant_id', $tenant)
         ->where('name', 'Credit Approver')->value('id'), 'user_id' => null, 'transaction_type' => 'loan_approval', 'currency_code' => 'TZS',
         'maximum_amount' => '1000000.0000', 'active' => 1, 'created_at' => $now, 'updated_at' => $now]);
-    $client = DB::table('client_profiles')->insertGetId(['tenant_id' => $tenant, 'branch_id' => $branch, 'uuid' => (string) Str::uuid(),
-        'client_number' => 'CC-1', 'client_type' => 'individual', 'first_name' => 'Race', 'last_name' => 'Client', 'phone' => '+255700000009',
-        'kyc_status' => 'approved', 'status' => 'active', 'kyc_version' => 1, 'registered_by' => $users['officer'],
-        'registered_at' => $now, 'created_at' => $now, 'updated_at' => $now]);
     $product = DB::table('loan_products')->insertGetId(['tenant_id' => $tenant, 'code' => 'CC-P', 'name' => 'Race product',
         'currency_code' => 'TZS', 'min_principal' => '1000', 'max_principal' => '5000000', 'min_term' => 1, 'max_term' => 24,
         'term_unit' => 'month', 'interest_method' => 'flat', 'annual_interest_rate' => '20', 'repayment_frequency' => 'monthly',
         'status' => 'active', 'created_at' => $now, 'updated_at' => $now]);
     $applications = [];
     foreach (['two_approvers', 'two_entry_points', 'approve_vs_reject'] as $scenario) {
+        // D-17: approval limits cumulate per client, so each scenario has its own client.
+        $client = DB::table('client_profiles')->insertGetId(['tenant_id' => $tenant, 'branch_id' => $branch, 'uuid' => (string) Str::uuid(),
+            'client_number' => 'CC-' . $scenario, 'client_type' => 'individual', 'first_name' => 'Race', 'last_name' => 'Client', 'phone' => '+255700000009',
+            'kyc_status' => 'approved', 'status' => 'active', 'kyc_version' => 1, 'registered_by' => $users['officer'],
+            'registered_at' => $now, 'created_at' => $now, 'updated_at' => $now]);
         $id = DB::table('loan_applications')->insertGetId(['tenant_id' => $tenant, 'branch_id' => $branch, 'uuid' => (string) Str::uuid(),
             'application_number' => 'CC-' . $scenario, 'client_id' => $client, 'loan_product_id' => $product, 'requested_amount' => '500000',
             'term' => 6, 'term_unit' => 'month', 'interest_rate' => '20', 'submitted_at' => $now->copy()->subHour(), 'status' => 'under_review',
