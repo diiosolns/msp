@@ -20,6 +20,7 @@
     <link href="{{ asset('assets/tabler/dist/css/tabler-themes.min.css') }}" rel="stylesheet" />
     <!-- Shared interface styles (Phase 7B) -->
     <link href="{{ \App\Support\Ui\Asset::url('assets/msp/msp.css') }}" rel="stylesheet" />
+    <link href="{{ \App\Support\Ui\Asset::url('assets/msp/icons.css') }}" rel="stylesheet" />
     <!-- END GLOBAL MANDATORY STYLES -->
 
     {{-- Phase 7B: page-specific libraries (charts, maps, enhanced selects) are pushed by the pages that use them,

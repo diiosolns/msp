@@ -22,10 +22,16 @@ use Illuminate\Validation\Rules\Password;
  * argument, so it is not stored in shell history or logs) or promotes an existing active login.
  * Refuses when an active platform administrator already exists unless --additional is given;
  * further administrators should normally be managed from the platform screens.
+ *
+ * Unattended installs supply the password from outside the command line (Phase 9): --password-file (a
+ * file only its owner can read, e.g. created by the deployment tool and removed afterwards) or
+ * --password-stdin. The password is never accepted as an argument, printed or logged.
  */
 final class V1PlatformAdmin extends Command
 {
-    protected $signature = 'v1:platform-admin {email} {--name= : Display name for a new login} {--additional : Allow when an active platform administrator already exists}';
+    protected $signature = 'v1:platform-admin {email} {--name= : Display name for a new login} {--additional : Allow when an active platform administrator already exists}'
+        .' {--password-file= : Read the new password from this file (first line); the file must not be readable by group or others}'
+        .' {--password-stdin : Read the new password from standard input (first line)}';
 
     protected $description = 'Create or promote the first platform administrator';
 
@@ -54,9 +60,17 @@ final class V1PlatformAdmin extends Command
             return self::SUCCESS;
         }
 
-        $name = trim((string) ($this->option('name') ?: $this->ask('Display name')));
-        $password = (string) $this->secret('Password (min 12 characters, mixed case, number, symbol)');
-        $confirm = (string) $this->secret('Confirm password');
+        $name = trim((string) ($this->option('name') ?: ($this->input->isInteractive() ? $this->ask('Display name') : '')));
+        $supplied = $this->suppliedPassword();
+        if ($supplied === false) {
+            return self::FAILURE;
+        }
+        if ($supplied === null && !$this->input->isInteractive()) {
+            $this->error('No password source: run interactively, or pass --password-file or --password-stdin.');
+            return self::FAILURE;
+        }
+        $password = $supplied ?? (string) $this->secret('Password (min 12 characters, mixed case, number, symbol)');
+        $confirm = $supplied ?? (string) $this->secret('Confirm password');
         $v = Validator::make(['name' => $name, 'password' => $password, 'password_confirmation' => $confirm], [
             'name' => 'required|string|min:3|max:191',
             'password' => ['required', 'confirmed', Password::min(12)->mixedCase()->numbers()->symbols()],
@@ -75,5 +89,33 @@ final class V1PlatformAdmin extends Command
         Log::notice('v1.platform_admin.created', ['user_id' => $user->id]);
         $this->info("Created platform administrator #{$user->id}.");
         return self::SUCCESS;
+    }
+
+    /** null: ask interactively; false: refused (message shown); string: the supplied password. */
+    private function suppliedPassword(): string|false|null
+    {
+        $file = $this->option('password-file');
+        $stdin = (bool) $this->option('password-stdin');
+        if ($file && $stdin) {
+            $this->error('Use either --password-file or --password-stdin.');
+            return false;
+        }
+        if ($file) {
+            $file = (string) $file;
+            if (!is_file($file) || is_link($file) || !is_readable($file)) {
+                $this->error('The password file does not exist or cannot be read.');
+                return false;
+            }
+            if (DIRECTORY_SEPARATOR === '/' && (fileperms($file) & 0077) !== 0) {
+                $this->error('The password file is readable by group or others: chmod 600 it first.');
+                return false;
+            }
+            return rtrim((string) strtok((string) file_get_contents($file), "\n"), "\r");
+        }
+        if ($stdin) {
+            $line = fgets(STDIN);
+            return $line === false ? '' : rtrim($line, "\r\n");
+        }
+        return null;
     }
 }

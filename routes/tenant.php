@@ -14,7 +14,6 @@ use App\Http\Controllers\Clients\{
     NextOfKinController
 };
 use App\Http\Controllers\Loans\{
-    LoanApprovalController,
     LoanDisbursementController,
     LoanRepaymentEntryController,
     LoanOverdueController,

@@ -16,6 +16,17 @@ return [
                     'Enter your assigned email and password.',
                     'Confirm that the displayed institution and branch are correct before working with records.',
                     'Use My Profile to review your assigned roles, branches and permissions.',
+                    'If two-factor sign-in is on for your login, enter the 6-digit code from your authenticator app on the next page within 5 minutes. Without the app, choose Use a recovery code instead; each recovery code works once.',
+                ],
+            ],
+            [
+                'heading' => 'Turn on two-factor sign-in',
+                'steps' => [
+                    'Open My Profile, then Security, choose Set up two-factor sign-in and confirm your password.',
+                    'Add the key to an authenticator app: open the link or type the key shown in groups of four.',
+                    'Enter the 6-digit code the app shows. Two-factor sign-in is on only after this code is accepted.',
+                    'Save the 8 recovery codes somewhere safe. They are shown once; New recovery codes (password required) replaces all of them.',
+                    'Five wrong codes lock the second step for a minute. A code that was already used is refused.',
                 ],
             ],
             [
@@ -328,9 +339,12 @@ return [
             [
                 'heading' => 'Bank reconciliation',
                 'steps' => [
-                    'Import or record bank statement lines as supported.',
-                    'Match bank entries to internal payments.',
-                    'Review unmatched items and obtain approval for adjustments.',
+                    'Open Cash & Banking, then Bank Reconciliation, and prepare one for a bank account and period. The opening balance must equal the closing balance of the last approved reconciliation, and the period must start the day after it.',
+                    'Import the statement lines (date, description, reference, debit, credit). Opening plus credits minus debits must equal the closing balance.',
+                    'Review the automatic matches; match the rest manually with a note. Deposits in transit and outstanding payments from earlier periods are carried in and clear once.',
+                    'Draft adjustment journals for bank fees and interest; each line clears only when its journal is posted.',
+                    'Submit when the difference is 0.0000 and no exception remains. Another user approves or returns it; only an approved reconciliation can be exported.',
+                    'Never balance with a plug: fix the underlying record, or supersede with a corrected statement. See the Reconciliation and period close guide.',
                 ],
             ],
         ],
@@ -354,9 +368,10 @@ return [
             [
                 'heading' => 'Close and review',
                 'steps' => [
-                    'Reconcile cash, bank, loan and savings control accounts.',
-                    'Investigate unusual balances and post authorized corrections.',
-                    'Use accounting reports for period review; verify official statements against ledger rules.',
+                    'Post or reject every journal dated in the period. A period with unposted journals cannot be closed.',
+                    'Approve the provider and bank reconciliations for the period and post their fee and interest journals.',
+                    'Reconcile cash, bank, loan and savings control accounts; investigate unusual balances and post authorized corrections.',
+                    'Export the signed reconciliations and the period reports, then ask the platform administrator to close the period. A closed period accepts no postings and cannot be reopened from the screen.',
                 ],
             ],
         ],
@@ -381,8 +396,68 @@ return [
                 'heading' => 'Exceptions',
                 'steps' => [
                     'Do not mark a failed or pending payment as successful without provider confirmation.',
-                    'Use authorized reconciliation and retry procedures.',
+                    'Settlements in exception or disputed status are resolved by an independent user with a note, after the provider confirms the facts; a disputed settlement cannot be posted.',
+                    'Use the Payment Reconciliation screen to match provider statements; see the Reconciliation and period close guide.',
                     'Contact support with a transaction reference, not credentials or secret API keys.',
+                ],
+            ],
+        ],
+    ],
+    [
+        'slug' => 'reconciliation',
+        'title' => 'Reconciliation and period close',
+        'category' => 'Finance',
+        'subtitle' => 'Provider and bank reconciliation, exceptions, cut-off and carry-forward',
+        'intro' => 'Every reconciliation is prepared by one person and approved by another. Exceptions are cleared by fixing facts, never by editing a status or adding a balancing amount.',
+        'audience' => 'Accountants / branch managers / finance managers',
+        'sections' => [
+            [
+                'heading' => 'Provider (payment) reconciliation',
+                'steps' => [
+                    'Open Payments, then Payment Reconciliation. Choose the provider account, branch, currency, direction and settlement window, and the cut-off grace in minutes.',
+                    'Import the provider statement (reference, transaction_time, type, direction, currency, gross_amount, fee_amount, net_amount). The same file twice, or an overlapping window, is refused.',
+                    'Review each exception: statement only, internal only, amount, currency, direction, date or type mismatch, unrecorded reversal, duplicate, ambiguous reference, fee.',
+                    'Rematch with a reason, mark an internal-only payment inside the grace period as timing (carried once to the next window), or investigate with the provider.',
+                    'Draft the provider fee journal; fee lines clear when that journal is posted. Recompute after each correction.',
+                    'Submit when there is no exception and nothing is unexplained.',
+                ],
+            ],
+            [
+                'heading' => 'Bank reconciliation',
+                'steps' => [
+                    'Open Cash & Banking, then Bank Reconciliation. Choose the bank account and period, and enter the statement opening and closing balances.',
+                    'Import the statement lines. Opening continuity, period dates and the statement arithmetic are checked at import.',
+                    'Match lines automatically or manually with a note. Draft fee and interest adjustment journals and post them.',
+                    'Check the difference: statement closing plus deposits in transit minus outstanding payments, against book closing adjusted for unrecorded fees and interest. It must be 0.0000.',
+                    'Timing items older than 180 days become exceptions and must be investigated.',
+                ],
+            ],
+            [
+                'heading' => 'Approval and approved export',
+                'steps' => [
+                    'A different user with approve permission in the branch reviews the totals and the exception history, then approves or returns with a reason.',
+                    'If someone else changed the reconciliation while it was open, the action is refused; reload the page.',
+                    'Export is available only for approved or superseded reconciliations. The CSV carries a SHA-256 and an HMAC signature: file it unchanged as period evidence.',
+                    'To correct an approved reconciliation, supersede it with a corrected statement. The approved version stays in force until the new one is approved.',
+                ],
+            ],
+            [
+                'heading' => 'Period cut-off',
+                'steps' => [
+                    'Finish the period\'s postings; confirm or cancel every settlement for the period.',
+                    'Post or reject every journal dated in the period.',
+                    'Approve every provider window and every bank account reconciliation up to the period end.',
+                    'Export the signed reconciliations, the trial balance and the period reports.',
+                    'Ask the platform administrator to close the period. Closing is refused while journals are unposted, and a closed period accepts no postings.',
+                ],
+            ],
+            [
+                'heading' => 'Next-period carry-forward',
+                'steps' => [
+                    'The next bank reconciliation starts the day after the last approved one, with its closing balance as the opening balance.',
+                    'Deposits in transit and outstanding payments are brought forward automatically and clear once, when the statement shows them.',
+                    'Provider timing items are carried into the next window once; if they still do not arrive they are reported as carried unsettled.',
+                    'Escalate any exception older than 5 working days to the branch manager.',
                 ],
             ],
         ],
@@ -445,6 +520,7 @@ return [
                 'heading' => 'Account security',
                 'steps' => [
                     'Use a strong unique password and change it in My Profile.',
+                    'Turn on two-factor sign-in in My Profile and keep the recovery codes offline.',
                     'Do not disclose passwords, OTPs or API credentials.',
                     'Sign out from shared computers.',
                     'Report suspicious account activity promptly.',

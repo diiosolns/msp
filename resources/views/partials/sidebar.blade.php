@@ -382,7 +382,10 @@
                     ->distinct()
                     ->pluck('r.name');
 
-                $userRole = $roles->isNotEmpty() ? $roles->implode(', ') : 'No Role Assigned';
+                // V1-D102: same label as the navbar for an institution owner without a role row.
+                $isOwner = \Illuminate\Support\Facades\DB::table('tenant_users')->where('tenant_id', $tenantId)
+                    ->where('user_id', $viewer->id)->where('status', 'active')->where('is_owner', 1)->exists();
+                $userRole = $roles->isNotEmpty() ? $roles->implode(', ') : ($isOwner ? 'Institution Owner' : 'No Role Assigned');
             }
         }
     }

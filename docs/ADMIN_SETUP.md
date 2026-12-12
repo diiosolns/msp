@@ -39,7 +39,7 @@ No messages are persisted as tickets. If ticketing is required later, add a `sup
 
 ## V1 access bootstrap (Phase 3)
 
-- First platform administrator on an empty install: `php artisan v1:platform-admin admin@example.org --name="Name"` (password prompted, never passed on the command line). A second one needs `--additional`.
+- First platform administrator on an empty install: use `php artisan v1:install` (§ *Installation and handover* below), which runs the migrations, the reference seeders and `v1:platform-admin`. `php artisan v1:platform-admin admin@example.org --name="Name"` on its own still works. The password is prompted, or read from `--password-file` (mode 0600 or stricter) or `--password-stdin`; it is never passed on the command line. A second administrator needs `--additional`.
 - `php artisan db:seed` loads reference data, the permission catalogue and default institution roles only. Development sample data requires `MF_SEED_DEVELOPMENT_DATA=true` in a local or testing environment.
 - Self-registration: `MF_SELF_REGISTRATION=pending` (default; platform approval required), `active`, or `disabled`.
 - Owners are bound by explicit denies (`MF_OWNER_BOUND_BY_DENIES=true`). API rate: `MF_API_RATE_PER_MINUTE` (60).
@@ -182,3 +182,23 @@ php artisan v1:seed-residue --apply
 - `Effect n` grants, `Scope n` roles, `SYS_PE-*` permissions and the ids 1–3 financial rows with status `active` are listed only. The resolver already ignores the unknown effects; the financial rows wait for D‑44.
 
 **Dependencies (V1‑D20, decision D‑3).** `maatwebsite/excel` was removed (unused; it brought the abandoned `phpoffice/phpexcel`). The lock was updated within the existing constraints (Laravel 13.46). Exports still use PhpSpreadsheet and dompdf directly. Run `composer audit` before every release.
+
+## Installation and handover (Phase 9)
+
+The procedures are in [`V1_OPERATIONS.md`](V1_OPERATIONS.md). Release contents and evidence are in [`V1_RELEASE_HANDOVER.md`](V1_RELEASE_HANDOVER.md).
+
+| Task | Command / place |
+|---|---|
+| Check a server before installing | `php artisan v1:install --check` (changes nothing) |
+| Fresh install and first platform owner | `php artisan v1:install --admin-email=… --admin-name=…` (password interactive, `--password-file`, or `--password-stdin`). There is no default password, and no institution, client or money row is created |
+| Upgrade an existing installation | `V1_OPERATIONS.md` §3. `v1:install` refuses a database that already has institutions, clients, loans, savings, payments or journals |
+| Backup | `tools/v1/backup.sh` (database dump, fingerprint, uploaded files, checksummed MANIFEST; `.env` excluded) |
+| Restore | `tools/v1/restore.sh <backup> <existing empty db> [--replace] [--files]`. It verifies checksums and fails unless the restored fingerprint matches |
+| Build the release archive | `tools/v1/build_release.sh <commit>` on a build machine with Composer. The archive excludes `.env`, logs, uploads, caches, dumps and development files |
+| Regenerate the icon stylesheet after changing icons in views | `php tools/v1/ui/build_icons.php` |
+| Cron (cPanel) | `schedule:run` every minute, and `queue:work database --stop-when-empty --max-time=50 --tries=1` every minute |
+
+Set `APP_NAME` to the institution or product name. The header and mails show it, and the default is `Laravel`.
+
+Development sample data is never loaded in production: `v1:install --check` fails when `MF_SEED_DEVELOPMENT_DATA=true`. The four duplicate `ComprehensiveDevelopmentSeeder_*` copies and the broken `PermissionCatalogSeeder` were removed (V1‑D101). `Development\ComprehensiveDevelopmentSeeder` remains for local and testing environments.
+

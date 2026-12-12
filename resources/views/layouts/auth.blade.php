@@ -21,6 +21,7 @@
     <!-- Theme settings (accent, base, radius, font) and shared interface styles (Phase 7B) -->
     <link href="{{ asset('assets/tabler/dist/css/tabler-themes.min.css') }}" rel="stylesheet" />
     <link href="{{ \App\Support\Ui\Asset::url('assets/msp/msp.css') }}" rel="stylesheet" />
+    <link href="{{ \App\Support\Ui\Asset::url('assets/msp/icons.css') }}" rel="stylesheet" />
     @stack('styles')
   </head>
 

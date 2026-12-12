@@ -1,12 +1,31 @@
-# Authorization and scope rules
+# Authorization and scope rules (V1)
 
-- `sys_permissions`: global permission catalogue (no tenant_id).
-- `sys_roles`: institution-owned roles; `tenant_id` cannot be NULL.
-- `sys_role_permissions`: role grants, each row must carry the same tenant_id as its role.
-- `sys_user_roles`: **not automatically populated**; assign only after verifying `tenant_users` membership, tenant ID and branch assignments. `branch_id = NULL` should mean institution-wide only if your authorization service explicitly implements that policy.
-- `sys_user_permissions`: **not automatically populated**; direct `effect` values must match your actual resolver (e.g. allow/deny). A deny must override grants if your resolver is designed that way.
-- Institution owner is a tenant-scoped role, not a platform administrator. Its permission grants alone do not confer cross-branch visibility unless `TenantAccess` and your queries enforce owner scoping.
-- `scope` values are configurable (`MF_ROLE_TENANT_SCOPE`, `MF_ROLE_BRANCH_SCOPE`) because the supplied SQL does not establish an enum or the resolver's accepted values.
-- Approvals need independent amount limits, maker-checker restrictions and state checks. This seeder deliberately does not create approval limits.
-- Platform roles are optional and use existing Spatie tables only when `role_has_permissions` already exists. If `platform.admin` middleware uses flags instead of Spatie, configure that separately; seeding roles does not change middleware.
-- Do not delete or convert existing Spatie tables without checking other application code.
+This file was written before V1 as advice about rows the seeders did not populate. Since Phase 3, those rules are enforced in code. The authoritative description and the persona matrix are in [`V1_ACCESS.md`](V1_ACCESS.md). The per-route permissions are in [`v1/ROUTE_TABLE.md`](v1/ROUTE_TABLE.md) and [`v1/route_role_matrix.json`](v1/route_role_matrix.json).
+
+**Data rules:**
+
+| Table | Rule in V1 |
+|---|---|
+| `sys_permissions` | global catalogue (no `tenant_id`), defined by `config/microfinance_access.php`; `TenantRoleProvisioner::syncCatalogue()` only inserts missing codes |
+| `sys_roles` | institution-owned (`tenant_id` NOT NULL). Default roles are created per institution by `TenantRoleProvisioner::ensureDefaultRoles()`, which never rewrites or deletes custom roles or grants |
+| `sys_role_permissions` | carries the role's `tenant_id`; written through *Roles* screens or the provisioner |
+| `sys_user_roles` | assigned through *Users → Roles* or *Platform → Access*. Allowed only for an active member (`tenant_users`). A branch-scoped role needs a current branch assignment |
+| `sys_user_permissions` | `allow` / `deny` only; any other text (`Effect 1`) is ignored by the resolver. **Deny wins**, including for the institution owner (decision D‑2) |
+
+**Resolution rules** (all enforced by `App\Services\Access\PermissionResolver`, and by nothing else):
+- Branch scope follows the permission being exercised (`branchIdsFor(code)`) and the dates of the branch assignment.
+- A role scope other than `institution` / `tenant` / `branch` grants nothing (`MF_ROLE_TENANT_SCOPE`, `MF_ROLE_BRANCH_SCOPE`).
+- The institution owner holds every catalogue code institution-wide unless denied. The owner is not a platform administrator.
+- `platform.*` is never granted through tenant rules. Platform screens require `is_platform_admin` and an active account.
+
+**Approval controls** are separate from permissions. Each of these is enforced server-side ([`V1_CLIENTS_KYC_LENDING.md`](V1_CLIENTS_KYC_LENDING.md), [`V1_LOAN_LIFECYCLE.md`](V1_LOAN_LIFECYCLE.md), [`V1_PAYMENTS_LEDGER_RECONCILIATION.md`](V1_PAYMENTS_LEDGER_RECONCILIATION.md)):
+- amount limits per transaction type and currency (`Settings → Approval limits`);
+- maker-checker: no self-approval of applications, journals, reversals or reconciliations;
+- state checks with optimistic locking.
+
+**Bootstrap:**
+- `php artisan v1:install` creates the catalogue and the first platform owner ([`V1_OPERATIONS.md`](V1_OPERATIONS.md) §2).
+- Institutions get their default roles when they are created.
+- No seeder assigns roles to users.
+
+**Spatie tables:** the Spatie permission tables (`roles`, `permissions`, `role_has_permissions`) are kept as they are. No V1 decision reads them.

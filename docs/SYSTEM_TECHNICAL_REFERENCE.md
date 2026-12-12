@@ -1,6 +1,26 @@
 # Microfinance SaaS — Technical and Operational Reference
 
-This document records the **system design described during development**, not a certification of the currently deployed code or database. Verify exact field names, routes and business rules against your installed application before relying on them in production.
+This is the overview of the system. As of V1 (`VERSION` 1.0.0-rc.1), the behaviour each section describes is implemented and tested. The detailed, evidence-backed references are:
+
+| Topic | Document |
+|---|---|
+| Install, upgrade, queue/scheduler, backup/restore, monitoring, reconciliation operations, incident recovery, rollback | [`V1_OPERATIONS.md`](V1_OPERATIONS.md) |
+| Release contents, requirements, migration inventory, results, known limitations | [`V1_RELEASE_HANDOVER.md`](V1_RELEASE_HANDOVER.md) |
+| Database compatibility and upgrade | [`V1_DATABASE_UPGRADE.md`](V1_DATABASE_UPGRADE.md) |
+| Permissions, roles, branch scope | [`V1_ACCESS.md`](V1_ACCESS.md), [`ROLE_SCOPING.md`](ROLE_SCOPING.md), [`v1/ROUTE_TABLE.md`](v1/ROUTE_TABLE.md) |
+| Clients, KYC and loan decisions | [`V1_CLIENTS_KYC_LENDING.md`](V1_CLIENTS_KYC_LENDING.md) |
+| Settlement, ledger, provider and bank reconciliation | [`V1_PAYMENTS_LEDGER_RECONCILIATION.md`](V1_PAYMENTS_LEDGER_RECONCILIATION.md) |
+| Loan and savings lifecycles | [`V1_LOAN_LIFECYCLE.md`](V1_LOAN_LIFECYCLE.md), [`V1_SAVINGS_LIFECYCLE.md`](V1_SAVINGS_LIFECYCLE.md) |
+| Interface and assets | [`V1_INTERFACE.md`](V1_INTERFACE.md) |
+| Workflow matrix, defect register, decisions | [`V1_WORKFLOW_MATRIX.md`](V1_WORKFLOW_MATRIX.md) |
+
+**Stack:**
+- Laravel 13, PHP 8.4;
+- MariaDB 10.6+ or MySQL 8.0+, all tables InnoDB;
+- Tabler served as static files (no frontend build);
+- database queue and the Laravel scheduler driven by cron.
+
+**Platform-owner bootstrap:** `php artisan v1:install`.
 
 ## 1. Product overview
 
@@ -68,7 +88,7 @@ The existing `report_exports` table is used by the reporting module to record ex
 
 ## 8. Security operations
 
-- Apply least privilege and multi-factor authentication where available.
+- Apply least privilege. Two-factor sign-in (TOTP with recovery codes) is available to every user under *Profile → Two-factor sign-in*. It is not forced for any role (decision D‑45).
 - Enforce strong passwords and secure sessions.
 - Use CSRF protection for web forms and rate limiting for public or abuse-prone endpoints.
 - Restrict sensitive exports and attachments to authenticated, authorized users.
@@ -84,9 +104,7 @@ Support email in this module is an outbound message, not a ticket workflow. For 
 
 ## 10. Release checklist
 
-- Validate tenant/branch scoping for each role.
-- Verify maker-checker and amount-limit enforcement.
-- Test all supported report export formats and PDF branding.
-- Verify SMTP delivery, support contact opt-in and WhatsApp destination.
-- Verify backup restoration, access logs and operational alerts.
-- Validate official accounting and regulatory calculations with qualified reviewers.
+Run the release checklist in [`V1_RELEASE_HANDOVER.md`](V1_RELEASE_HANDOVER.md) §8 and the procedures in [`V1_OPERATIONS.md`](V1_OPERATIONS.md). The checks that remain outside the system:
+- qualified review of the accounting and regulatory calculations;
+- provider sandbox and production acceptance;
+- SMTP and SPF/DKIM delivery from the production sender.

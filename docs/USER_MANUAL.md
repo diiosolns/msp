@@ -278,9 +278,12 @@ Use authorized ledgers and reconcile regularly.
 
 ### Bank reconciliation
 
-1. Import or record bank statement lines as supported.
-2. Match bank entries to internal payments.
-3. Review unmatched items and obtain approval for adjustments.
+1. Open Cash & Banking, then Bank Reconciliation, and prepare one for a bank account and period. The opening balance must equal the closing balance of the last approved reconciliation, and the period must start the day after it.
+2. Import the statement lines (date, description, reference, debit, credit). Opening plus credits minus debits must equal the closing balance.
+3. Review the automatic matches; match the rest manually with a note. Deposits in transit and outstanding payments from earlier periods are carried in and clear once.
+4. Draft adjustment journals for bank fees and interest; each line clears only when its journal is posted.
+5. Submit when the difference is 0.0000 and no exception remains. Another user approves or returns it; only an approved reconciliation can be exported.
+6. Never balance with a plug: fix the underlying record, or supersede with a corrected statement. See the Reconciliation and period close guide.
 
 ---
 
@@ -298,9 +301,10 @@ Journal posting and reversal require appropriate access.
 
 ### Close and review
 
-1. Reconcile cash, bank, loan and savings control accounts.
-2. Investigate unusual balances and post authorized corrections.
-3. Use accounting reports for period review; verify official statements against ledger rules.
+1. Post or reject every journal dated in the period. A period with unposted journals cannot be closed.
+2. Approve the provider and bank reconciliations for the period and post their fee and interest journals.
+3. Reconcile cash, bank, loan and savings control accounts; investigate unusual balances and post authorized corrections.
+4. Export the signed reconciliations and the period reports, then ask the platform administrator to close the period. A closed period accepts no postings and cannot be reopened from the screen.
 
 ---
 
@@ -319,8 +323,56 @@ External payment confirmations must be verified before fulfillment.
 ### Exceptions
 
 1. Do not mark a failed or pending payment as successful without provider confirmation.
-2. Use authorized reconciliation and retry procedures.
-3. Contact support with a transaction reference, not credentials or secret API keys.
+2. Settlements in exception or disputed status are resolved by an independent user with a note, after the provider confirms the facts; a disputed settlement cannot be posted.
+3. Use the Payment Reconciliation screen to match provider statements; see the Reconciliation and period close guide.
+4. Contact support with a transaction reference, not credentials or secret API keys.
+
+---
+
+## Reconciliation and period close
+**Category:** Finance  
+**Intended audience:** Accountants / branch managers / finance managers
+
+Every reconciliation is prepared by one person and approved by another. Exceptions are cleared by fixing facts, never by editing a status or adding a balancing amount.
+
+### Provider (payment) reconciliation
+
+1. Open Payments, then Payment Reconciliation. Choose the provider account, branch, currency, direction and settlement window, and the cut-off grace in minutes.
+2. Import the provider statement (reference, transaction_time, type, direction, currency, gross_amount, fee_amount, net_amount). The same file twice, or an overlapping window, is refused.
+3. Review each exception: statement only, internal only, amount, currency, direction, date or type mismatch, unrecorded reversal, duplicate, ambiguous reference, fee.
+4. Rematch with a reason, mark an internal-only payment inside the grace period as timing (carried once to the next window), or investigate with the provider.
+5. Draft the provider fee journal; fee lines clear when that journal is posted. Recompute after each correction.
+6. Submit when there is no exception and nothing is unexplained.
+
+### Bank reconciliation
+
+1. Open Cash & Banking, then Bank Reconciliation. Choose the bank account and period, and enter the statement opening and closing balances.
+2. Import the statement lines. Opening continuity, period dates and the statement arithmetic are checked at import.
+3. Match lines automatically or manually with a note. Draft fee and interest adjustment journals and post them.
+4. Check the difference: statement closing plus deposits in transit minus outstanding payments, against book closing adjusted for unrecorded fees and interest. It must be 0.0000.
+5. Timing items older than 180 days become exceptions and must be investigated.
+
+### Approval and approved export
+
+1. A different user with approve permission in the branch reviews the totals and the exception history, then approves or returns with a reason.
+2. If someone else changed the reconciliation while it was open, the action is refused; reload the page.
+3. Export is available only for approved or superseded reconciliations. The CSV carries a SHA-256 and an HMAC signature: file it unchanged as period evidence.
+4. To correct an approved reconciliation, supersede it with a corrected statement. The approved version stays in force until the new one is approved.
+
+### Period cut-off
+
+1. Finish the period's postings; confirm or cancel every settlement for the period.
+2. Post or reject every journal dated in the period.
+3. Approve every provider window and every bank account reconciliation up to the period end.
+4. Export the signed reconciliations, the trial balance and the period reports.
+5. Ask the platform administrator to close the period. Closing is refused while journals are unposted, and a closed period accepts no postings.
+
+### Next-period carry-forward
+
+1. The next bank reconciliation starts the day after the last approved one, with its closing balance as the opening balance.
+2. Deposits in transit and outstanding payments are brought forward automatically and clear once, when the statement shows them.
+3. Provider timing items are carried into the next window once; if they still do not arrive they are reported as carried unsettled.
+4. Escalate any exception older than 5 working days to the branch manager.
 
 ---
 
@@ -369,9 +421,10 @@ Follow least-privilege and institution data-protection practices.
 ### Account security
 
 1. Use a strong unique password and change it in My Profile.
-2. Do not disclose passwords, OTPs or API credentials.
-3. Sign out from shared computers.
-4. Report suspicious account activity promptly.
+2. Turn on two-factor sign-in in My Profile and keep the recovery codes offline.
+3. Do not disclose passwords, OTPs or API credentials.
+4. Sign out from shared computers.
+5. Report suspicious account activity promptly.
 
 ### Data protection
 

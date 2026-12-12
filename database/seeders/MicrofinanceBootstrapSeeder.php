@@ -6,7 +6,7 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 
-/** Default: existing sys_* tables, optional existing settings, optional platform Spatie. */
+/** Default: permission catalogue and institution role definitions in sys_* tables, optional platform Spatie roles. */
 final class MicrofinanceBootstrapSeeder extends Seeder
 {
     public function run(): void
@@ -14,7 +14,6 @@ final class MicrofinanceBootstrapSeeder extends Seeder
         $this->call([
             MicrofinancePermissionSeeder::class,
             MicrofinanceTenantRoleSeeder::class,
-            MicrofinanceSettingsSeeder::class,
             MicrofinancePlatformSpatieSeeder::class,
         ]);
     }
