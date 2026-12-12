@@ -1,1 +1,0 @@
-<div class="row g-3"><div class="col-md-6"><x-forms.input name="phone" label="Phone" :value="$record->phone ?? null" /></div><div class="col-md-6"><x-forms.input name="email" label="Email" type="email" :value="$record->email ?? null" /></div><div class="col-12"><x-forms.textarea name="address" label="Address" :value="$record->address ?? null" /></div></div>

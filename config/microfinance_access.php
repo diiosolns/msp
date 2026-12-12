@@ -193,17 +193,4 @@ return [
             ['code' => 'SS', 'name' => 'South Sudan'],
         ],
     ],
-    'settings' => [
-        'general.timezone' => 'Africa/Dar_es_Salaam',
-        'general.default_currency' => 'TZS',
-        'general.default_country' => 'TZ',
-        'general.date_format' => 'Y-m-d',
-        'security.session_idle_minutes' => '30',
-        'security.require_maker_checker' => '1',
-        'security.password_min_length' => '12',
-        'reports.default_page_size' => '20',
-        'reports.export_expiry_hours' => '24',
-        'notifications.email_enabled' => '0',
-        'notifications.sms_enabled' => '0',
-    ],
 ];

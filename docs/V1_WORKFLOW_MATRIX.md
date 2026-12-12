@@ -117,7 +117,7 @@ Each row: user action → route → tenant/branch resolution → permission actu
 | KYC review / verify | `clients/{client}/kyc/*` → `ClientKycWorkflowService` | `clients.kyc.view|verify` | `client_kyc_reviews`, `client_kyc_events`, profile `kyc_status` | `clients/kyc/create|edit` views reference `clients.kyc.store|update`, which do not exist (form cannot render/submit, V1‑D12). |
 | Documents / collateral / guarantors / next of kin | `clients/documents|collaterals|guarantors|…` | `clients.documents.*` etc. | rows + private disk files | Files stored under `storage/app/private/...` per tenant. |
 | Groups & members | `clients/groups/*` | `clients.groups.*` | `client_groups` | Member add/update/remove forms reference `clients.groups.members.*` routes that do not exist (V1‑D12). |
-| Client statement | none routed | — | — | `Clients/ClientStatementController` and 9 other controllers (`Payments/ReconciliationController`, `Settings/SettingController`, `Branches/BranchReportController|BranchUserController|CashboxController`, `Loans/LoanDashboardController`, `Tenants/ConfigurationController|ProfileController|BrandingController`) are **not routed**. They use `ScopedRecords::tenantId()`, which reads a `tenant_id` request attribute that `ResolveTenant` never sets, so they would always 403 if routed (V1‑D13). |
+| Client statement | none routed | — | — | `Clients/ClientStatementController` and 9 other controllers (`Payments/ReconciliationController`, `Settings/SettingController`, `Branches/BranchReportController|BranchUserController|CashboxController`, `Loans/LoanDashboardController`, `Tenants/ConfigurationController|ProfileController|BrandingController`) are **not routed**. They use `ScopedRecords::tenantId()`, which reads a `tenant_id` request attribute that `ResolveTenant` never sets, so they would always 403 if routed (V1‑D13). **Phase 9:** these unrouted controllers and `ScopedRecords` were removed (V1‑D101); the client statement is part of the client and loan detail screens. |
 
 ### 4.4 Lending (core lifecycle)
 
@@ -216,7 +216,7 @@ Probe on a disposable copy of the masked dump (`msp_probe`), GET only, in-proces
 
 ---
 
-## 7. Defect register (Phase 1, updated in Phases 2–9)
+## 7. Defect register (Phase 1, updated in Phases 2–9 and the Phase 9 handover)
 
 Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = broken screen/feature, **L** = hygiene. Tests in `tests/Feature/V1/*Baseline*` pin each confirmed defect and are inverted by the fixing phase.
 
@@ -234,7 +234,7 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | V1‑D10 | M | 2FA / verify-email / confirm-password / reset-password screens are placeholders posting to `#`; `TwoFactorController` unrouted | blade_forms.json | 3 ✔ partly (reset, verify, confirm real; 2FA honest "unavailable"); 9 ✔ TOTP two-factor (RFC 6238; enrol with password confirmation and a matching code; sign-in challenge with replay protection, 5-attempt lock per login, 5-minute window; 8 single-use recovery codes; disable needs a current code) — `TwoFactorAuthenticationTest` |
 | V1‑D11 | M | 500s: `users/{user}` with a null date (Phase 8 found the null column is `created_at`, not `last_login_at`); `accounting/bank-reconciliations/{id}` (`BankingDateFilter::apply()` given `HasMany`) | probe | 5 ✔ bank-reconciliation show; 8 ✔ users/{user} (V1‑D86) |
 | V1‑D12 | M | Views reference 16 missing route names (client KYC store/update, group member CRUD, disbursement create/store/approve, `verification.send`, …) | blade_forms.json | 3 partly (disbursement create/store/approve, `verification.send`, reset/confirm routes added; KYC create/edit views and group members remain → 4); 4 ✔ group members; 8 ✔ the orphan `clients/kyc/create` and `edit` views (no route; KYC is decided on the client page since Phase 4) removed; 9 ✔ last dead reference (group member *Remove* behind `Route::has`, memberships are ended, never deleted) removed; no view refers to a missing route name — `Phase9RegressionTest` |
-| V1‑D13 | L | `ScopedRecords::tenantId()` reads request attribute `tenant_id` never set by `ResolveTenant`; the 10 controllers using it are unrouted dead code and would always 403 if routed | source, matrix (no route) | documented (dead code, not routed); 9 ✔ reads `TenantContext` (request attribute as fallback), membership re-check kept; the 10 controllers stay unrouted — `Phase9RegressionTest` |
+| V1‑D13 | L | `ScopedRecords::tenantId()` reads request attribute `tenant_id` never set by `ResolveTenant`; the 10 controllers using it are unrouted dead code and would always 403 if routed | source, matrix (no route) | documented (dead code, not routed); 9 ✔ reads `TenantContext` (request attribute as fallback), membership re-check kept; the 10 controllers stay unrouted — `Phase9RegressionTest`; 9 (handover) ✔ the 18 unrouted controllers and `ScopedRecords` deleted (V1‑D101) |
 | V1‑D14 | **B** | Settlement/posting paths have no caller: `LoanDisbursementService::finalizeConfirmedSettlement`, `LoanRepaymentService::postConfirmed|reverseConfirmed`, `SavingsTransactionService::postConfirmed`, `SavingsInterestService::recordCalculated|postConfirmed`, `PaymentTransactionService::confirmFromProvider|markFailedFromProvider`, `PaymentWebhookService::ingestVerified`; no provider callback route | grep: 0 callers | 5 ✔ for repayment, savings, refund and expense through the settlement handoff (`SettlementService`); disbursement waits for D46; real provider waits for D‑1. 6 ✔ disbursement (`finalize` from the settlement) and recovery; real provider still waits for D‑1 |
 | V1‑D15 | M | No scheduler: notification dispatch, overdue, penalties, interest never run | `routes/console.php`, no `withSchedule` | 5; 6: overdue refresh and penalty assessment are manual buttons (`loans.overdue.refresh`, `loans.penalties.assess`); 8 ✔ `routes/console.php`: `communications:dispatch` every minute, daily overdue refresh, penalty assessment and savings accrual, all `withoutOverlapping`; institution tasks opt-in with a run-as staff member (D‑41). Host cron still required |
 | V1‑D16 | M | Driver checks hard-code `mysql`; `mariadb` driver breaks a migration and skips engine safeguards (11 checks, incl. journal/cashbox InnoDB guards) | migrate under `mariadb` | 2 ✔ (`MySqlFamily`) |
@@ -320,6 +320,11 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | V1‑D96 | L | Many form requests validate before the record is looked up, so another institution's user sees field-level validation messages (never data) before the 404 | `TenantIsolationTest` (fills bodies to reach the lookup) | documented; refusal and no change proven for every route; 9 ✔ `tenant.records` middleware (`EnsureTenantRecord`, `config/record_parameters.php`) answers 404 for an unknown, malformed or foreign record id before any validation; sweep proves the first empty-body request is refused for all 215 routes |
 | V1‑D97 | M | Every numeric `throttle:N,M` shared one counter per user (or per IP for guests): sign-in, password reset, registration, the two-factor step and 27 tenant/platform actions used up each other's budget, so e.g. 20 disbursement approvals in a minute made a repayment reversal (10/min) answer 429 | Phase 9 two-factor tests (429 after sign-in), `ThrottleRequests::resolveRequestSignature` | 9 ✔ each numeric throttle has its own key prefix (the route name); the two-factor step uses the named limiter `two-factor` — `Phase9RegressionTest` |
 | V1‑D98 | L | Test defect: the route sweep mapped `users/{user}` to `sys_users`, but the parameter is the membership id (`tenant_users`), so the cross-tenant case for user pages used an id of the wrong table | D96 middleware review | 9 ✔ one map (`config/record_parameters.php`) shared by the middleware and the sweep |
+| V1‑D99 | M | Every `ti ti-*` icon was blank: the views use Tabler icon classes, but the icon stylesheet (webfont) was never loaded, so icon-only buttons (close, menu, actions) had no visible label | Phase 9 screenshots: icon width 0 on `/loans/applications` | 9 (handover) ✔ `public/assets/msp/icons.css` is generated from the Tabler SVGs for the 51 icons the views use (`tools/v1/ui/build_icons.php`, 31.6 KB, 3.1 KB gzipped), loaded by the 3 layouts; `ReleaseHandoverTest` fails when it is stale |
+| V1‑D100 | L | `routes/web.php` started with a blank line before `<?php`, so every response began with a newline (`\n<!doctype html>`), and so did any CLI output that boots the app (it broke `tools/v1/db_credentials.php`) | backup rehearsal: database name read as `\nmsp_…` | 9 (handover) ✔ removed; `ReleaseHandoverTest` checks that every PHP file under app, bootstrap, config, database and routes starts with `<?php` and that `/login` starts with `<!` |
+| V1‑D101 | L | Dead code: four copies of `ComprehensiveDevelopmentSeeder` (duplicate class names, PSR‑4 violations reported by Composer); `PermissionCatalogSeeder` wrote a non-existent `name` column; 18 unrouted controllers; 47 unrendered views and partials; a stray `journals.zip` under `resources/views` | `composer dump-autoload` warnings, `route:list`, reference scan | 9 (handover) ✔ deleted after checking autoload, routes, FQCN/`action()` references, `@include`/`@extends`/`view()` and dynamic view families; `ReleaseHandoverTest` forbids misplaced or duplicate classes |
+| V1‑D102 | L | The sidebar labelled an institution owner without a role row "No Role Assigned", while the navbar said "Institution Owner" | Phase 9 screenshots | 9 (handover) ✔ same label as the navbar; `ReleaseHandoverTest` |
+| V1‑D103 | L | `MicrofinanceSettingsSeeder` (run by every install and `db:seed`) targeted a `settings(group,key,value,is_sensitive)` table that does not exist (the table is `sys_settings(key,value,is_secret)`), so it always printed "Skipped settings defaults"; its 11 values in `config/microfinance_access.php` `settings` are read by no code | Phase 9 install rehearsal from the release archive | 9 (handover) ✔ seeder and config block removed (writing unread rows would add nothing); `ReleaseHandoverTest` |
 ---
 
 ## 8. Unresolved decisions (owner input needed)
@@ -371,6 +376,7 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | D‑43 | **Phase 8 default implemented:** notifications retry up to 3 attempts with 5/15/60-minute backoff on 5xx and connection failures; rejections fail at once; timeouts and stale claims (15 min) fail as "delivery is unknown" and are never resent automatically | Confirm the retry policy and whether staff may resend an unknown delivery |
 | D‑44 | Production control totals cannot be compared for tenants 1–3: no GL mapping for `loan.disbursement` / `savings.deposit`, and their journals carry the pre-V1 status `active` | Configure mappings and decide how the legacy journals and unbacked balances are brought into V1 (with D‑7, D‑33); nothing is rewritten automatically |
 | D‑45 | **Phase 9 default implemented:** two-factor sign-in is optional for every login (each user turns it on from *Profile → Two-factor sign-in*); nothing forces it for owners or platform administrators, and an administrator cannot reset another user's second factor (recovery codes, or a database reset by the operator) | Choose whether to require it for platform administrators / institution owners, and an administrator reset procedure |
+| D‑46 | Closing a fiscal period requires all its journals to be posted, but not that the period's provider and bank reconciliations are approved; that is a manual checklist ([`V1_OPERATIONS.md`](V1_OPERATIONS.md) §8.4) | Keep the checklist, or refuse to close a period while a bank account or provider window in it has no approved reconciliation |
 
 ---
 
@@ -428,9 +434,37 @@ Missing services in this environment: none required for Phase 1 (mail = array, q
 
 ## 10. Next phase handoff
 
-### After Phase 9
+### After Phase 9 — installation and handover (branch `release/v1-phase-09`)
 
-Phase 9 closed the defect register (owner instruction: fix all defects in the register and update the documents). Evidence is in [`V1_RELEASE_ACCEPTANCE.md`](V1_RELEASE_ACCEPTANCE.md#9-phase-9-defect-register-closure).
+Release candidate `1.0.0-rc.1`. Evidence, requirements, migration inventory, UI results and the verdict are in [`V1_RELEASE_HANDOVER.md`](V1_RELEASE_HANDOVER.md). Procedures are in [`V1_OPERATIONS.md`](V1_OPERATIONS.md).
+
+**Added:**
+- `v1:install` (preflight, migrations, reference seeders, first owner from an interactive, file or stdin secret);
+- `tools/v1/backup.sh`, `restore.sh` and `build_release.sh`;
+- `CHANGELOG.md`, `VERSION`;
+- an in-app reconciliation and period-close guide.
+
+**Fixed:** V1‑D99 (icons), V1‑D100 (leading newline), V1‑D101 (dead seeders, controllers and views), V1‑D102 (owner label), V1‑D103 (settings seeder). New decision: D‑46 (whether period close should require approved reconciliations).
+
+**No migration.** New tests: `InstallBootstrapTest`, `ReleaseHandoverTest`.
+
+**Rehearsed from the built archive:**
+- clean install and sign-in;
+- upgrade of the pre-V1 export on a restored copy (original rows unchanged);
+- rollback by restore.
+
+**Pending, all external:**
+- D‑1 provider acceptance;
+- D‑44 with D‑7 and D‑33: production GL mappings and legacy journals;
+- a real host deployment (cron, SMTP, SMS);
+- confirmation of the defaults D‑40…D‑43, D‑45, D‑46;
+- D‑6 (Boost, not installed).
+
+Production deployment and tagging need separate instructions.
+
+### After Phase 9 — defect register closure (branch `release/v1-phase-08B`, merged as `93fe9eec`)
+
+This work closed the defect register (owner instruction: fix all defects in the register and update the documents). Evidence is in [`V1_RELEASE_ACCEPTANCE.md`](V1_RELEASE_ACCEPTANCE.md#9-phase-9-defect-register-closure).
 
 **Fixed:**
 - V1‑D10: TOTP two-factor sign-in with recovery codes;

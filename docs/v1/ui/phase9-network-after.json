@@ -1,0 +1,558 @@
+[
+  {
+    "label": "after",
+    "page": "tenant-dashboard",
+    "device": "desktop",
+    "status": 200,
+    "url": "/dashboard",
+    "requests": 9,
+    "bytes": 1057546,
+    "byType": {
+      "document": {
+        "count": 1,
+        "bytes": 224750
+      },
+      "stylesheet": {
+        "count": 4,
+        "bytes": 681687
+      },
+      "script": {
+        "count": 3,
+        "bytes": 146272
+      },
+      "image": {
+        "count": 1,
+        "bytes": 4837
+      }
+    },
+    "errors": [],
+    "urls": [
+      "document 224750 /dashboard",
+      "stylesheet 635394 /assets/tabler/dist/css/tabler.min.css",
+      "stylesheet 7390 /assets/tabler/dist/css/tabler-themes.min.css",
+      "stylesheet 7136 /assets/msp/msp.css?v=1796988589",
+      "stylesheet 31767 /assets/msp/icons.css?v=1797067865",
+      "script 1524 /assets/tabler/dist/js/tabler-theme.min.js",
+      "image 4837 /assets/avatars/0001.jpg",
+      "script 130007 /assets/tabler/dist/js/tabler.min.js",
+      "script 14741 /assets/msp/msp.js?v=1796988249"
+    ]
+  },
+  {
+    "label": "after",
+    "page": "client-kyc",
+    "device": "desktop",
+    "status": 200,
+    "url": "/clients/1",
+    "requests": 12,
+    "bytes": 1124833,
+    "byType": {
+      "document": {
+        "count": 1,
+        "bytes": 217825
+      },
+      "stylesheet": {
+        "count": 6,
+        "bytes": 713939
+      },
+      "script": {
+        "count": 4,
+        "bytes": 188232
+      },
+      "image": {
+        "count": 1,
+        "bytes": 4837
+      }
+    },
+    "errors": [],
+    "urls": [
+      "document 217825 /clients/1",
+      "stylesheet 7390 /assets/tabler/dist/css/tabler-themes.min.css",
+      "stylesheet 7136 /assets/msp/msp.css?v=1796988589",
+      "stylesheet 31767 /assets/msp/icons.css?v=1797067865",
+      "stylesheet 15822 /assets/tabler/dist/libs/tom-select/dist/css/tom-select.bootstrap5.min.css",
+      "stylesheet 16430 /assets/tabler/dist/css/tabler-vendors.min.css",
+      "stylesheet 635394 /assets/tabler/dist/css/tabler.min.css",
+      "script 1524 /assets/tabler/dist/js/tabler-theme.min.js",
+      "script 130007 /assets/tabler/dist/js/tabler.min.js",
+      "script 14741 /assets/msp/msp.js?v=1796988249",
+      "script 41960 /assets/tabler/dist/libs/tom-select/dist/js/tom-select.base.min.js",
+      "image 4837 /assets/avatars/0001.jpg"
+    ]
+  },
+  {
+    "label": "after",
+    "page": "loan-detail",
+    "device": "desktop",
+    "status": 200,
+    "url": "/loans/accounts/1",
+    "requests": 9,
+    "bytes": 1048624,
+    "byType": {
+      "document": {
+        "count": 1,
+        "bytes": 215828
+      },
+      "stylesheet": {
+        "count": 4,
+        "bytes": 681687
+      },
+      "script": {
+        "count": 3,
+        "bytes": 146272
+      },
+      "image": {
+        "count": 1,
+        "bytes": 4837
+      }
+    },
+    "errors": [],
+    "urls": [
+      "document 215828 /loans/accounts/1",
+      "stylesheet 635394 /assets/tabler/dist/css/tabler.min.css",
+      "stylesheet 7390 /assets/tabler/dist/css/tabler-themes.min.css",
+      "stylesheet 7136 /assets/msp/msp.css?v=1796988589",
+      "stylesheet 31767 /assets/msp/icons.css?v=1797067865",
+      "script 1524 /assets/tabler/dist/js/tabler-theme.min.js",
+      "image 4837 /assets/avatars/0001.jpg",
+      "script 14741 /assets/msp/msp.js?v=1796988249",
+      "script 130007 /assets/tabler/dist/js/tabler.min.js"
+    ]
+  },
+  {
+    "label": "after",
+    "page": "savings-account",
+    "device": "desktop",
+    "status": 200,
+    "url": "/savings/accounts/1",
+    "requests": 9,
+    "bytes": 1043612,
+    "byType": {
+      "document": {
+        "count": 1,
+        "bytes": 210816
+      },
+      "stylesheet": {
+        "count": 4,
+        "bytes": 681687
+      },
+      "script": {
+        "count": 3,
+        "bytes": 146272
+      },
+      "image": {
+        "count": 1,
+        "bytes": 4837
+      }
+    },
+    "errors": [],
+    "urls": [
+      "document 210816 /savings/accounts/1",
+      "stylesheet 635394 /assets/tabler/dist/css/tabler.min.css",
+      "stylesheet 7390 /assets/tabler/dist/css/tabler-themes.min.css",
+      "stylesheet 7136 /assets/msp/msp.css?v=1796988589",
+      "stylesheet 31767 /assets/msp/icons.css?v=1797067865",
+      "script 1524 /assets/tabler/dist/js/tabler-theme.min.js",
+      "image 4837 /assets/avatars/0001.jpg",
+      "script 130007 /assets/tabler/dist/js/tabler.min.js",
+      "script 14741 /assets/msp/msp.js?v=1796988249"
+    ]
+  },
+  {
+    "label": "after",
+    "page": "provider-reconciliation",
+    "device": "desktop",
+    "status": 200,
+    "url": "/payments/reconciliations/1",
+    "requests": 9,
+    "bytes": 1044935,
+    "byType": {
+      "document": {
+        "count": 1,
+        "bytes": 212139
+      },
+      "stylesheet": {
+        "count": 4,
+        "bytes": 681687
+      },
+      "script": {
+        "count": 3,
+        "bytes": 146272
+      },
+      "image": {
+        "count": 1,
+        "bytes": 4837
+      }
+    },
+    "errors": [],
+    "urls": [
+      "document 212139 /payments/reconciliations/1",
+      "stylesheet 635394 /assets/tabler/dist/css/tabler.min.css",
+      "stylesheet 31767 /assets/msp/icons.css?v=1797067865",
+      "stylesheet 7390 /assets/tabler/dist/css/tabler-themes.min.css",
+      "stylesheet 7136 /assets/msp/msp.css?v=1796988589",
+      "script 1524 /assets/tabler/dist/js/tabler-theme.min.js",
+      "image 4837 /assets/avatars/0001.jpg",
+      "script 14741 /assets/msp/msp.js?v=1796988249",
+      "script 130007 /assets/tabler/dist/js/tabler.min.js"
+    ]
+  },
+  {
+    "label": "after",
+    "page": "bank-reconciliation",
+    "device": "desktop",
+    "status": 200,
+    "url": "/accounting/bank-reconciliations/1",
+    "requests": 9,
+    "bytes": 1046138,
+    "byType": {
+      "document": {
+        "count": 1,
+        "bytes": 213342
+      },
+      "stylesheet": {
+        "count": 4,
+        "bytes": 681687
+      },
+      "script": {
+        "count": 3,
+        "bytes": 146272
+      },
+      "image": {
+        "count": 1,
+        "bytes": 4837
+      }
+    },
+    "errors": [],
+    "urls": [
+      "document 213342 /accounting/bank-reconciliations/1",
+      "stylesheet 635394 /assets/tabler/dist/css/tabler.min.css",
+      "stylesheet 7390 /assets/tabler/dist/css/tabler-themes.min.css",
+      "stylesheet 7136 /assets/msp/msp.css?v=1796988589",
+      "stylesheet 31767 /assets/msp/icons.css?v=1797067865",
+      "script 1524 /assets/tabler/dist/js/tabler-theme.min.js",
+      "image 4837 /assets/avatars/0001.jpg",
+      "script 14741 /assets/msp/msp.js?v=1796988249",
+      "script 130007 /assets/tabler/dist/js/tabler.min.js"
+    ]
+  },
+  {
+    "label": "after",
+    "page": "platform-dashboard",
+    "device": "desktop",
+    "status": 200,
+    "url": "/platform/dashboard",
+    "requests": 11,
+    "bytes": 1935556,
+    "byType": {
+      "document": {
+        "count": 1,
+        "bytes": 189168
+      },
+      "stylesheet": {
+        "count": 5,
+        "bytes": 698117
+      },
+      "script": {
+        "count": 4,
+        "bytes": 1043434
+      },
+      "image": {
+        "count": 1,
+        "bytes": 4837
+      }
+    },
+    "errors": [],
+    "urls": [
+      "document 189168 /platform/dashboard",
+      "stylesheet 635394 /assets/tabler/dist/css/tabler.min.css",
+      "stylesheet 7390 /assets/tabler/dist/css/tabler-themes.min.css",
+      "stylesheet 7136 /assets/msp/msp.css?v=1796988589",
+      "stylesheet 31767 /assets/msp/icons.css?v=1797067865",
+      "stylesheet 16430 /assets/tabler/dist/css/tabler-vendors.min.css",
+      "script 1524 /assets/tabler/dist/js/tabler-theme.min.js",
+      "image 4837 /assets/avatars/0001.jpg",
+      "script 130007 /assets/tabler/dist/js/tabler.min.js",
+      "script 14741 /assets/msp/msp.js?v=1796988249",
+      "script 897162 /assets/tabler/dist/libs/apexcharts/dist/apexcharts.min.js"
+    ]
+  },
+  {
+    "label": "after",
+    "page": "tenant-dashboard",
+    "device": "mobile",
+    "status": 200,
+    "url": "/dashboard",
+    "requests": 9,
+    "bytes": 1057546,
+    "byType": {
+      "document": {
+        "count": 1,
+        "bytes": 224750
+      },
+      "stylesheet": {
+        "count": 4,
+        "bytes": 681687
+      },
+      "script": {
+        "count": 3,
+        "bytes": 146272
+      },
+      "image": {
+        "count": 1,
+        "bytes": 4837
+      }
+    },
+    "errors": [],
+    "urls": [
+      "document 224750 /dashboard",
+      "stylesheet 635394 /assets/tabler/dist/css/tabler.min.css",
+      "stylesheet 7390 /assets/tabler/dist/css/tabler-themes.min.css",
+      "stylesheet 7136 /assets/msp/msp.css?v=1796988589",
+      "stylesheet 31767 /assets/msp/icons.css?v=1797067865",
+      "script 1524 /assets/tabler/dist/js/tabler-theme.min.js",
+      "script 14741 /assets/msp/msp.js?v=1796988249",
+      "script 130007 /assets/tabler/dist/js/tabler.min.js",
+      "image 4837 /assets/avatars/0001.jpg"
+    ]
+  },
+  {
+    "label": "after",
+    "page": "client-kyc",
+    "device": "mobile",
+    "status": 200,
+    "url": "/clients/1",
+    "requests": 12,
+    "bytes": 1124833,
+    "byType": {
+      "document": {
+        "count": 1,
+        "bytes": 217825
+      },
+      "stylesheet": {
+        "count": 6,
+        "bytes": 713939
+      },
+      "script": {
+        "count": 4,
+        "bytes": 188232
+      },
+      "image": {
+        "count": 1,
+        "bytes": 4837
+      }
+    },
+    "errors": [],
+    "urls": [
+      "document 217825 /clients/1",
+      "stylesheet 16430 /assets/tabler/dist/css/tabler-vendors.min.css",
+      "stylesheet 635394 /assets/tabler/dist/css/tabler.min.css",
+      "stylesheet 7390 /assets/tabler/dist/css/tabler-themes.min.css",
+      "stylesheet 7136 /assets/msp/msp.css?v=1796988589",
+      "stylesheet 31767 /assets/msp/icons.css?v=1797067865",
+      "stylesheet 15822 /assets/tabler/dist/libs/tom-select/dist/css/tom-select.bootstrap5.min.css",
+      "script 1524 /assets/tabler/dist/js/tabler-theme.min.js",
+      "script 14741 /assets/msp/msp.js?v=1796988249",
+      "script 130007 /assets/tabler/dist/js/tabler.min.js",
+      "script 41960 /assets/tabler/dist/libs/tom-select/dist/js/tom-select.base.min.js",
+      "image 4837 /assets/avatars/0001.jpg"
+    ]
+  },
+  {
+    "label": "after",
+    "page": "loan-detail",
+    "device": "mobile",
+    "status": 200,
+    "url": "/loans/accounts/1",
+    "requests": 9,
+    "bytes": 1048624,
+    "byType": {
+      "document": {
+        "count": 1,
+        "bytes": 215828
+      },
+      "stylesheet": {
+        "count": 4,
+        "bytes": 681687
+      },
+      "script": {
+        "count": 3,
+        "bytes": 146272
+      },
+      "image": {
+        "count": 1,
+        "bytes": 4837
+      }
+    },
+    "errors": [],
+    "urls": [
+      "document 215828 /loans/accounts/1",
+      "stylesheet 7390 /assets/tabler/dist/css/tabler-themes.min.css",
+      "stylesheet 7136 /assets/msp/msp.css?v=1796988589",
+      "stylesheet 31767 /assets/msp/icons.css?v=1797067865",
+      "stylesheet 635394 /assets/tabler/dist/css/tabler.min.css",
+      "script 1524 /assets/tabler/dist/js/tabler-theme.min.js",
+      "script 130007 /assets/tabler/dist/js/tabler.min.js",
+      "script 14741 /assets/msp/msp.js?v=1796988249",
+      "image 4837 /assets/avatars/0001.jpg"
+    ]
+  },
+  {
+    "label": "after",
+    "page": "savings-account",
+    "device": "mobile",
+    "status": 200,
+    "url": "/savings/accounts/1",
+    "requests": 9,
+    "bytes": 1043612,
+    "byType": {
+      "document": {
+        "count": 1,
+        "bytes": 210816
+      },
+      "stylesheet": {
+        "count": 4,
+        "bytes": 681687
+      },
+      "script": {
+        "count": 3,
+        "bytes": 146272
+      },
+      "image": {
+        "count": 1,
+        "bytes": 4837
+      }
+    },
+    "errors": [],
+    "urls": [
+      "document 210816 /savings/accounts/1",
+      "stylesheet 7136 /assets/msp/msp.css?v=1796988589",
+      "stylesheet 31767 /assets/msp/icons.css?v=1797067865",
+      "stylesheet 7390 /assets/tabler/dist/css/tabler-themes.min.css",
+      "stylesheet 635394 /assets/tabler/dist/css/tabler.min.css",
+      "script 1524 /assets/tabler/dist/js/tabler-theme.min.js",
+      "script 130007 /assets/tabler/dist/js/tabler.min.js",
+      "image 4837 /assets/avatars/0001.jpg",
+      "script 14741 /assets/msp/msp.js?v=1796988249"
+    ]
+  },
+  {
+    "label": "after",
+    "page": "provider-reconciliation",
+    "device": "mobile",
+    "status": 200,
+    "url": "/payments/reconciliations/1",
+    "requests": 9,
+    "bytes": 1044935,
+    "byType": {
+      "document": {
+        "count": 1,
+        "bytes": 212139
+      },
+      "stylesheet": {
+        "count": 4,
+        "bytes": 681687
+      },
+      "script": {
+        "count": 3,
+        "bytes": 146272
+      },
+      "image": {
+        "count": 1,
+        "bytes": 4837
+      }
+    },
+    "errors": [],
+    "urls": [
+      "document 212139 /payments/reconciliations/1",
+      "stylesheet 635394 /assets/tabler/dist/css/tabler.min.css",
+      "stylesheet 7390 /assets/tabler/dist/css/tabler-themes.min.css",
+      "stylesheet 7136 /assets/msp/msp.css?v=1796988589",
+      "stylesheet 31767 /assets/msp/icons.css?v=1797067865",
+      "script 1524 /assets/tabler/dist/js/tabler-theme.min.js",
+      "image 4837 /assets/avatars/0001.jpg",
+      "script 14741 /assets/msp/msp.js?v=1796988249",
+      "script 130007 /assets/tabler/dist/js/tabler.min.js"
+    ]
+  },
+  {
+    "label": "after",
+    "page": "bank-reconciliation",
+    "device": "mobile",
+    "status": 200,
+    "url": "/accounting/bank-reconciliations/1",
+    "requests": 9,
+    "bytes": 1046138,
+    "byType": {
+      "document": {
+        "count": 1,
+        "bytes": 213342
+      },
+      "stylesheet": {
+        "count": 4,
+        "bytes": 681687
+      },
+      "script": {
+        "count": 3,
+        "bytes": 146272
+      },
+      "image": {
+        "count": 1,
+        "bytes": 4837
+      }
+    },
+    "errors": [],
+    "urls": [
+      "document 213342 /accounting/bank-reconciliations/1",
+      "stylesheet 7390 /assets/tabler/dist/css/tabler-themes.min.css",
+      "stylesheet 7136 /assets/msp/msp.css?v=1796988589",
+      "stylesheet 31767 /assets/msp/icons.css?v=1797067865",
+      "stylesheet 635394 /assets/tabler/dist/css/tabler.min.css",
+      "script 1524 /assets/tabler/dist/js/tabler-theme.min.js",
+      "script 130007 /assets/tabler/dist/js/tabler.min.js",
+      "image 4837 /assets/avatars/0001.jpg",
+      "script 14741 /assets/msp/msp.js?v=1796988249"
+    ]
+  },
+  {
+    "label": "after",
+    "page": "platform-dashboard",
+    "device": "mobile",
+    "status": 200,
+    "url": "/platform/dashboard",
+    "requests": 11,
+    "bytes": 1935556,
+    "byType": {
+      "document": {
+        "count": 1,
+        "bytes": 189168
+      },
+      "stylesheet": {
+        "count": 5,
+        "bytes": 698117
+      },
+      "script": {
+        "count": 4,
+        "bytes": 1043434
+      },
+      "image": {
+        "count": 1,
+        "bytes": 4837
+      }
+    },
+    "errors": [],
+    "urls": [
+      "document 189168 /platform/dashboard",
+      "stylesheet 635394 /assets/tabler/dist/css/tabler.min.css",
+      "stylesheet 7390 /assets/tabler/dist/css/tabler-themes.min.css",
+      "stylesheet 7136 /assets/msp/msp.css?v=1796988589",
+      "stylesheet 31767 /assets/msp/icons.css?v=1797067865",
+      "stylesheet 16430 /assets/tabler/dist/css/tabler-vendors.min.css",
+      "script 1524 /assets/tabler/dist/js/tabler-theme.min.js",
+      "script 14741 /assets/msp/msp.js?v=1796988249",
+      "script 130007 /assets/tabler/dist/js/tabler.min.js",
+      "image 4837 /assets/avatars/0001.jpg",
+      "script 897162 /assets/tabler/dist/libs/apexcharts/dist/apexcharts.min.js"
+    ]
+  }
+]

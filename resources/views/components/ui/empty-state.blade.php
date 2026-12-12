@@ -1,1 +1,0 @@
-@props(['title'=>'No records found','message'=>'There is no information to display yet.'])<div class="empty"><p class="empty-title">{{ $title }}</p><p class="empty-subtitle text-secondary">{{ $message }}</p>{{ $slot }}</div>

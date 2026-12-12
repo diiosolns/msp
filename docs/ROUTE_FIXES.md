@@ -1,23 +1,27 @@
-# Route issues identified in the supplied files
+# Route issues identified before V1 — status
 
-These are **observations from your uploaded route files**, not changes made to your application.
+This file listed route problems found in the supplied route files before V1. All of them were fixed in Phase 3 (defects V1‑D03, V1‑D04 and V1‑D05) and are guarded by `RouteInventoryTest` and the regenerated route table [`v1/ROUTE_TABLE.md`](v1/ROUTE_TABLE.md): 0 shadowed routes, 0 overwritten names, 0 order-captured literals, 0 missing handlers, 0 non-catalogue permission codes.
 
-1. `tenant.php` registers `GET /approvals/{id}` **before** `GET /approvals/mine` and without `whereNumber`. Remove the two legacy registrations (`/approvals` and `/approvals/{id}`) above the `Route::prefix('approvals')` group. Keep the correctly constrained routes inside the group. This is the cause of `/approvals/mine` being treated as an ID.
-2. `GET loans/approvals/history` is registered **after** the `Route::resource('loans/approvals', ...)->only(['index','show'])`. Move the literal `history` route before the resource route, or constrain the resource's `{approval}` parameter to numbers.
-3. `GET users/role-assignments` and `GET users/direct-permissions` appear **after** `Route::resource('users', ...)` with a `{user}` show route. Move both literal GET routes before the resource registration, or constrain `{user}` to numeric IDs.
-4. `GET loans/reschedules/create` is registered after the `loans/reschedules` resource, which already generates a create route. Remove the duplicate and keep the explicit POST/decision endpoints.
-5. `accounting` resources and `accounting/journals/{journal}/reverse` are registered twice (original and 'Additional Routes' sections). Remove the duplicate section after confirming that the controllers are the same.
-6. `POST loans/repayments` appears twice. Keep one registration.
-7. Route names and permission codes are **not identical**. Example: `loans.write-offs.index` maps to permission `loans.write_offs.view`; middleware or policies must explicitly map them.
-8. Your `web.php` includes `tenant.php` and `platform.php` inside `auth`, and those files each add their own `auth` middleware. This is redundant but not by itself an access vulnerability.
+| # | Original issue | V1 status |
+|---|---|---|
+| 1 | `GET /approvals/{id}` captured `/approvals/mine` | legacy registrations removed. The `approvals` group registers `mine`, `history` and `export` before `{application}` |
+| 2 | `loans/approvals/history` after the resource | literal route registered first; `{approval}` constrained to digits |
+| 3 | `users/role-assignments` and `users/direct-permissions` after `users/{user}` | literal routes first; `{user}` constrained to digits |
+| 4 | duplicate `loans/reschedules/create` | one registration |
+| 5 | accounting resources and `journals/{journal}/reverse` registered twice | duplicate section removed |
+| 6 | `POST loans/repayments` twice | one registration (`LoanRepaymentEntryController`) |
+| 7 | route names differ from permission codes | each route declares its catalogue code (`tenant.permission:<code>`); the route table maps route → code |
+| 8 | redundant `auth` middleware in included route files | harmless; kept |
 
-After editing:
+**Changed in Phase 9:**
+- the unrouted `LoanApprovalController` import and 18 other unrouted controllers were removed;
+- `routes/web.php` no longer starts with a blank line, which had been sent before every response (V1‑D100).
+
+To check after a deployment:
 
 ```bash
 php artisan optimize:clear
-php artisan route:list --path=approvals -v
-php artisan route:list --path=users -v
-php artisan route:list --path=loans/approvals -v
+php artisan route:list --path=approvals
+php artisan route:list --path=loans/approvals
+php artisan route:cache && php artisan route:clear     # must succeed: no duplicate names or closures
 ```
-
-The seeders **do not** make routes secure. Continue enforcing tenant context, branch scope, amount limits, maker-checker and permissions inside your controllers/services/policies.

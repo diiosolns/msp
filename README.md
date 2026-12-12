@@ -1,58 +1,63 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Microfinance Management System (MSP) — V1
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+This is a multi-tenant microfinance management system built on Laravel 13 with a Tabler interface. A platform team onboards institutions. Each institution runs its branches, clients, KYC, loans, savings, payments, general ledger, reconciliation and reports. Every money movement goes through a maker-checker workflow and is posted to the ledger.
 
-## About Laravel
+Version: see [`VERSION`](VERSION). Changes: [`CHANGELOG.md`](CHANGELOG.md).
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Requirements
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+| Item | Requirement |
+|---|---|
+| PHP | 8.4.1 or later, with ctype, curl, dom, fileinfo, gd, iconv, json, libxml, mbstring, openssl, pdo, pdo_mysql, simplexml, tokenizer, xml, xmlreader, xmlwriter, zip and zlib |
+| Database | MariaDB 10.6+ or MySQL 8.0+; InnoDB; utf8mb4 |
+| Web server | Apache (`public/.htaccess`) or Nginx, with the document root at `public/` |
+| Cron | `schedule:run` and a queue worker, each every minute |
+| Not required on the server | Node.js, npm, root access. Composer is needed only to build the release archive |
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Check a server with `php artisan v1:install --check`.
 
-## Learning Laravel
+## Install
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Production: follow [`docs/V1_OPERATIONS.md`](docs/V1_OPERATIONS.md) §2. In short:
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+cp .env.example .env && chmod 600 .env       # then set APP_*, DB_*, MAIL_*, QUEUE_CONNECTION=database
+php artisan key:generate
+php artisan v1:install --check
+php artisan v1:install --admin-email=owner@example.org --admin-name="Platform Owner"   # password prompted
+php artisan storage:link && php artisan optimize
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+The installer creates no demo data and sets no default password.
 
-## Contributing
+An existing installation is upgraded by the procedure in [`docs/V1_OPERATIONS.md`](docs/V1_OPERATIONS.md) §3, not by `v1:install`.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Development
 
-## Code of Conduct
+```bash
+composer install
+cp .env.example .env && php artisan key:generate
+php artisan migrate --seed                       # reference data only
+MF_SEED_DEVELOPMENT_DATA=true php artisan db:seed --class='Database\Seeders\Development\ComprehensiveDevelopmentSeeder'   # local/testing only
+vendor/bin/pest                                  # SQLite suite
+vendor/bin/pest -c phpunit.mariadb.xml           # MariaDB suite (needs a database whose name ends in _test)
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+There is no frontend build. Assets are static files under `public/assets`. After adding or removing a `ti ti-*` icon in a view, run `php tools/v1/ui/build_icons.php`.
 
-## Security Vulnerabilities
+## Documentation
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+| For | Read |
+|---|---|
+| Operators (install, upgrade, cron, backup and restore, monitoring, incidents, rollback) | [`docs/V1_OPERATIONS.md`](docs/V1_OPERATIONS.md) |
+| Release reviewers | [`docs/V1_RELEASE_HANDOVER.md`](docs/V1_RELEASE_HANDOVER.md) |
+| Administrators | [`docs/ADMIN_SETUP.md`](docs/ADMIN_SETUP.md), [`docs/ROLE_SCOPING.md`](docs/ROLE_SCOPING.md) |
+| Users | [`docs/USER_MANUAL.md`](docs/USER_MANUAL.md); the same guides are in the app under Help |
+| Developers | [`docs/SYSTEM_TECHNICAL_REFERENCE.md`](docs/SYSTEM_TECHNICAL_REFERENCE.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), `docs/V1_*.md`, [`docs/v1/ROUTE_TABLE.md`](docs/v1/ROUTE_TABLE.md) |
+| Status, defects and open decisions | [`docs/V1_WORKFLOW_MATRIX.md`](docs/V1_WORKFLOW_MATRIX.md) |
 
-## License
+## Security
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- Never commit `.env`, database dumps, logs or uploaded client documents.
+- Keep `APP_KEY` with the backups. It decrypts the two-factor secrets, provider credentials and signed exports.
+- Report vulnerabilities privately to the repository owner.

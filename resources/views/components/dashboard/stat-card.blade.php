@@ -1,1 +1,0 @@
-@props(['title','value'=>0,'subtitle'=>null])<div class="card"><div class="card-body"><div class="subheader">{{ $title }}</div><div class="h1 mb-1">{{ $value }}</div>@if($subtitle)<div class="text-secondary">{{ $subtitle }}</div>@endif</div></div>

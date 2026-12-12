@@ -5,14 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\V1;
 
 use App\Console\Commands\V1SeedResidue;
-use App\Http\Controllers\Concerns\ScopedRecords;
-use App\Support\TenantContext;
 use App\Support\Ui\Money;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /** Phase 9: register defects closed in this phase (docs/V1_WORKFLOW_MATRIX.md). */
 final class Phase9RegressionTest extends MariaDbTestCase
@@ -101,34 +97,6 @@ final class Phase9RegressionTest extends MariaDbTestCase
             }
         }
         $this->assertSame([], $missing);
-    }
-
-    /** V1‑D13: ScopedRecords reads the tenant ResolveTenant established and still requires an active membership. */
-    public function test_scoped_records_use_the_resolved_tenant(): void
-    {
-        $this->bootPhase7();
-        $probe = new class {
-            use ScopedRecords;
-
-            public function id(Request $r): int
-            {
-                return $this->tenantId($r);
-            }
-        };
-        $request = Request::create('/');
-        $request->setUserResolver(fn () => $this->u['owner']);
-        app(TenantContext::class)->set($this->t->id);
-        $this->assertSame((int) $this->t->id, $probe->id($request));
-
-        $request->setUserResolver(fn () => $this->u['outsider']);
-        try {
-            $probe->id($request);
-            $this->fail('A non-member must be refused.');
-        } catch (HttpException $e) {
-            $this->assertSame(403, $e->getStatusCode());
-        } finally {
-            app(TenantContext::class)->clear();
-        }
     }
 
     /** V1‑D97: each numeric throttle counts on its own key, so one form's attempts never use up another's. */
