@@ -1,5 +1,7 @@
 # V1 Release Handover — 1.0.0-rc.1 (Phase 9: installation and handover)
 
+> **Phase 9C update (branch `release/v1-phase-09C`).** The owner decided D‑40 (block, grandfather existing excess), D‑41 (every active institution under a system identity), D‑42 (sign-in limit keyed by email and IP) and D‑43 (retry policy confirmed; staff may resend an unknown delivery). All four are implemented and tested (matrix §8, §10 *After Phase 9C*). New: platform and institution setup guides with progress (`/platform/setup`, `/platform/tenants/{id}/setup`, `/setup`). Migration `2026_12_20_000001_v1_system_identity` adds one `sys_users` row. Upgrade note: plan limits now block by default, and the daily tasks start running for every active institution after `migrate`.
+>
 > **Phase 9B update (branch `release/v1-phase-09B`).** The owner decided D‑4, D‑5, D‑17, D‑44 and D‑46; all five are implemented or documented (matrix §8, §10 *After Phase 9B*). Changes to this handover: platform access is now by platform role (an extra upgrade step, §8 and [`V1_OPERATIONS.md`](V1_OPERATIONS.md) §3 step 8); the tenants 1–3 limitation in §9 now has a supported, reviewed procedure (`v1:legacy-ledger`, [`V1_OPERATIONS.md`](V1_OPERATIONS.md) §8.8) that still has to be run on production; D‑46 is no longer open.
 
 **Branch:** `release/v1-phase-09`, from `main` at `93fe9eec` (the merge of PR diiosolns/msp#10).
@@ -30,7 +32,7 @@
 - **Production control totals:** for tenants 1–3 the institution must configure the GL mappings and post reviewed opening journals (`v1:legacy-ledger`, D‑44 decided in Phase 9B).
 - **The deployment itself:** a real cPanel or VPS host, cron, SMTP and SMS sender.
 
-The owner should also confirm or change the implemented defaults D‑40…D‑43 and D‑45 (D‑46 was decided in Phase 9B: keep the checklist).
+The owner should also confirm or change the implemented default D‑45 (D‑46 was decided in Phase 9B: keep the checklist; D‑40…D‑43 in Phase 9C).
 
 ## 2. Changelog (this phase)
 
@@ -223,11 +225,11 @@ The brand reads "Laravel" in the screenshots because the staging `APP_NAME` is t
   - their loans have no repayment schedule: the opening journal puts the principal on the GL, but servicing needs a schedule the institution enters.
 - **Period close does not check reconciliations (D‑46, decided: keep the checklist).** It refuses unposted journals only; the reconciliation steps are a documented checklist.
 - **Two-factor sign-in is optional (D‑45)**, and an administrator cannot reset another user's second factor from the screens. The reset is a documented database operation.
-- **Plan quotas are reported, not enforced, by default (D‑40).** Scheduled institution tasks are opt-in (D‑41).
+- **Plan quotas block new additions by default; existing excess is kept (D‑40, decided in Phase 9C).** Scheduled institution tasks run for every active institution under the system identity (D‑41, decided in Phase 9C).
 - **No cPanel rehearsal.** The procedures were rehearsed with the same commands on local MariaDB 10.11. Hosts differ in PHP binary paths and cron limits; `v1:install --check` reports what a host lacks.
 - **Backups are not encrypted by the script.** They are written with mode 0700/0600 under `storage/app/private/backups`; off-site copies must be encrypted by the operator's storage.
 - **Laravel Boost is not installed (D‑6).**
-- **Defaults awaiting owner confirmation:** D‑40 to D‑43, D‑45 and earlier open decisions in matrix §8.
+- **Defaults awaiting owner confirmation:** D‑45 and earlier open decisions in matrix §8 (D‑40…D‑43 decided in Phase 9C).
 
 ## 10. External acceptance still pending
 
@@ -238,5 +240,5 @@ The brand reads "Laravel" in the screenshots because the staging `APP_NAME` is t
 | Qualified review of the accounting and regulatory calculations | institution's accountant or auditor | statutory use of reports |
 | SMTP, SPF/DKIM and SMS delivery from the production sender | operator | notifications |
 | Production deployment, cron and tagging | owner (separate instruction) | go-live |
-| Confirmation of defaults D‑40…D‑43, D‑45 | owner | — |
+| Confirmation of default D‑45 | owner | — |
 | Assign platform roles after the production upgrade (`v1:platform-role`, D‑5) | operator | platform access |

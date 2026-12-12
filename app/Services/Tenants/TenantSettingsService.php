@@ -43,10 +43,6 @@ final class TenantSettingsService
                         throw ValidationException::withMessages(["settings.{$key}" => 'Enter a whole number.']);
                     }
                     $value = (int) $value;
-                    if ($key === 'scheduler.run_as_user_id' && $value > 0 && !DB::table('tenant_users')->where('tenant_id', $this->access->id())
-                        ->where('user_id', $value)->where('status', 'active')->exists()) {
-                        throw ValidationException::withMessages(["settings.{$key}" => 'Choose an active staff member of this institution.']);
-                    }
                     if ((isset($definitions[$key]['min']) && $value < $definitions[$key]['min'])
                         || (isset($definitions[$key]['max']) && $value > $definitions[$key]['max'])) {
                         throw ValidationException::withMessages(["settings.{$key}" => "Allowed range: {$definitions[$key]['min']}-{$definitions[$key]['max']}."]);

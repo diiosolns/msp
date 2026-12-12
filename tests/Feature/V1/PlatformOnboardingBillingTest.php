@@ -69,6 +69,7 @@ final class PlatformOnboardingBillingTest extends MariaDbTestCase
         }
 
         // The owner works inside the institution: report mode lets a third branch through and the usage screen flags it.
+        config(['subscriptions.quota_enforcement' => 'report']);
         $this->actingAs($owner)->withSession(['active_tenant_id' => $tenant->id])->get(route('tenant.dashboard'))->assertOk();
         DB::table('branch_offices')->insert(['tenant_id' => $tenant->id, 'code' => 'ACME-HQ', 'name' => 'Head office', 'status' => 'active',
             'created_at' => now(), 'updated_at' => now()]);

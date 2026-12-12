@@ -66,6 +66,15 @@ return [
                 ],
             ],
             [
+                'heading' => 'Follow the setup guide',
+                'steps' => [
+                    'Open Setup Guide in the sidebar (owners and staff who may view institution settings). The dashboard shows the percentage complete and the next step until setup is finished.',
+                    'Work through the steps in order. Each step has an Open button to the screen where it is done; a step is ticked (Completed) automatically once its records exist.',
+                    'Steps marked Done by the platform (registration, subscription, activation, financial year) are completed by the platform administrator; ask them if one stays open.',
+                    'Turn on two-factor sign-in for every owner, add staff with their own logins and give each one a role before serving clients.',
+                ],
+            ],
+            [
                 'heading' => 'Configuration',
                 'steps' => [
                     'Set up branches before allocating staff or clients.',
@@ -789,6 +798,8 @@ return [
                 'heading' => 'Delivery review',
                 'steps' => [
                     'Monitor message delivery status and failed attempts.',
+                    'Temporary provider errors are retried automatically after 5 and 15 minutes (3 attempts in all). A rejected message fails at once and can be retried with Retry message after correcting the cause.',
+                    'When a message shows Delivery is unknown (a timeout or an interrupted send), it may already have arrived and is never resent automatically. Check the provider log or ask the recipient; to send it again, tick the confirmation, give a reason and choose Resend message. The resend is recorded in the audit trail.',
                     'Reconcile provider charges and retry only according to approved rules.',
                 ],
             ],
@@ -861,6 +872,13 @@ return [
                     'Each platform page needs a platform role: Platform Super Administrator, Platform Administrator, Platform Billing Manager, Platform Support Agent or Platform Security Auditor. Being a platform user alone opens nothing.',
                     'Assign or remove roles on Platform → Users → user → Platform roles. You cannot change your own roles or grant a role with more rights than you hold, and the last Super Administrator cannot be removed.',
                     'Every role change is recorded with who made it and when.',
+                ],
+            ],
+            [
+                'heading' => 'Platform and institution setup guides',
+                'steps' => [
+                    'Open Platform Setup in the sidebar to see how far the platform is set up: owner and two-factor, platform staff and roles, currencies, countries, plans, email, SMS, scheduler and the first live institution. Each step is ticked automatically when done and has a link to its screen.',
+                    'The same page lists every institution with its setup percentage and next step. Setup guide (also on Institution onboarding and the institution page) opens the institution checklist; steps marked Done by the platform link to the platform screen, the rest are done by the institution owner.',
                 ],
             ],
             [

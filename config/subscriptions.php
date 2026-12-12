@@ -1,8 +1,8 @@
 <?php
 
 return [
-    // Phase 8 (decision D-40): what happens when an institution adds a branch, an active staff member or a client
-    // beyond its plan's limit. "report" (default) only shows it on Platform → Subscription usage; "block" refuses the
-    // addition. Existing records are never removed or deactivated.
-    'quota_enforcement' => env('MF_QUOTA_ENFORCEMENT', 'report'),
+    // Decision D-40 (decided, Phase 9C): adding a branch, an active staff member or a client beyond the plan's
+    // limit is refused ("block", default). Existing excess is grandfathered: records above the limit are kept and
+    // stay editable; only further additions are refused. "report" only shows it on Platform → Subscription usage.
+    'quota_enforcement' => env('MF_QUOTA_ENFORCEMENT', 'block'),
 ];

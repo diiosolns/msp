@@ -19,7 +19,7 @@ abstract class ScheduledTenantCommand extends Command
         $tenant = $this->option('tenant');
         $results = $runner->run($this->task(), fn (int $tenantId) => $this->work($tenantId), $tenant !== null ? (int) $tenant : null);
         if ($results === []) {
-            $this->info('No institution has enabled this task (setting scheduler.' . $this->task() . ').');
+            $this->info('No institution to process.');
         }
         foreach ($results as $r) {
             $line = sprintf('Institution %d: %s%s%s', $r['tenant_id'], $r['status'],

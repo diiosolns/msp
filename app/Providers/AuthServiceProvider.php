@@ -53,5 +53,16 @@ class AuthServiceProvider extends ServiceProvider
         // route's 5-per-minute allowance (numeric throttles share one key per IP). The controller also locks one
         // pending sign-in after 5 wrong codes.
         RateLimiter::for('two-factor', fn (Request $request) => Limit::perMinute(10)->by('two-factor|'.$request->ip()));
+
+        // Decision D-42 (decided, Phase 9C): the sign-in route allows 5 attempts a minute per email AND address, so staff
+        // of one branch behind a shared address no longer use up each other's attempts. A per-address ceiling
+        // (MF_LOGIN_PER_IP_PER_MINUTE, default 60) still stops one address from trying many emails.
+        RateLimiter::for('login', function (Request $request) {
+            $email = mb_strtolower(trim((string) $request->input('email')));
+            return [
+                Limit::perMinute(5)->by('login|'.hash('sha256', $email.'|'.$request->ip())),
+                Limit::perMinute((int) config('microfinance_access.login_per_ip_per_minute', 60))->by('login-ip|'.$request->ip()),
+            ];
+        });
     }
 }

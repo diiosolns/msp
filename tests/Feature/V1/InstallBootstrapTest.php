@@ -68,7 +68,9 @@ final class InstallBootstrapTest extends TestCase
         $this->assertStringNotContainsString(self::PASSWORD, $out);
         $this->assertStringNotContainsString(self::PASSWORD, (string) @file_get_contents(storage_path('logs/laravel.log')));
 
-        $owner = DB::table('sys_users')->sole();
+        $owner = DB::table('sys_users')->where('status', '<>', 'system')->sole();
+        $this->assertSame(1, DB::table('sys_users')->where('status', 'system')->count(), 'The scheduled-task identity (D-41) is created once and is not a platform admin.');
+        $this->assertSame(0, (int) DB::table('sys_users')->where('status', 'system')->value('is_platform_admin'));
         $this->assertSame('owner@example.test', $owner->email);
         $this->assertSame(1, (int) $owner->is_platform_admin);
         $this->assertSame('active', $owner->status);
@@ -84,7 +86,7 @@ final class InstallBootstrapTest extends TestCase
         [$code, $out] = $this->install();
         $this->assertSame(0, $code, $out);
         $this->assertStringContainsString('already exists', $out);
-        $this->assertSame(1, DB::table('sys_users')->count());
+        $this->assertSame(1, DB::table('sys_users')->where('status', '<>', 'system')->count());
 
         // The owner can sign in to the platform.
         $this->post('/login', ['email' => 'owner@example.test', 'password' => self::PASSWORD])->assertRedirect();
@@ -97,12 +99,12 @@ final class InstallBootstrapTest extends TestCase
         [$code, $out] = $this->install(['--admin-email' => 'owner@example.test', '--admin-name' => 'Owner', '--password-file' => $this->pwFile]);
         $this->assertSame(1, $code);
         $this->assertStringContainsString('readable by group or others', $out);
-        $this->assertSame(0, DB::table('sys_users')->count());
+        $this->assertSame(0, DB::table('sys_users')->where('status', '<>', 'system')->count());
 
         [$code, $out] = $this->install(['--admin-email' => 'owner@example.test', '--admin-name' => 'Owner']);
         $this->assertSame(1, $code);
         $this->assertStringContainsString('No password source', $out);
-        $this->assertSame(0, DB::table('sys_users')->count(), 'No default password: without a source no owner is created.');
+        $this->assertSame(0, DB::table('sys_users')->where('status', '<>', 'system')->count(), 'No default password: without a source no owner is created.');
 
         // A database holding an institution is an upgrade, never an install.
         DB::table('tenant_institutions')->insert(['uuid' => (string) \Illuminate\Support\Str::uuid(), 'code' => 'EXIST', 'slug' => 'exist', 'legal_name' => 'Existing', 'institution_type' => 'microfinance', 'email' => 'exist@example.test', 'country_code' => 'TZ', 'currency_code' => 'TZS', 'timezone' => 'Africa/Dar_es_Salaam',
@@ -111,7 +113,7 @@ final class InstallBootstrapTest extends TestCase
         [$code, $out] = $this->install(['--admin-email' => 'owner@example.test', '--admin-name' => 'Owner', '--password-file' => $this->pwFile]);
         $this->assertSame(1, $code);
         $this->assertStringContainsString('already holds institution data', $out);
-        $this->assertSame(0, DB::table('sys_users')->count());
+        $this->assertSame(0, DB::table('sys_users')->where('status', '<>', 'system')->count());
     }
 
     public function test_preflight_blocks_debug_mode_in_production(): void

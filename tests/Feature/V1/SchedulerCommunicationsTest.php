@@ -35,74 +35,66 @@ final class SchedulerCommunicationsTest extends MariaDbTestCase
         $this->assertSame('* * * * *', $events['communications:dispatch --limit=100']->expression);
     }
 
-    public function test_a_task_runs_only_for_institutions_that_opted_in_and_named_a_permitted_staff_member(): void
+    /** Decision D-41: every active institution, under the system identity, holding only the task's code. */
+    public function test_a_task_runs_for_every_active_institution_under_the_system_identity(): void
     {
         $this->bootPhase7();
-        $this->artisan('loans:refresh-overdue')->expectsOutputToContain('No institution has enabled this task')->assertSuccessful();
-        $this->assertSame(0, DB::table('sys_scheduled_task_runs')->count());
+        $systemId = \App\Services\Scheduling\SystemIdentity::userId();
+        $system = DB::table('sys_users')->where('id', $systemId)->first();
+        $this->assertSame(['system', 0], [$system->status, (int) $system->is_platform_admin]);
+        $this->assertSame(0, DB::table('tenant_users')->where('user_id', $systemId)->count(), 'no membership');
+        $this->assertSame(0, DB::table('sys_user_roles')->where('user_id', $systemId)->count(), 'no role');
 
-        // Opted in, nobody named: skipped and recorded.
-        $this->setting('scheduler.loans_overdue', true);
-        $this->artisan('loans:refresh-overdue')->expectsOutputToContain('No run-as user configured')->assertSuccessful();
-        $this->assertSame('skipped', DB::table('sys_scheduled_task_runs')->latest('id')->value('status'));
-
-        // A member without the permission: skipped, never escalated.
-        $this->setting('scheduler.run_as_user_id', $this->u['auditor']->id);
-        $this->artisan('loans:refresh-overdue')->expectsOutputToContain('may not perform this task')->assertSuccessful();
-
-        // A former member: skipped.
-        DB::table('tenant_users')->where('tenant_id', $this->t->id)->where('user_id', $this->u['collector']->id)->update(['status' => 'inactive']);
-        $this->setting('scheduler.run_as_user_id', $this->u['collector']->id);
-        $this->artisan('loans:refresh-overdue')->expectsOutputToContain('not an active member')->assertSuccessful();
-        DB::table('tenant_users')->where('tenant_id', $this->t->id)->where('user_id', $this->u['collector']->id)->update(['status' => 'active']);
-
-        // The named collections officer with the permission: an overdue loan is refreshed as the screen would.
+        // No opt-in and nobody named: an overdue loan is refreshed as the screen would.
         [, $loan] = $this->approvedLoan('300000', 3);
         $this->disburse($loan);
         $this->travelTo6('2026-04-20 09:00:00');
-        $this->allow($this->u['collector'], 'loans.collections.manage');
         // A run left "running" by a killed process is closed as interrupted by the next run.
         DB::table('sys_scheduled_task_runs')->insert(['task' => 'loans_overdue', 'tenant_id' => $this->t->id, 'status' => 'running',
             'started_at' => now()->subDay(), 'created_at' => now(), 'updated_at' => now()]);
         $before = auth()->guard('web')->id();
-        $this->artisan('loans:refresh-overdue')->expectsOutputToContain('completed')->assertSuccessful();
+        $this->artisan('loans:refresh-overdue')->expectsOutputToContain("Institution {$this->t->id}: completed")->assertSuccessful();
         $this->assertGreaterThan(0, (int) $this->loanRow($loan)->days_past_due);
         $this->assertSame(1, DB::table('sys_scheduled_task_runs')->where('status', 'interrupted')->count());
-        $run = DB::table('sys_scheduled_task_runs')->latest('id')->first();
-        $this->assertSame(['completed', $this->u['collector']->id], [$run->status, (int) $run->run_as_user_id]);
+        $run = DB::table('sys_scheduled_task_runs')->where('tenant_id', $this->t->id)->latest('id')->first();
+        $this->assertSame(['completed', $systemId], [$run->status, (int) $run->run_as_user_id]);
         $this->assertSame(1, json_decode($run->summary, true)['changed']);
-        // The run-as user does not leak into whatever ran before (the console process has none; here the test's last user).
+        $this->assertSame(1, DB::table('sys_scheduled_task_runs')->where('tenant_id', $this->other->id)->where('status', 'completed')->count(),
+            'the other active institution ran too');
+        $this->assertGreaterThan(0, DB::table('audit_logs')->where('tenant_id', $this->t->id)->where('actor_user_id', $systemId)->count(),
+            'the audit trail names the system identity');
+        // The identity does not leak into whatever ran before, and holds nothing outside the task.
         $this->assertSame($before, auth()->guard('web')->id());
+        $resolver = app(\App\Services\Access\PermissionResolver::class);
+        $resolver->forget();
+        $this->assertFalse($resolver->allows($this->t->id, $systemId, 'loans.collections.manage'));
+        $this->assertFalse($resolver->isActiveMember($this->t->id, $systemId));
+        // Inside a task it holds only that task's code.
+        app(\App\Services\Scheduling\SystemIdentity::class)->within($this->t->id, ['loans.penalties.assess'], function () use ($resolver, $systemId) {
+            $this->assertTrue($resolver->allows($this->t->id, $systemId, 'loans.penalties.assess', (int) $this->t->branch_id));
+            $this->assertFalse($resolver->allows($this->t->id, $systemId, 'loans.collections.manage'));
+            $this->assertFalse($resolver->allows($this->other->id, $systemId, 'loans.penalties.assess'), 'only the institution being processed');
+        });
+
+        // It cannot sign in or be edited.
+        auth()->guard('web')->forgetUser();
+        $this->flushSession();
+        $this->post('/login', ['email' => \App\Services\Scheduling\SystemIdentity::EMAIL, 'password' => 'anything'])->assertSessionHasErrors();
+        $this->assertGuest();
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        \App\Models\User::query()->findOrFail($systemId)->update(['status' => 'active']);
     }
 
-    public function test_the_owner_turns_scheduled_tasks_on_through_the_settings_screen(): void
+    public function test_the_settings_screen_no_longer_offers_the_scheduler_opt_in(): void
     {
         $this->bootPhase7();
-        $owner = fn () => $this->asMember($this->u['owner'], $this->t->id);
-        $owner()->get(route('tenant.settings.index'))->assertOk()->assertSee('Scheduled tasks run as staff member')
-            ->assertSee('name="settings[scheduler.run_as_user_id]"', false)->assertSee('max="2147483647"', false);
-        $current = collect(config('tenant_management.settings'))->map(fn ($d) => $d['type'] === 'boolean' ? 0 : ($d['default'] ?? $d['min'] ?? 0))->all();
-
-        // Someone who is not a member of this institution is refused.
-        $owner()->put(route('tenant.settings.update'), ['settings' => ['scheduler.run_as_user_id' => $this->other->owner->id] + $current])
-            ->assertSessionHasErrors();
-        $owner()->put(route('tenant.settings.update'), ['settings' => ['scheduler.run_as_user_id' => $this->u['collector']->id,
-            'scheduler.loans_overdue' => 1] + $current])->assertSessionHasNoErrors();
-        $this->assertSame($this->u['collector']->id, (int) \App\Support\TenantPolicy::get($this->t->id, 'scheduler.run_as_user_id'));
-        $this->assertTrue((bool) \App\Support\TenantPolicy::get($this->t->id, 'scheduler.loans_overdue'));
+        $this->asMember($this->u['owner'], $this->t->id)->get(route('tenant.settings.index'))->assertOk()
+            ->assertDontSee('Scheduled tasks run as staff member')->assertDontSee('settings[scheduler.', false);
     }
 
     public function test_an_institution_that_is_not_active_is_skipped_and_others_still_run(): void
     {
         $this->bootPhase7();
-        foreach ([$this->t->id, $this->other->id] as $tenant) {
-            foreach (['scheduler.savings_accrual' => true] as $key => $value) {
-                DB::table('tenant_settings')->updateOrInsert(['tenant_id' => $tenant, 'setting_key' => $key],
-                    ['setting_value' => json_encode(['value' => $value]), 'created_at' => now(), 'updated_at' => now()]);
-            }
-        }
-        $this->setting('scheduler.run_as_user_id', $this->u['saver']->id);
-        $this->allow($this->u['saver'], 'savings.interest.post');
         DB::table('tenant_institutions')->where('id', $this->other->id)->update(['status' => 'suspended']);
         $this->travelTo6('2026-02-02 09:00:00');
         $account = $this->approvedSavings();
@@ -164,6 +156,47 @@ final class SchedulerCommunicationsTest extends MariaDbTestCase
 
         $this->assertTrue(NotificationMessageService::notAccepted(new ConnectionException('cURL error 6: Could not resolve host: x')));
         $this->assertFalse(NotificationMessageService::notAccepted(new \RuntimeException('SMS provider token is not configured.')));
+    }
+
+    public function test_staff_may_resend_an_unknown_delivery_only_with_a_confirmation_and_a_reason(): void
+    {
+        $this->bootSms();
+        Http::fake(['sms.example.test/*' => function ($request) {
+            return $request['to'] === '+255700000028'
+                ? throw new ConnectionException('cURL error 28: Operation timed out after 15001 milliseconds')
+                : Http::response(['error' => 'invalid number'], 422);
+        }]);
+        $unknown = $this->queue('sms', ['recipient' => '+255700000028']);
+        $rejected = $this->queue('sms', ['recipient' => '+255700000422']);
+        $this->artisan('communications:dispatch')->assertSuccessful();
+        $this->assertStringStartsWith('Delivery is unknown:', (string) $this->message($unknown)->failure_reason);
+        $this->assertSame('unknown', json_decode((string) DB::table('notif_delivery_logs')->where('message_id', $unknown)->value('response_payload'), true)['outcome']);
+        $this->assertFalse(NotificationMessageService::deliveryUnknown($this->message($rejected)));
+
+        // The screen warns and asks for the confirmation; a plain retry of an unknown delivery is refused.
+        $this->as('owner')->get(route('notifications.show', $unknown))->assertOk()
+            ->assertSee('Delivery of this message is unknown')->assertSee('Resend message')->assertSee('name="resend_reason"', false);
+        $this->as('owner')->post(route('notifications.retry', $unknown))->assertSessionHasErrors(['confirm_unknown', 'resend_reason']);
+        $this->as('owner')->post(route('notifications.retry', $unknown), ['confirm_unknown' => '1', 'resend_reason' => 'short'])
+            ->assertSessionHasErrors(['resend_reason']);
+        $this->assertSame('failed', $this->message($unknown)->status);
+
+        $this->as('owner')->post(route('notifications.retry', $unknown), ['confirm_unknown' => '1',
+            'resend_reason' => 'Provider log shows no submission for this number.'])->assertSessionHasNoErrors();
+        $this->assertSame('queued', $this->message($unknown)->status);
+        $audit = DB::table('audit_logs')->where('entity_type', 'notif_messages')->where('entity_id', $unknown)->latest('id')->first();
+        $this->assertSame('communications.message.resent_unknown', $audit->action);
+        $this->assertStringContainsString('Provider log shows no submission', (string) $audit->after_values);
+
+        // A failure the provider certainly refused is retried without the confirmation, as before.
+        $this->as('owner')->post(route('notifications.retry', $rejected))->assertSessionHasNoErrors();
+        $this->assertSame('queued', $this->message($rejected)->status);
+        $this->assertSame('communications.message.retried', DB::table('audit_logs')->where('entity_id', $rejected)
+            ->where('entity_type', 'notif_messages')->latest('id')->value('action'));
+
+        // A message that has not failed cannot be resent.
+        $this->as('owner')->post(route('notifications.retry', $unknown), ['confirm_unknown' => '1', 'resend_reason' => 'Trying again for a second time.'])
+            ->assertSessionHasErrors(['status']);
     }
 
     public function test_success_stale_claims_held_institutions_and_single_claim(): void

@@ -231,6 +231,10 @@ class UserController extends Controller
         }
     
         DB::transaction(function () use ($user, $membership, $data) {
+            // D-40: reactivating a staff member counts as adding an active user.
+            if ($membership->status !== 'active' && $data['status'] === 'active') {
+                app(\App\Services\Platform\PlanQuota::class)->assertCanAdd((int) $membership->tenant_id, 'users');
+            }
             $userData = [
                 'name' => $data['name'],
                 'email' => $data['email'],

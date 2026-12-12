@@ -56,7 +56,7 @@ Route::middleware(['guest'])->group(function () {
 
     // Process login
     Route::post('/login', [LoginController::class, 'store'])
-        ->middleware('throttle:5,1,login.store|')
+        ->middleware('throttle:login') // D-42: 5 a minute per email and address, plus a per-address ceiling
         ->name('login.store');
 
     // Password reset through the password broker (V1-D06).

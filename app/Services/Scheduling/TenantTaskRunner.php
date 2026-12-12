@@ -6,7 +6,6 @@ namespace App\Services\Scheduling;
 
 use App\Models\User;
 use App\Support\TenantContext;
-use App\Support\TenantPolicy;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -15,16 +14,17 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
 /**
- * Runs an institution-scoped scheduled task (Phase 8, decisions D‑28/D‑35).
+ * Runs an institution-scoped scheduled task (Phase 8; decision D-41 decided in Phase 9C).
  *
- * No system account and no blanket privilege: each institution opts in per task (setting `scheduler.<task>`) and
- * names the staff member the task runs as (`scheduler.run_as_user_id`). The task then goes through the same
- * services, permission codes, branch scope and audit trail as the screen's button pressed by that user. An
- * institution without both settings, inactive, or whose run-as user is no longer an active member is skipped and
- * the reason recorded.
+ * Every task runs for every active institution, under the system identity (SystemIdentity): no opt-in setting and
+ * no named staff member. For the institution being processed the identity holds only the codes the task needs
+ * (CODES), in every branch, through the same services, checks and audit trail as the screen buttons; the audit
+ * trail names "System (scheduled tasks)". Pending, suspended, rejected and inactive institutions are skipped and
+ * the reason recorded. A failure in one institution never stops the others.
  *
- * Every run writes a row to sys_scheduled_task_runs. A row of the same task and institution still "running" when
- * the next run starts was left by a killed process: it is marked "interrupted" (the work itself is idempotent).
+ * Every run writes a row to sys_scheduled_task_runs (run_as_user_id = the system identity). A row of the same task
+ * and institution still "running" when the next run starts was left by a killed process: it is marked
+ * "interrupted" (the work itself is idempotent).
  */
 final class TenantTaskRunner
 {
@@ -32,6 +32,13 @@ final class TenantTaskRunner
         'loans_overdue' => 'Refresh days past due and delinquency status',
         'loan_penalties' => 'Assess late-payment penalties under the product rule',
         'savings_accrual' => 'Accrue daily savings interest through yesterday',
+    ];
+
+    /** The only codes the system identity holds while running each task. */
+    public const CODES = [
+        'loans_overdue' => ['loans.collections.manage'],
+        'loan_penalties' => ['loans.penalties.assess'],
+        'savings_accrual' => ['savings.interest.post'],
     ];
 
     /**
@@ -42,33 +49,28 @@ final class TenantTaskRunner
     {
         abort_unless(array_key_exists($task, self::TASKS), 500, "Unknown scheduled task {$task}");
         $results = [];
+        $systemId = SystemIdentity::userId();
+        $system = User::query()->findOrFail($systemId);
         $tenants = DB::table('tenant_institutions')->when($onlyTenant, fn ($q) => $q->where('id', $onlyTenant))
             ->orderBy('id')->get(['id', 'status']);
         foreach ($tenants as $tenant) {
             $tenantId = (int) $tenant->id;
-            if (!filter_var(TenantPolicy::get($tenantId, 'scheduler.' . $task), FILTER_VALIDATE_BOOLEAN)) {
-                continue; // not opted in: nothing recorded, nothing to report
-            }
             $this->markInterrupted($task, $tenantId);
-            $userId = (int) TenantPolicy::get($tenantId, 'scheduler.run_as_user_id');
-            $runId = $this->start($task, $tenantId, $userId ?: null);
-            $skip = $this->skipReason($tenantId, (string) $tenant->status, $userId);
-            if ($skip !== null) {
-                $results[] = $this->finish($runId, $tenantId, 'skipped', $skip);
+            $runId = $this->start($task, $tenantId, $systemId);
+            if ((string) $tenant->status !== 'active') {
+                $results[] = $this->finish($runId, $tenantId, 'skipped', "Institution status is {$tenant->status}.");
                 continue;
             }
-            $user = User::query()->find($userId);
             $previousUser = Auth::guard('web')->user();
             $context = app(TenantContext::class);
             try {
-                Auth::guard('web')->setUser($user);
+                Auth::guard('web')->setUser($system);
                 $context->set($tenantId);
-                $summary = $work($tenantId, $user);
+                $summary = app(SystemIdentity::class)->within($tenantId, self::CODES[$task], fn () => $work($tenantId, $system));
                 $results[] = $this->finish($runId, $tenantId, 'completed', null, $summary);
             } catch (AuthorizationException|HttpExceptionInterface $e) {
                 $status = $e instanceof HttpExceptionInterface ? $e->getStatusCode() : 403;
-                $results[] = $this->finish($runId, $tenantId, 'skipped',
-                    "Run-as user #{$userId} may not perform this task (HTTP {$status}): grant the permission or choose another user.");
+                $results[] = $this->finish($runId, $tenantId, 'failed', "Refused (HTTP {$status}): " . mb_substr($e->getMessage(), 0, 900));
             } catch (ValidationException $e) {
                 $results[] = $this->finish($runId, $tenantId, 'failed', mb_substr(implode(' ', collect($e->errors())->flatten()->all()), 0, 1000));
             } catch (Throwable $e) {
@@ -84,22 +86,6 @@ final class TenantTaskRunner
             }
         }
         return $results;
-    }
-
-    private function skipReason(int $tenantId, string $tenantStatus, int $userId): ?string
-    {
-        if ($tenantStatus !== 'active') {
-            return "Institution status is {$tenantStatus}.";
-        }
-        if ($userId <= 0) {
-            return 'No run-as user configured (setting scheduler.run_as_user_id).';
-        }
-        $user = DB::table('sys_users')->where('id', $userId)->first(['status']);
-        $member = DB::table('tenant_users')->where('tenant_id', $tenantId)->where('user_id', $userId)->first(['status']);
-        if (!$user || $user->status !== 'active' || !$member || $member->status !== 'active') {
-            return "Run-as user #{$userId} is not an active member of this institution.";
-        }
-        return null;
     }
 
     private function markInterrupted(string $task, int $tenantId): void

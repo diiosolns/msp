@@ -12,6 +12,7 @@
         'platform' => [
             ['section' => 'Overview', 'items' => [
                 ['title' => 'Platform Dashboard', 'icon' => 'dashboard', 'route' => 'platform.dashboard'],
+                ['title' => 'Platform Setup', 'icon' => 'list-check', 'route' => 'platform.setup.index'],
                 ['title' => 'Institution Management', 'icon' => 'building', 'items' => [
                     ['title' => 'All Institutions', 'route' => 'platform.tenants.index'],
                     ['title' => 'Register Institution', 'route' => 'platform.tenants.create'],
@@ -66,6 +67,7 @@
         'tenant' => [
             ['section' => 'Overview', 'items' => [
                 ['title' => 'Dashboard', 'icon' => 'dashboard', 'route' => 'tenant.dashboard'],
+                ['title' => 'Setup Guide', 'icon' => 'list-check', 'route' => 'tenant.setup.index'],
                 ['title' => 'Branch Overview', 'icon' => 'building', 'route' => 'branches.index'],
                 ['title' => 'Tasks & Approvals', 'icon' => 'check', 'route' => 'approvals.index'],
             ]],
@@ -186,6 +188,7 @@
 
     // Literal, allowlisted SVG paths; icons are self-contained (no icon library dependency).
     $icons = [
+        'list-check' => '<path d="M3.5 5.5l1.5 1.5l2.5 -2.5"/><path d="M3.5 11.5l1.5 1.5l2.5 -2.5"/><path d="M3.5 17.5l1.5 1.5l2.5 -2.5"/><path d="M11 6l9 0"/><path d="M11 12l9 0"/><path d="M11 18l9 0"/>',
         'dashboard' => '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
         'building' => '<path d="M4 21V5a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v16M2 21h20M9 21v-4h6v4M8 7h.01M12 7h.01M16 7h.01M8 11h.01M12 11h.01M16 11h.01"/>',
         'users' => '<circle cx="9" cy="8" r="4"/><path d="M3 21v-2a6 6 0 0 1 12 0v2M16 4a4 4 0 0 1 0 8M19 21v-2a6 6 0 0 0 -3 -5.2"/>',

@@ -52,6 +52,10 @@ class PlatformUserMembershipService
                 $other=DB::table('tenant_users')->where('tenant_id',$membership->tenant_id)->where('is_owner',1)->where('status','active')->where('id','!=',$membershipId)->exists();
                 if (!$other) throw ValidationException::withMessages(['status'=>'Cannot deactivate the last active institution owner.']);
             }
+            if ($membership->status !== 'active' && $data['status'] === 'active') {
+                // D-40: reactivating a staff member counts as adding an active user.
+                app(\App\Services\Platform\PlanQuota::class)->assertCanAdd((int) $membership->tenant_id, 'users');
+            }
             if ($data['status'] !== 'active') {
                 DB::table('branch_user_assignments')->where('tenant_id',$membership->tenant_id)->where('user_id',$userId)->whereNull('ended_at')->update(['ended_at'=>now(),'is_primary'=>0,'updated_at'=>now()]);
             }

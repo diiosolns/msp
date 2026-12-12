@@ -31,7 +31,8 @@ class TenantController extends Controller
         $counts = $this->service->counts($tenant->id);
         $readiness = $this->onboarding->readiness($tenant);
         $domains = DB::table('tenant_domains')->where('tenant_id',$tenant->id)->orderByDesc('is_primary')->get();
-        return view('platform.tenants.show',compact('tenant','counts','readiness','domains'));
+        $setup=app(\App\Services\Setup\InstitutionSetupGuide::class)->for((int) $tenant->id);
+        return view('platform.tenants.show',compact('tenant','counts','readiness','domains','setup'));
     }
     public function edit($tenant)
     {

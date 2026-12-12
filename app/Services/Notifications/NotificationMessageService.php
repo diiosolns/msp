@@ -81,15 +81,37 @@ final class NotificationMessageService
             $this->access->audit('communications.message.cancelled','notif_messages',$id,(array)$message,(array)$this->find($id));
         });
     }
-    public function retry(int $id): void
+    /**
+     * D-43: a person may send a failed message again. When the outcome of the last attempt is unknown (a timeout
+     * after the request left, or a worker that died while sending) the recipient may already have it, so the
+     * person must confirm that they checked the provider log and give a reason; the resend is audited separately.
+     * Automatic retries stay limited to attempts the provider certainly did not accept.
+     */
+    public function retry(int $id, array $input = []): void
     {
         $this->access->manage('notifications.retry'); $this->access->assertTransactional(['notif_messages']);
-        DB::transaction(function() use($id){
+        DB::transaction(function() use($id,$input){
             $message=DB::table('notif_messages')->where('tenant_id',$this->tenantId())->where('id',$id)->lockForUpdate()->first()??abort(404);
             if ($message->status!=='failed') throw ValidationException::withMessages(['status'=>'Only failed messages can be retried.']);
+            $unknown=self::deliveryUnknown($message); $reason=null;
+            if ($unknown) {
+                $reason=trim((string)($input['resend_reason']??''));
+                $errors=[];
+                if (!filter_var($input['confirm_unknown']??false, FILTER_VALIDATE_BOOLEAN)) $errors['confirm_unknown']='Confirm that you checked the provider log and the recipient did not receive this message.';
+                if (mb_strlen($reason)<10 || mb_strlen($reason)>500) $errors['resend_reason']='Give a reason for resending (10 to 500 characters).';
+                if ($errors) throw ValidationException::withMessages($errors);
+            }
             DB::table('notif_messages')->where('id',$id)->where('tenant_id',$this->tenantId())->update(['status'=>'queued','scheduled_at'=>null,'failure_reason'=>null,'updated_at'=>now()]);
-            $this->access->audit('communications.message.retried','notif_messages',$id,(array)$message,(array)$this->find($id));
+            $after=(array)$this->find($id);
+            if ($unknown) $after+=['resend_reason'=>$reason,'previous_outcome'=>'unknown'];
+            $this->access->audit($unknown?'communications.message.resent_unknown':'communications.message.retried','notif_messages',$id,(array)$message,$after);
         });
+    }
+
+    /** True when a failed message may already have reached the recipient (D-43). */
+    public static function deliveryUnknown(object $message): bool
+    {
+        return $message->status==='failed' && str_contains(strtolower((string)$message->failure_reason), 'delivery is unknown');
     }
     /** Called from the scheduled command; claims a message atomically to avoid duplicate workers. */
     public function dispatch(int $tenantId, int $id): bool
@@ -119,9 +141,12 @@ final class NotificationMessageService
                 $payload=json_encode(['http_status'=>$response->status(),'provider_message_id'=>$providerId,'delivery_confirmed'=>false]);
             } else throw new \RuntimeException('Unsupported message channel.');
         } catch(Throwable $e) {
-            $status='failed'; $failure=mb_substr($e->getMessage(),0,1000);
+            $status='failed'; $failure=mb_substr($e->getMessage(),0,900);
             $retryable=self::notAccepted($e);
-            $payload=json_encode(['error_type'=>class_basename($e),'message'=>'Provider submission failed','retryable'=>$retryable]);
+            $unknown=!$retryable && self::outcomeUnknown($e);
+            if ($unknown) $failure='Delivery is unknown: '.$failure.' The provider may have received it; check its log for this recipient before resending.';
+            $payload=json_encode(['error_type'=>class_basename($e),'message'=>'Provider submission failed','retryable'=>$retryable,
+                'outcome'=>$retryable?'not_accepted':($unknown?'unknown':'rejected')]);
             $backoff=(array)config('communications.retry.backoff_minutes',[5,15,60]);
             if ($retryable && $attempt < max(1,(int)config('communications.retry.max_attempts',3))) {
                 $retryAt=now()->addMinutes((int)($backoff[$attempt-1] ?? end($backoff) ?: 60));
@@ -144,6 +169,16 @@ final class NotificationMessageService
      * the connection was never established, or the provider answered 429/5xx. A timeout after the request was
      * sent, a 4xx answer or a configuration error is not retried automatically.
      */
+    /** A failure that happened after the request may have reached the provider: not a refusal and not missing configuration. */
+    public static function outcomeUnknown(Throwable $e): bool
+    {
+        if ($e instanceof ProviderRejected || self::notAccepted($e)) {
+            return false;
+        }
+        $text = strtolower($e->getMessage());
+        return !str_contains($text, 'not configured') && !str_contains($text, 'unsupported message channel');
+    }
+
     public static function notAccepted(Throwable $e): bool
     {
         if ($e instanceof ProviderRejected) {
@@ -164,6 +199,6 @@ final class NotificationMessageService
         $this->access->assertTransactional(['notif_messages']);
         return DB::table('notif_messages')->where('status','processing')->where('updated_at','<',now()->subMinutes(max(1,$minutes)))
             ->update(['status'=>'failed','updated_at'=>now(),
-                'failure_reason'=>'Sending was interrupted; delivery is unknown. Check the provider log for this recipient before using Retry.']);
+                'failure_reason'=>'Sending was interrupted; delivery is unknown. Check the provider log for this recipient before resending.']);
     }
 }
