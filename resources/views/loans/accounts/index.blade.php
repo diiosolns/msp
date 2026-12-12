@@ -41,7 +41,7 @@
                 <div class="card"><div class="card-body">
                     <div class="text-secondary mb-1">Principal outstanding (by currency)</div>
                     @forelse($summary['outstanding_by_currency'] as $balance)
-                        <div class="h3 mb-1">{{ $balance->currency_code }} {{ number_format((float)$balance->outstanding, 2) }}</div>
+                        <div class="h3 mb-1">{{ $balance->currency_code }} {{ \App\Support\Ui\Money::text($balance->outstanding, 2) }}</div>
                     @empty
                         <div class="h3 mb-0">—</div>
                     @endforelse
@@ -128,8 +128,8 @@
                                 <td><a class="fw-semibold" href="{{ route('loans.accounts.show', $record->id) }}">{{ $record->loan_number }}</a></td>
                                 <td>{{ $clientName ?: '—' }}<div class="text-secondary small">{{ $record->client?->client_number ?? '—' }}</div></td>
                                 <td>{{ $record->loanProduct?->name ?? '—' }}<div class="text-secondary small">{{ $record->branch?->name ?? '—' }}</div></td>
-                                <td class="text-end text-nowrap">{{ $record->currency_code }} {{ number_format((float)$record->principal_amount, 2) }}</td>
-                                <td class="text-end text-nowrap">{{ $record->currency_code }} {{ number_format((float)$record->principal_outstanding, 2) }}</td>
+                                <td class="text-end text-nowrap">{{ $record->currency_code }} {{ \App\Support\Ui\Money::text($record->principal_amount, 2) }}</td>
+                                <td class="text-end text-nowrap">{{ $record->currency_code }} {{ \App\Support\Ui\Money::text($record->principal_outstanding, 2) }}</td>
                                 <td class="text-center"><span class="{{ $record->days_past_due > 0 ? 'text-danger fw-bold' : 'text-secondary' }}">{{ $record->days_past_due }}</span></td>
                                 <td><span class="badge {{ $statusClass }}">{{ ucwords(str_replace('_', ' ', $record->status)) }}</span></td>
                                 <td class="text-nowrap text-secondary">{{ $record->disbursed_at?->format('d M Y') ?? '—' }}</td>

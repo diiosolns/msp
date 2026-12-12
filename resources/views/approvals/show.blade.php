@@ -12,7 +12,7 @@
                     <div class="row g-3">
                         <div class="col-sm-6"><div class="subheader">Institution branch</div><div class="fw-semibold">{{ $record->branch_name }}</div></div>
                         <div class="col-sm-6"><div class="subheader">Loan product</div><div class="fw-semibold">{{ $record->product_name }}</div></div>
-                        <div class="col-sm-6"><div class="subheader">Requested amount</div><div class="h2 mb-0">{{ $record->currency_code }} {{ number_format((float)$record->requested_amount, 2) }}</div></div>
+                        <div class="col-sm-6"><div class="subheader">Requested amount</div><div class="h2 mb-0">{{ $record->currency_code }} {{ \App\Support\Ui\Money::text($record->requested_amount, 2) }}</div></div>
                         <div class="col-sm-6"><div class="subheader">Submitted</div><div>{{ $record->submitted_at ? \Illuminate\Support\Carbon::parse($record->submitted_at)->format('d M Y, H:i') : 'Not recorded' }}</div></div>
                         <div class="col-sm-6"><div class="subheader">Assigned officer ID</div><div>{{ $record->assigned_officer_id ?? 'Not assigned' }}</div></div>
                         <div class="col-sm-6"><div class="subheader">Required approval levels</div><div>{{ $requiredLevels }}</div></div>
@@ -20,7 +20,7 @@
                 </div>
             </div>
             <div class="card"><div class="card-header"><h3 class="card-title">Approval decision history</h3></div><div class="table-responsive"><table class="table table-vcenter table-striped card-table"><thead><tr><th>Level</th><th>Approver</th><th>Decision</th><th>Approved amount</th><th>Date</th><th>Notes</th></tr></thead><tbody>
-                @forelse($decisions as $item)<tr><td>{{ $item->approval_level }}</td><td>{{ $item->approver_name ?: 'User #'.$item->approver_user_id }}</td><td><span class="badge {{ $item->decision === 'approved' ? 'bg-green-lt' : ($item->decision === 'rejected' ? 'bg-red-lt' : 'bg-yellow-lt') }}">{{ ucfirst($item->decision) }}</span></td><td>{{ $item->approved_amount === null ? '—' : $record->currency_code.' '.number_format((float)$item->approved_amount, 2) }}</td><td>{{ $item->decided_at }}</td><td>{{ $item->notes ?: '—' }}</td></tr>
+                @forelse($decisions as $item)<tr><td>{{ $item->approval_level }}</td><td>{{ $item->approver_name ?: 'User #'.$item->approver_user_id }}</td><td><span class="badge {{ $item->decision === 'approved' ? 'bg-green-lt' : ($item->decision === 'rejected' ? 'bg-red-lt' : 'bg-yellow-lt') }}">{{ ucfirst($item->decision) }}</span></td><td>{{ $item->approved_amount === null ? '—' : $record->currency_code.' '.\App\Support\Ui\Money::text($item->approved_amount, 2) }}</td><td>{{ $item->decided_at }}</td><td>{{ $item->notes ?: '—' }}</td></tr>
                 @empty<tr><td colspan="6" class="text-center text-secondary py-4">No prior decisions.</td></tr>@endforelse
             </tbody></table></div></div>
         </div>
@@ -30,7 +30,7 @@
                 <div class="card-body">
                     @if($eligibility['allowed'])
                         @if($eligibility['can_approve'])
-                            <div class="alert alert-success">Authorized for approval level {{ $eligibility['level'] }} of {{ $requiredLevels }}. Your maximum configured authority is <strong>{{ $record->currency_code }} {{ number_format((float)$eligibility['limit'], 2) }}</strong>.</div>
+                            <div class="alert alert-success">Authorized for approval level {{ $eligibility['level'] }} of {{ $requiredLevels }}. Your maximum configured authority is <strong>{{ $record->currency_code }} {{ \App\Support\Ui\Money::text($eligibility['limit'], 2) }}</strong>.</div>
                         @else
                             <div class="alert alert-warning">You may return or reject at level {{ $eligibility['level'] }}. Approval is blocked: {{ $eligibility['approve_reason'] }}</div>
                         @endif

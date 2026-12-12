@@ -15,7 +15,7 @@
                         <option value="">Select a loan awaiting disbursement</option>
                         @foreach($loans as $loan)
                             <option value="{{ $loan->id }}" @selected((string)old('loan_id',request('loan_id')) === (string)$loan->id)>
-                                {{ $loan->loan_number }} — {{ $loan->client?->business_name ?: trim(($loan->client?->first_name ?? '').' '.($loan->client?->last_name ?? '')) }} — {{ $loan->currency_code }} {{ number_format((float)$loan->principal_amount, 2) }}
+                                {{ $loan->loan_number }} — {{ $loan->client?->business_name ?: trim(($loan->client?->first_name ?? '').' '.($loan->client?->last_name ?? '')) }} — {{ $loan->currency_code }} {{ \App\Support\Ui\Money::text($loan->principal_amount, 2) }}
                             </option>
                         @endforeach
                     </select>@error('loan_id')<div class="invalid-feedback">{{ $message }}</div>@enderror

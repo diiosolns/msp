@@ -59,7 +59,7 @@
                         </td>
                         <td data-label="Relationship">{{ $record->relationship ?: '—' }}</td>
                         <td data-label="Status"><span class="badge {{ $record->status === 'active' ? 'bg-success-lt text-success' : 'bg-secondary-lt text-secondary' }}">{{ ucfirst($record->status) }}</span></td>
-                        <td data-label="Monthly Income">{{ $record->monthly_income !== null ? 'TZS '.number_format((float) $record->monthly_income, 2) : '—' }}</td>
+                        <td data-label="Monthly Income">{{ $record->monthly_income !== null ? 'TZS '.\App\Support\Ui\Money::text($record->monthly_income, 2) : '—' }}</td>
                         <td data-label="Actions"><div class="btn-list flex-nowrap">
                             <a href="{{ route('clients.guarantors.show', $record->id) }}" class="btn btn-sm btn-outline-primary">View</a>
                             @if(app(\App\Support\TenantAccess::class)->canManage('clients.guarantors.update', ($record->client?->branch_id) === null ? null : (int) $record->client->branch_id))<a href="{{ route('clients.guarantors.edit', $record->id) }}" class="btn btn-sm btn-outline-secondary">Edit</a>@endif

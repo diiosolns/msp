@@ -30,7 +30,7 @@
                     <div class="col-sm-6"><div class="text-secondary small">Phone</div><div class="fw-medium">{{ $record->phone }}</div></div>
                     <div class="col-sm-6"><div class="text-secondary small">Relationship</div><div>{{ $record->relationship ?: '—' }}</div></div>
                     <div class="col-sm-6"><div class="text-secondary small">Occupation</div><div>{{ $record->occupation ?: '—' }}</div></div>
-                    <div class="col-sm-6"><div class="text-secondary small">Monthly Income</div><div>{{ $record->monthly_income !== null ? 'TZS '.number_format((float) $record->monthly_income, 2) : '—' }}</div></div>
+                    <div class="col-sm-6"><div class="text-secondary small">Monthly Income</div><div>{{ $record->monthly_income !== null ? 'TZS '.\App\Support\Ui\Money::text($record->monthly_income, 2) : '—' }}</div></div>
                     <div class="col-sm-6"><div class="text-secondary small">Identity Reference</div><div>{{ $record->identity_hash ? 'On file (hashed)' : 'Not provided' }}</div></div>
                     <div class="col-sm-6"><div class="text-secondary small">Guarantor ID</div><div>#{{ $record->id }}</div></div>
                     <div class="col-12"><div class="text-secondary small">Address</div><div class="text-break">{{ $record->address ?: '—' }}</div></div>

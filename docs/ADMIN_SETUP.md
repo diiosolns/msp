@@ -149,3 +149,36 @@ It also lists journals that are not posted. Run it before and after an upgrade a
 - `tools/v1/ui/phase8_acceptance.mjs`
 
 Each refuses a database whose name does not end in `_test`. Rebuild the staging copy before each, because they approve records.
+
+## Security, data hygiene and dependencies (Phase 9)
+
+Evidence is in [`V1_RELEASE_ACCEPTANCE.md`](V1_RELEASE_ACCEPTANCE.md#9-phase-9-defect-register-closure).
+
+**Two-factor sign-in (V1‑D10).**
+- Migration `2026_12_18_000001_v1_two_factor_authentication` adds four nullable columns to `sys_users`. It is additive; existing logins are unaffected until each user turns it on from *Profile → Two-factor sign-in*.
+- The secret and the hashed recovery codes are encrypted with `APP_KEY`. Rotating `APP_KEY` without re-encrypting makes every enrolled user unable to pass the second step. Keep `APP_KEY` with the database backup.
+- Nothing forces two-factor for any role (decision D‑45). If a user loses both the app and the recovery codes, the operator resets it after verifying the person, on the production database:
+  ```
+  UPDATE sys_users SET two_factor_secret = NULL, two_factor_recovery_codes = NULL,
+         two_factor_confirmed_at = NULL, two_factor_last_used_step = NULL WHERE id = <user id>;
+  ```
+  Record the reset in the institution's change log; the user sets it up again on the next sign-in.
+- The second step allows 5 wrong codes per login per minute and 10 attempts per IP per minute (`throttle:two-factor`).
+
+**Rate limits (V1‑D97).** Each numeric `throttle:N,M` now has its own counter, keyed by the route name, so sign-in, password reset and each tenant action count separately. Limits per route are unchanged.
+
+**Record-tenant check (V1‑D96).** Tenant and API routes run `tenant.records` (`App\Http\Middleware\EnsureTenantRecord`) after `tenant`. It answers 404 before any validation when a record id in the URL is malformed, unknown, or another institution's. The parameter → table map is `config/record_parameters.php`; add an entry when a new tenant route takes a record id (the route sweep fails otherwise).
+
+**Configuration residue (V1‑D24, V1‑D47, decision D‑7).** On a copy first, then on production only after review and a backup:
+
+```
+php artisan v1:seed-residue --json=storage/app/private/v1-upgrade/residue.json
+php artisan v1:seed-residue --apply
+```
+
+- Without `--apply` nothing changes.
+- `--apply` only switches off configuration rows that match every factory signature (no timestamps, generated codes/names): on the production data that is tenant 1's fee `LOAN_P-0001` (`cash` / `Charge Event 1`, `active` → 0) and KYC requirement "Document Type 1" (`is_required` → 0). Nothing is deleted or renamed.
+- Each change is an `audit_logs` row (`v1.seed_residue.deactivated`, before/after values). `php artisan v1:seed-residue --revert` restores every row still at the value the command set.
+- `Effect n` grants, `Scope n` roles, `SYS_PE-*` permissions and the ids 1–3 financial rows with status `active` are listed only. The resolver already ignores the unknown effects; the financial rows wait for D‑44.
+
+**Dependencies (V1‑D20, decision D‑3).** `maatwebsite/excel` was removed (unused; it brought the abandoned `phpoffice/phpexcel`). The lock was updated within the existing constraints (Laravel 13.46). Exports still use PhpSpreadsheet and dompdf directly. Run `composer audit` before every release.

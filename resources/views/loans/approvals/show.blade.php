@@ -12,7 +12,7 @@
             <div class="card-body"><dl class="row mb-0">
                 <dt class="col-sm-5 text-secondary mb-3">Approval Level</dt><dd class="col-sm-7 mb-3">{{ $record->approval_level }}</dd>
                 <dt class="col-sm-5 text-secondary mb-3">Approver</dt><dd class="col-sm-7 mb-3">{{ $record->approverUser?->name ?? '—' }}</dd>
-                <dt class="col-sm-5 text-secondary mb-3">Approved Amount</dt><dd class="col-sm-7 mb-3">{{ $record->approved_amount === null ? '—' : (($record->application?->loanProduct?->currency_code ?? '') . ' ' . number_format((float)$record->approved_amount, 2)) }}</dd>
+                <dt class="col-sm-5 text-secondary mb-3">Approved Amount</dt><dd class="col-sm-7 mb-3">{{ $record->approved_amount === null ? '—' : (($record->application?->loanProduct?->currency_code ?? '') . ' ' . \App\Support\Ui\Money::text($record->approved_amount, 2)) }}</dd>
                 <dt class="col-sm-5 text-secondary mb-3">Decided At</dt><dd class="col-sm-7 mb-3">{{ $record->decided_at?->format('d M Y H:i') ?? '—' }}</dd>
                 <dt class="col-sm-5 text-secondary mb-3">Notes</dt><dd class="col-sm-7 mb-3">{!! nl2br(e($record->notes ?: '—')) !!}</dd>
             </dl></div>
@@ -22,12 +22,12 @@
             <dt class="col-sm-5 text-secondary mb-3">Client</dt><dd class="col-sm-7 mb-3">{{ $record->application?->client?->business_name ?: trim(($record->application?->client?->first_name ?? '') . ' ' . ($record->application?->client?->last_name ?? '')) }}</dd>
             <dt class="col-sm-5 text-secondary mb-3">Branch</dt><dd class="col-sm-7 mb-3">{{ $record->application?->branch?->name ?? '—' }}</dd>
             <dt class="col-sm-5 text-secondary mb-3">Product</dt><dd class="col-sm-7 mb-3">{{ $record->application?->loanProduct?->name ?? '—' }}</dd>
-            <dt class="col-sm-5 text-secondary mb-3">Requested</dt><dd class="col-sm-7 mb-3">{{ $record->application?->loanProduct?->currency_code ?? '' }} {{ number_format((float)($record->application?->requested_amount ?? 0), 2) }}</dd>
+            <dt class="col-sm-5 text-secondary mb-3">Requested</dt><dd class="col-sm-7 mb-3">{{ $record->application?->loanProduct?->currency_code ?? '' }} {{ \App\Support\Ui\Money::text($record->application?->requested_amount ?? 0, 2) }}</dd>
             <dt class="col-sm-5 text-secondary mb-3">Current Status</dt><dd class="col-sm-7 mb-3"><span class="badge bg-azure-lt">{{ ucwords(str_replace('_', ' ', $record->application?->status ?? 'unknown')) }}</span></dd>
         </dl></div></div></div>
         <div class="col-12"><div class="card"><div class="card-header"><h3 class="card-title">Application Decision Timeline</h3></div>
             <div class="table-responsive"><table class="table table-vcenter card-table"><thead><tr><th>Level</th><th>Decision</th><th>Approver</th><th>Amount</th><th>Decided At</th></tr></thead><tbody>
-                @forelse($timeline as $item)<tr class="{{ $item->id === $record->id ? 'table-active' : '' }}"><td>{{ $item->approval_level }}</td><td>{{ ucfirst($item->decision) }}</td><td>{{ $item->approverUser?->name ?? '—' }}</td><td>{{ $item->approved_amount === null ? '—' : number_format((float)$item->approved_amount, 2) }}</td><td>{{ $item->decided_at?->format('d M Y H:i') ?? '—' }}</td></tr>
+                @forelse($timeline as $item)<tr class="{{ $item->id === $record->id ? 'table-active' : '' }}"><td>{{ $item->approval_level }}</td><td>{{ ucfirst($item->decision) }}</td><td>{{ $item->approverUser?->name ?? '—' }}</td><td>{{ $item->approved_amount === null ? '—' : \App\Support\Ui\Money::text($item->approved_amount, 2) }}</td><td>{{ $item->decided_at?->format('d M Y H:i') ?? '—' }}</td></tr>
                 @empty<tr><td colspan="5" class="text-secondary text-center py-4">No decisions recorded.</td></tr>@endforelse
             </tbody></table></div></div></div>
     </div>

@@ -169,6 +169,17 @@ Rehearsal on a disposable copy of `msp_upgrade` (`V1_SAVINGS_LIFECYCLE.md` §6):
 - every index was added;
 - the schema audit reports no blocker.
 
+## 4d. Phase 9 migration
+
+`2026_12_18_000001_v1_two_factor_authentication` adds four nullable columns to `sys_users`:
+- `two_factor_secret` and `two_factor_recovery_codes` (text, encrypted);
+- `two_factor_confirmed_at` (datetime);
+- `two_factor_last_used_step` (unsigned bigint, replay protection).
+
+Each column is added only if it is missing, and `down()` drops them. The Phase 9 upgrade rehearsal on `msp_upgrade` passed: both interruptions and the resume, all 118 tables' original rows and columns unchanged, and 0 differences after restore. `v1:schema-audit` now reports 137 `extra_column` info findings (the 4 new columns).
+
+Phase 9 adds no data migration. Configuration residue is handled by the opt-in operator command `v1:seed-residue` (ADMIN_SETUP.md), never by the upgrade.
+
 ## 5. Tests
 
 | Test | Proves |
@@ -184,8 +195,8 @@ Rehearsal on a disposable copy of `msp_upgrade` (`V1_SAVINGS_LIFECYCLE.md` §6):
 - Settlement entry points now have callers (Phase 5 settlement handoff). Reconciliation approval is
   failure-injected (`ProviderReconciliationTest`: whole-database fingerprint unchanged). Repayment posting was
   already covered here. Disbursement finalisation is reached from the settlement since Phase 6 (V1‑D46 ✔).
-- Views still format amounts with `number_format((float) …, 2)`: display only, two decimals (V1‑D29).
-- Report summaries add amounts across currencies (V1‑D30).
+- ~~Views format amounts with `number_format((float) …, 2)`~~: fixed in Phase 9 (`Money::text`, V1‑D29).
+- ~~Report summaries add amounts across currencies~~: fixed in Phase 8 (V1‑D30).
 - `unenforced_reference` (15): vendor/client tax and registration numbers, statement references, provider
   references. Whether these must be unique is a business rule (decision D‑9); they are not enforced.
-- Seed-like production rows (V1‑D24, D‑7): owner to decide whether to mark them inactive (no deletes).
+- Seed-like production rows (V1‑D24, D‑7): listed by `v1:seed-residue`; the two configuration rows that block lending are switched off only with `--apply` (audited, reversible). The rest is reported only.

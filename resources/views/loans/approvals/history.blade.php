@@ -20,7 +20,7 @@
                 <td>{{ $record->approval_level }}</td>
                 <td><span class="badge {{ $record->decision === 'approved' ? 'bg-green-lt' : ($record->decision === 'rejected' ? 'bg-red-lt' : 'bg-yellow-lt') }}">{{ ucfirst($record->decision) }}</span></td>
                 <td>{{ $record->approverUser?->name ?? '—' }}</td>
-                <td class="text-end text-nowrap">{{ $record->approved_amount === null ? '—' : (($record->application?->loanProduct?->currency_code ?? '') . ' ' . number_format((float)$record->approved_amount, 2)) }}</td>
+                <td class="text-end text-nowrap">{{ $record->approved_amount === null ? '—' : (($record->application?->loanProduct?->currency_code ?? '') . ' ' . \App\Support\Ui\Money::text($record->approved_amount, 2)) }}</td>
                 <td class="text-nowrap">{{ $record->decided_at?->format('d M Y H:i') ?? '—' }}</td>
                 <td class="text-end"><a href="{{ route('loans.approvals.show', $record->id) }}" class="btn btn-sm btn-outline-primary">View</a></td></tr>
         @empty<tr><td colspan="8" class="text-center text-secondary py-5">No approval decisions found.</td></tr>@endforelse</tbody>

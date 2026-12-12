@@ -26,7 +26,7 @@
                                 <td><a class="text-reset fw-semibold" href="{{ route('loans.recoveries.show', $record->id) }}">#{{ $record->id }}</a></td>
                                 <td>{{ $record->loan->loan_number ?? "—" }}</td>
                                 <td>{{ $record->write_off_id }}</td>
-                                <td>{{ number_format((float) $record->amount, 2) }}</td>
+                                <td>{{ \App\Support\Ui\Money::text($record->amount, 2) }}</td>
                                 <td>{{ optional($record->recovered_at)->format("d M Y H:i") ?? "—" }}</td>
                                 <td>{{ $record->payment_transaction_id ?? "—" }}</td>
                                 <td>{{ $record->journal_entry_id ?? "—" }}</td>

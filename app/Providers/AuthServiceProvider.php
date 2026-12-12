@@ -49,5 +49,10 @@ class AuthServiceProvider extends ServiceProvider
         // Named limiter used by routes/api.php (throttle:api).
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute((int) config('microfinance_access.api_rate_per_minute', 60))
             ->by($request->user()?->getAuthIdentifier() ?: $request->ip()));
+
+        // V1-D10: the two-factor code step has its own counter, so entering a code does not use up the sign-in
+        // route's 5-per-minute allowance (numeric throttles share one key per IP). The controller also locks one
+        // pending sign-in after 5 wrong codes.
+        RateLimiter::for('two-factor', fn (Request $request) => Limit::perMinute(10)->by('two-factor|'.$request->ip()));
     }
 }

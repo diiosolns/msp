@@ -22,9 +22,9 @@
             <tr>
                 <td><div class="fw-semibold"><a href="{{ route('loans.products.show', $record->id) }}">{{ $record->name }}</a></div><div class="text-secondary small">{{ $record->code }}</div></td>
                 <td>{{ $record->currency_code }}</td>
-                <td class="text-nowrap">{{ number_format((float)$record->min_principal, 2) }} – {{ number_format((float)$record->max_principal, 2) }}</td>
+                <td class="text-nowrap">{{ \App\Support\Ui\Money::text($record->min_principal, 2) }} – {{ \App\Support\Ui\Money::text($record->max_principal, 2) }}</td>
                 <td>{{ $record->min_term }}–{{ $record->max_term }} {{ $record->term_unit }}</td>
-                <td>{{ number_format((float)$record->annual_interest_rate, 2) }}% <span class="text-secondary small">({{ str_replace('_', ' ', $record->interest_method) }})</span></td>
+                <td>{{ \App\Support\Ui\Money::text($record->annual_interest_rate, 2) }}% <span class="text-secondary small">({{ str_replace('_', ' ', $record->interest_method) }})</span></td>
                 <td>{{ $record->loan_product_fees_count }}</td>
                 <td><span class="badge {{ $record->status === 'active' ? 'bg-green-lt text-green' : ($record->status === 'draft' ? 'bg-yellow-lt text-yellow' : 'bg-secondary-lt') }}">{{ ucfirst($record->status) }}</span></td>
                 <td class="text-nowrap"><a href="{{ route('loans.products.show', $record->id) }}" class="btn btn-sm btn-outline-primary">View</a> <a href="{{ route('loans.products.edit', $record->id) }}" class="btn btn-sm btn-outline-secondary">Edit</a></td>

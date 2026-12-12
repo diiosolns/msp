@@ -66,7 +66,9 @@
                     <h3 class="card-title">Security</h3>
                     <p class="text-secondary">Update your password regularly and keep your sign-in details private.</p>
                     <div class="mb-3"><span class="text-secondary">Password last changed</span><div class="fw-medium">{{ $user->password_changed_at ? \Illuminate\Support\Carbon::parse($user->password_changed_at)->format('d M Y, H:i') : 'Not recorded' }}</div></div>
-                    <a href="{{ route('profile.edit') }}#password" class="btn btn-outline-primary w-100">Change password</a>
+                    <div class="mb-3"><span class="text-secondary">Two-factor sign-in</span><div class="fw-medium">{{ $user->two_factor_confirmed_at ? 'On since '.$user->two_factor_confirmed_at->format('d M Y') : 'Off' }}</div></div>
+                    <a href="{{ route('profile.edit') }}#password" class="btn btn-outline-primary w-100 mb-2">Change password</a>
+                    <a href="{{ route('profile.two-factor') }}" class="btn btn-outline-primary w-100">{{ $user->two_factor_confirmed_at ? 'Manage two-factor sign-in' : 'Set up two-factor sign-in' }}</a>
                 </div></div>
                 <div class="card"><div class="card-body">
                     <h3 class="card-title">About access rights</h3>

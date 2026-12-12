@@ -32,7 +32,7 @@
                                 @if($card['value'] === null)
                                     <span class="text-secondary">N/A</span>
                                 @elseif($card['money'])
-                                    {{ $context['currency'] }} {{ number_format((float) $card['value'], 2) }}
+                                    {{ $context['currency'] }} {{ \App\Support\Ui\Money::text($card['value'], 2) }}
                                 @elseif($card['key'] === 'par30')
                                     {{ $card['value'] }}%
                                 @else

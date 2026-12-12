@@ -10,7 +10,7 @@
                             @forelse($data['recent'] as $application)
                                 <tr>
                                     <td class="fw-medium">{{ $application['application_number'] ?? '#' . $application['id'] }}</td>
-                                    <td>{{ isset($application['requested_amount']) ? $context['currency'] . ' ' . number_format((float) $application['requested_amount'], 2) : '—' }}</td>
+                                    <td>{{ isset($application['requested_amount']) ? $context['currency'] . ' ' . \App\Support\Ui\Money::text($application['requested_amount'], 2) : '—' }}</td>
                                     <td><span class="badge bg-azure-lt">{{ str_replace('_', ' ', ucfirst($application['status'] ?? 'Unknown')) }}</span></td>
                                     <td class="text-secondary">{{ $application['created_at'] ?? '—' }}</td>
                                 </tr>

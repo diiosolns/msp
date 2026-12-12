@@ -12,7 +12,7 @@
             <thead><tr><th>Recorded</th><th>Reference</th><th>Cashbox</th><th>Branch</th><th>Movement</th><th class="text-end">Amount</th><th>Posted</th><th>Status</th><th class="text-end">Action</th></tr></thead>
             <tbody>@forelse($records as $record)<tr>
                 <td>{{ $record->created_at?->format('d M Y H:i') ?? '—' }}</td><td class="fw-semibold">{{ $record->reference }}</td><td>{{ $record->cashbox?->name ?? '—' }}</td>
-                <td>{{ $record->branch?->name ?? '—' }}</td><td>{{ ucfirst(str_replace('_',' ',$record->movement_type)) }}</td><td class="text-end">{{ number_format((float)$record->amount,4) }}</td>
+                <td>{{ $record->branch?->name ?? '—' }}</td><td>{{ ucfirst(str_replace('_',' ',$record->movement_type)) }}</td><td class="text-end">{{ \App\Support\Ui\Money::text($record->amount, 4) }}</td>
                 <td>{{ $record->posted_at?->format('d M Y H:i') ?? 'Not posted' }}</td><td><span class="badge bg-{{ $record->status==='posted'?'green':'secondary' }}-lt">{{ ucfirst($record->status) }}</span></td>
                 <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ route('accounting.cash-movements.show',$record->id) }}">View</a></td>
             </tr>@empty<tr><td colspan="9" class="text-center text-secondary py-4">No cash movements match your filters.</td></tr>@endforelse</tbody>

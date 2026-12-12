@@ -18,7 +18,7 @@
         <div class="col-lg-4"><div class="alert alert-info">Full bank account numbers are intentionally hidden. Only masked details are displayed.</div></div>
         <div class="col-12"><div class="card"><div class="card-header"><h3 class="card-title">Recent reconciliations</h3></div>
             <div class="table-responsive"><table class="table table-vcenter card-table"><thead><tr><th>Period</th><th>Difference</th><th>Status</th><th></th></tr></thead><tbody>
-                @forelse($reconciliations as $recon)<tr><td>{{ $recon->period_start?->format('d M Y') }} – {{ $recon->period_end?->format('d M Y') }}</td><td class="text-end">{{ number_format((float)$recon->difference,4) }}</td><td>{{ ucfirst($recon->status) }}</td><td class="text-end"><a href="{{ route('accounting.bank-reconciliations.show',$recon->id) }}" class="btn btn-sm btn-outline-primary">View</a></td></tr>
+                @forelse($reconciliations as $recon)<tr><td>{{ $recon->period_start?->format('d M Y') }} – {{ $recon->period_end?->format('d M Y') }}</td><td class="text-end">{{ \App\Support\Ui\Money::text($recon->difference, 4) }}</td><td>{{ ucfirst($recon->status) }}</td><td class="text-end"><a href="{{ route('accounting.bank-reconciliations.show',$recon->id) }}" class="btn btn-sm btn-outline-primary">View</a></td></tr>
                 @empty<tr><td colspan="4" class="text-center text-secondary">No reconciliations recorded.</td></tr>@endforelse
             </tbody></table></div></div></div>
     </div>

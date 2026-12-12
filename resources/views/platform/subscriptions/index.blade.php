@@ -56,7 +56,7 @@
                                     <td class="text-secondary">#{{ $subscription->id }}</td>
                                     <td><div class="fw-semibold">{{ $subscription->tenant_name }}</div><div class="text-secondary small">{{ $subscription->tenant_code }}</div></td>
                                     <td>{{ $subscription->plan_name }}</td>
-                                    <td class="text-nowrap">{{ $subscription->billing_currency }} {{ number_format((float)$subscription->agreed_price, 2) }}</td>
+                                    <td class="text-nowrap">{{ $subscription->billing_currency }} {{ \App\Support\Ui\Money::text($subscription->agreed_price, 2) }}</td>
                                     <td><div class="small">{{ $subscription->starts_at ? \Illuminate\Support\Carbon::parse($subscription->starts_at)->format('d M Y') : '—' }}</div><div class="text-secondary small">To {{ $subscription->ends_at ? \Illuminate\Support\Carbon::parse($subscription->ends_at)->format('d M Y') : 'Open-ended' }}</div></td>
                                     <td>@include('platform.subscriptions.partials.status', ['status' => $subscription->status])</td>
                                     <td><div class="btn-list flex-nowrap"><a href="{{ route('platform.subscriptions.show', $subscription->id) }}" class="btn btn-sm btn-outline-primary">View</a><a href="{{ route('platform.subscriptions.edit', $subscription->id) }}" class="btn btn-sm btn-outline-secondary">Edit</a></div></td>

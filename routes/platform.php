@@ -142,7 +142,7 @@ Route::prefix('platform')
         Route::get('monitoring/jobs', [JobMonitoringController::class, 'index'])->name('monitoring.jobs');
         Route::get('monitoring/failed-jobs', [FailedJobController::class, 'index'])->name('monitoring.failed-jobs');
         Route::get('monitoring/failed-jobs/{uuid}', [FailedJobController::class, 'show'])->whereUuid('uuid')->name('monitoring.failed-jobs.show');
-        Route::post('monitoring/failed-jobs/{uuid}/retry', [FailedJobController::class, 'retry'])->whereUuid('uuid')->middleware('throttle:10,1')->name('monitoring.failed-jobs.retry');
+        Route::post('monitoring/failed-jobs/{uuid}/retry', [FailedJobController::class, 'retry'])->whereUuid('uuid')->middleware('throttle:10,1,monitoring.failed-jobs.retry|')->name('monitoring.failed-jobs.retry');
         Route::delete('monitoring/failed-jobs/{uuid}', [FailedJobController::class, 'forget'])->whereUuid('uuid')->name('monitoring.failed-jobs.forget');
         Route::get('monitoring/integrations', [IntegrationMonitoringController::class, 'index'])->name('monitoring.integrations');
         Route::get('monitoring/integrations/{id}', [IntegrationMonitoringController::class, 'show'])->whereNumber('id')->name('monitoring.integrations.show');

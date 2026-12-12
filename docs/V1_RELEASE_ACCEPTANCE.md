@@ -1,4 +1,4 @@
-# V1 Release Acceptance — Phase 8
+# V1 Release Acceptance — Phase 8 (Phase 9 closure in §9)
 
 Phase 8 walked the remaining workflow rows through their real HTTP and browser entry points:
 - tenant setup and domains, the initial owner, branches and staff assignments;
@@ -136,3 +136,26 @@ Both are data decisions for the owner (D‑7, D‑33, D‑44); nothing was rewri
 4. **Deployment:**
    - host cron for `schedule:run`, a queue worker under a supervisor, and `SMS_WEBHOOK_SECRET`;
    - production deployment and tagging need separate instructions.
+
+## 9. Phase 9: defect register closure
+
+Branch `release/v1-phase-09` from `main` ddd5d59b (Phase 8 merge, PR diiosolns/msp#9). Same environment as §1; `msp_ui_staging_test` was not rebuilt (no browser run in this phase).
+
+| Defect | Change | Proof |
+|---|---|---|
+| V1‑D10 | `TwoFactorService` (RFC 6238, SHA-1, 6 digits, 30 s, ±1 step; encrypted secret; single-use step and recovery codes under row lock), login challenge, profile enrolment/disable/regenerate behind password confirmation | `TwoFactorAuthenticationTest` (5): RFC vectors 287082/081804/005924; enrolment; replay refused; recovery code once; expiry; lock after 5; suspended login; disable needs a code |
+| V1‑D12, V1‑D95 | dead group-member *Remove* form and 77 unrendered views removed | `Phase9RegressionTest::test_views_only_reference_existing_routes`; `view:cache` OK; probe `dummy_links` 0 |
+| V1‑D13 | `ScopedRecords::tenantId()` from `TenantContext` | `test_scoped_records_use_the_resolved_tenant` |
+| V1‑D20 | `composer remove maatwebsite/excel`; `composer update` within constraints (83 packages; Laravel 13.35 → 13.46) | `composer audit`: no advisories; all three suites pass |
+| V1‑D24, V1‑D47 | `v1:seed-residue` (list / `--apply` / `--revert`) | `test_seed_residue_is_listed_deactivated_audited_and_reverted`; on a disposable copy of `msp_p8`: 2 rows listed (fee 1, KYC requirement 1 of tenant 1), applied, re-apply no-op, reverted |
+| V1‑D29 | `Money::text` for 152 view calls; `Decimal` for 14 arithmetic ones | `test_money_text_is_exact` (incl. `99999999999999.9950` → `100,000,000,000,000.00`); no `(float)` cast in views |
+| V1‑D96 | `EnsureTenantRecord` (`tenant.records`) on tenant and API groups | `TenantIsolationTest` (first empty-body request refused on all 215 record routes), `test_record_ids_are_checked_before_validation` |
+| V1‑D97 | route-name prefix on all 32 numeric throttles; named limiter for the two-factor step | `test_numeric_throttles_do_not_share_a_counter` |
+| V1‑D98 | sweep and middleware share `config/record_parameters.php` (`users/{user}` → `tenant_users`) | sweep tests |
+
+Results:
+- SQLite 142 tests (24 passed, 118 skipped); MariaDB 142 (141 passed, 1 skipped, 5 152 assertions); MariaDB with `route:cache` + `config:cache` the same.
+- Upgrade rehearsal on `msp_upgrade`: REHEARSAL PASSED, original rows unchanged, restore 0 differences.
+- GET probe on `msp_p8`: no 500; 200 counts per persona unchanged (Owner 191, Branch Manager 85, Loan Officer 56, Collections Officer 31, Platform admin 303).
+
+What still prevents sign-off is unchanged from §8, except that the D‑3 dependency item is closed. The owner should also confirm D‑45 (two-factor optional) and decide whether `v1:seed-residue --apply` runs on production (D‑7).

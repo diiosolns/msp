@@ -23,7 +23,7 @@
                         <td><a class="fw-semibold" href="{{ route('approvals.show', $row->id) }}">{{ $row->application_number }}</a></td>
                         <td>{{ $row->branch_name }}</td>
                         <td>{{ $row->product_name }}</td>
-                        <td class="text-nowrap">{{ $row->currency_code }} {{ number_format((float) $row->requested_amount, 2) }}</td>
+                        <td class="text-nowrap">{{ $row->currency_code }} {{ \App\Support\Ui\Money::text($row->requested_amount, 2) }}</td>
                         <td class="text-secondary text-nowrap">{{ $row->submitted_at ? \Illuminate\Support\Carbon::parse($row->submitted_at)->format('d M Y') : '—' }}</td>
                         <td>
                             <span class="badge {{ $row->status === 'submitted' ? 'bg-azure-lt' : 'bg-yellow-lt' }}">{{ str_replace('_', ' ', ucfirst($row->status)) }}</span>
@@ -32,7 +32,7 @@
                             @if($row->eligibility['allowed'])
                                 <span class="badge bg-green-lt">Eligible · L{{ $row->eligibility['level'] }}</span>
                                 @if($row->eligibility['can_approve'])
-                                    <div class="small text-secondary">Max {{ $row->currency_code }} {{ number_format((float) $row->eligibility['limit'], 2) }}</div>
+                                    <div class="small text-secondary">Max {{ $row->currency_code }} {{ \App\Support\Ui\Money::text($row->eligibility['limit'], 2) }}</div>
                                 @else
                                     <div class="small text-secondary" style="max-width: 220px">Return/reject only: {{ $row->eligibility['approve_reason'] }}</div>
                                 @endif

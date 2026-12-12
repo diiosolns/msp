@@ -31,7 +31,7 @@ table.data { width: 100%; border-collapse: collapse; table-layout: fixed; }
     @if($filters['search']) &nbsp;&nbsp; <b>Search:</b> {{ $filters['search'] }} @endif
 </div>
 @if($summary)<table class="summary"><tr>@foreach($summary as $label => $value)
-    <td><div class="muted">{{ $label }}</div><b>{{ is_numeric($value) ? number_format((float)$value, 2) : $value }}</b></td>
+    <td><div class="muted">{{ $label }}</div><b>{{ is_numeric($value) ? \App\Support\Ui\Money::text($value, 2) : $value }}</b></td>
 @endforeach</tr></table>@endif
 <table class="data"><thead><tr>@foreach($headings as $heading)<th>{{ $heading }}</th>@endforeach</tr></thead>
 <tbody>@forelse($rows as $row)<tr>@foreach($headings as $heading)<td>{{ $row[$heading] ?? '—' }}</td>@endforeach</tr>

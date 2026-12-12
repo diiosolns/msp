@@ -10,7 +10,7 @@
         <dt class="col-sm-4 mb-3">Client</dt><dd class="col-sm-8 mb-3">{{ $clientName }} <span class="text-secondary">({{ $client?->client_number ?? '—' }})</span></dd>
         <dt class="col-sm-4 mb-3">Review Type</dt><dd class="col-sm-8 mb-3">{{ ucwords(str_replace('_', ' ', $record->review_type)) }}</dd>
         <dt class="col-sm-4 mb-3">Decision</dt><dd class="col-sm-8 mb-3"><span class="badge {{ $record->decision === 'approved' ? 'bg-success-lt text-success' : ($record->decision === 'rejected' ? 'bg-danger-lt text-danger' : 'bg-yellow-lt text-yellow') }}">{{ ucwords(str_replace('_', ' ', $record->decision)) }}</span></dd>
-        <dt class="col-sm-4 mb-3">Risk Score</dt><dd class="col-sm-8 mb-3">{{ $record->risk_score !== null ? number_format((float) $record->risk_score, 2) : 'Not assessed' }}</dd>
+        <dt class="col-sm-4 mb-3">Risk Score</dt><dd class="col-sm-8 mb-3">{{ $record->risk_score !== null ? \App\Support\Ui\Money::text($record->risk_score, 2) : 'Not assessed' }}</dd>
         <dt class="col-sm-4 mb-3">Reviewed By (User ID)</dt><dd class="col-sm-8 mb-3">{{ $record->reviewed_by }}</dd>
         <dt class="col-sm-4 mb-3">Reviewed At</dt><dd class="col-sm-8 mb-3">{{ $record->reviewed_at?->format('d M Y, H:i') ?? '—' }}</dd>
         <dt class="col-sm-4 mb-3">Next Review</dt><dd class="col-sm-8 mb-3">{{ $record->next_review_at?->format('d M Y') ?? 'Not scheduled' }}</dd>

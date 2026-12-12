@@ -8,7 +8,7 @@
         @include('savings._filters',['withDates'=>false,'withStatus'=>true])
         <div class="table-responsive"><table class="table table-vcenter card-table table-selectable text-nowrap">
             <thead><tr><th>Code</th><th>Product</th><th>Type</th><th>Currency</th><th>Interest rate</th><th>Status</th><th>Accounts</th><th class="w-1"></th></tr></thead>
-            <tbody>@forelse($records as $r)<tr><td><a href="{{ route('savings.products.show',$r->id) }}">{{ $r->code }}</a></td><td>{{ $r->name }}</td><td>{{ $r->product_type }}</td><td>{{ $r->currency_code }}</td><td>{{ number_format((float)$r->annual_interest_rate,4) }}%</td><td><span class="badge bg-{{ $r->status==='active' ? 'success' : 'secondary' }}-lt">{{ ucfirst($r->status) }}</span></td><td>{{ $r->savings_accounts_count }}</td><td class="text-end"><a class="btn btn-sm" href="{{ route('savings.products.show',$r->id) }}">View</a></td></tr>
+            <tbody>@forelse($records as $r)<tr><td><a href="{{ route('savings.products.show',$r->id) }}">{{ $r->code }}</a></td><td>{{ $r->name }}</td><td>{{ $r->product_type }}</td><td>{{ $r->currency_code }}</td><td>{{ \App\Support\Ui\Money::text($r->annual_interest_rate, 4) }}%</td><td><span class="badge bg-{{ $r->status==='active' ? 'success' : 'secondary' }}-lt">{{ ucfirst($r->status) }}</span></td><td>{{ $r->savings_accounts_count }}</td><td class="text-end"><a class="btn btn-sm" href="{{ route('savings.products.show',$r->id) }}">View</a></td></tr>
             @empty<tr><td colspan="8" class="text-center text-secondary py-4">No records found for the selected filters.</td></tr>@endforelse</tbody>
         </table></div>
         @include('savings._pager')

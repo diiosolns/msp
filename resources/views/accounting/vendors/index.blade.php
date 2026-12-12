@@ -29,7 +29,7 @@
                                     @elseif(is_bool($value) || in_array($column,['active','allow_manual_posting','is_control_account'],true))
                                         {{ $value ? 'Yes' : 'No' }}
                                     @elseif(in_array($column,['amount','tax_amount','total_debit','total_credit','opening_debit','opening_credit','period_debit','period_credit','closing_debit','closing_credit'],true))
-                                        <span class="font-monospace">{{ number_format((float)$value,4) }}</span>
+                                        <span class="font-monospace">{{ \App\Support\Ui\Money::text($value, 4) }}</span>
                                     @else
                                         <span title="{{ (string)$value }}">{{ \Illuminate\Support\Str::limit((string)($value??'—'),55) }}</span>
                                     @endif

@@ -11,10 +11,10 @@
     @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
     @if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
     <div class="row row-cards mb-3">
-        <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-secondary">Requested Amount</div><div class="h2 mb-0">{{ $record->loanProduct?->currency_code }} {{ number_format((float) $record->requested_amount, 2) }}</div></div></div></div>
+        <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-secondary">Requested Amount</div><div class="h2 mb-0">{{ $record->loanProduct?->currency_code }} {{ \App\Support\Ui\Money::text($record->requested_amount, 2) }}</div></div></div></div>
         <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-secondary">Status</div><div class="h2 mb-0">{{ ucwords(str_replace('_', ' ', $record->status)) }}</div></div></div></div>
         <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-secondary">Term</div><div class="h2 mb-0">{{ $record->term }} {{ $record->term_unit }}</div></div></div></div>
-        <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-secondary">Annual Interest Rate</div><div class="h2 mb-0">{{ number_format((float) $record->interest_rate, 2) }}%</div></div></div></div>
+        <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-secondary">Annual Interest Rate</div><div class="h2 mb-0">{{ \App\Support\Ui\Money::text($record->interest_rate, 2) }}%</div></div></div></div>
     </div>
     <div class="row row-cards mb-3"><div class="col-lg-8"><div class="card h-100"><div class="card-header"><h3 class="card-title">Application Information</h3></div><div class="card-body"><dl class="row mb-0">
         <dt class="col-sm-4 mb-2">Application Number</dt><dd class="col-sm-8">{{ $record->application_number }}</dd>
@@ -22,7 +22,7 @@
         <dt class="col-sm-4 mb-2">Branch</dt><dd class="col-sm-8">{{ $record->branch?->name ?? '—' }}</dd>
         <dt class="col-sm-4 mb-2">Group</dt><dd class="col-sm-8">{{ $record->group?->name ?? 'Individual application' }}</dd>
         <dt class="col-sm-4 mb-2">Loan Product</dt><dd class="col-sm-8">{{ $record->loanProduct?->name ?? '—' }} <span class="text-secondary">{{ $record->loanProduct?->code }}</span></dd>
-        <dt class="col-sm-4 mb-2">Approved Amount</dt><dd class="col-sm-8">{{ $record->approved_amount === null ? 'Not yet approved' : number_format((float) $record->approved_amount, 2) }}</dd>
+        <dt class="col-sm-4 mb-2">Approved Amount</dt><dd class="col-sm-8">{{ $record->approved_amount === null ? 'Not yet approved' : \App\Support\Ui\Money::text($record->approved_amount, 2) }}</dd>
         <dt class="col-sm-4 mb-2">Assigned Officer</dt><dd class="col-sm-8">{{ $record->assignedOfficer?->name ?? '—' }}</dd>
         <dt class="col-sm-4 mb-2">Purpose</dt><dd class="col-sm-8" style="white-space:pre-wrap">{{ $record->purpose ?: '—' }}</dd>
         <dt class="col-sm-4 mb-2">Created</dt><dd class="col-sm-8">{{ $record->created_at?->format('d M Y, H:i') }}</dd>
@@ -45,10 +45,10 @@
         @else <div class="alert alert-info mb-0">{{ in_array($record->status, ['draft', 'returned'], true) ? 'Submission action has not been enabled in routes.' : 'Application is in the review/decision workflow.' }}</div> @endif
     </div></div></div></div>
     <div class="row row-cards mb-3"><div class="col-lg-6"><div class="card h-100"><div class="card-header"><h3 class="card-title">Pledged Collateral</h3></div><div class="table-responsive"><table class="table card-table"><thead><tr><th>Collateral</th><th class="text-end">Pledged Value</th><th>Status</th></tr></thead><tbody>
-        @forelse($record->loanApplicationCollaterals as $pledge)<tr><td>{{ $pledge->collateral?->collateral_type ?? 'Collateral #' . $pledge->collateral_id }}<div class="text-secondary small">#{{ $pledge->collateral_id }}</div></td><td class="text-end">{{ number_format((float) $pledge->pledged_value, 2) }}</td><td>{{ ucfirst($pledge->status) }}</td></tr>@empty<tr><td colspan="3" class="text-secondary text-center py-4">No collateral pledged.</td></tr>@endforelse
+        @forelse($record->loanApplicationCollaterals as $pledge)<tr><td>{{ $pledge->collateral?->collateral_type ?? 'Collateral #' . $pledge->collateral_id }}<div class="text-secondary small">#{{ $pledge->collateral_id }}</div></td><td class="text-end">{{ \App\Support\Ui\Money::text($pledge->pledged_value, 2) }}</td><td>{{ ucfirst($pledge->status) }}</td></tr>@empty<tr><td colspan="3" class="text-secondary text-center py-4">No collateral pledged.</td></tr>@endforelse
     </tbody></table></div></div></div>
     <div class="col-lg-6"><div class="card h-100"><div class="card-header"><h3 class="card-title">Guarantors</h3></div><div class="table-responsive"><table class="table card-table"><thead><tr><th>Guarantor</th><th class="text-end">Guaranteed Amount</th><th>Status</th></tr></thead><tbody>
-        @forelse($record->loanApplicationGuarantors as $guarantee)<tr><td>{{ $guarantee->guarantor?->full_name ?? 'Guarantor #' . $guarantee->guarantor_id }}<div class="text-secondary small">{{ $guarantee->guarantor?->phone }}</div></td><td class="text-end">{{ number_format((float) $guarantee->guaranteed_amount, 2) }}</td><td>{{ ucfirst($guarantee->status) }}</td></tr>@empty<tr><td colspan="3" class="text-secondary text-center py-4">No guarantors assigned.</td></tr>@endforelse
+        @forelse($record->loanApplicationGuarantors as $guarantee)<tr><td>{{ $guarantee->guarantor?->full_name ?? 'Guarantor #' . $guarantee->guarantor_id }}<div class="text-secondary small">{{ $guarantee->guarantor?->phone }}</div></td><td class="text-end">{{ \App\Support\Ui\Money::text($guarantee->guaranteed_amount, 2) }}</td><td>{{ ucfirst($guarantee->status) }}</td></tr>@empty<tr><td colspan="3" class="text-secondary text-center py-4">No guarantors assigned.</td></tr>@endforelse
     </tbody></table></div></div></div></div>
     <div class="card mb-3"><div class="card-header"><h3 class="card-title">Supporting Documents</h3></div><div class="table-responsive"><table class="table card-table"><thead><tr><th>Type</th><th>Uploaded By</th><th>Uploaded On</th><th>Verified</th><th class="text-end">File</th></tr></thead><tbody>
         @forelse($record->loanApplicationDocuments as $document)<tr><td>{{ $document->document_type }}</td><td>{{ $document->uploadedBy?->name ?? '—' }}</td><td>{{ $document->created_at?->format('d M Y') }}</td><td>{{ $document->verified_at ? $document->verified_at->format('d M Y') : 'Pending' }}</td><td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ route('loans.applications.show', ['application' => $record->id, 'download_document' => $document->id]) }}">Download</a></td></tr>

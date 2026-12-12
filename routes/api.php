@@ -13,7 +13,7 @@ Route::post('v1/payments/callbacks/{key}', \App\Http\Controllers\Payments\Provid
 Route::post('v1/communications/webhooks/sms', [NotificationWebhookController::class, 'sms'])
     ->middleware('throttle:api')->name('communications.webhooks.sms');
 
-Route::prefix('v1')->middleware(['auth:sanctum','tenant','throttle:api'])->group(function(){
+Route::prefix('v1')->middleware(['auth:sanctum','tenant','tenant.records','throttle:api'])->group(function(){
     // Add API controllers here; call the same Services used by the web controllers.
     Route::get('/me', fn(\Illuminate\Http\Request $request)=>$request->user());
     

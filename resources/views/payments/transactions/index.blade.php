@@ -13,7 +13,7 @@
 <td>
 @if($key==='enabled' || $key==='signature_valid')<span class="badge {{ $record->$key ? 'bg-success-lt' : 'bg-danger-lt' }}">{{ $record->$key ? 'Yes' : 'No' }}</span>
 @elseif(in_array($key,['status','processing_status']))<span class="badge {{ in_array($record->$key,['completed','approved','processed'],true)?'bg-success-lt':(in_array($record->$key,['failed','rejected'],true)?'bg-danger-lt':'bg-warning-lt') }}">{{ ucfirst(str_replace('_',' ',(string)$record->$key)) }}</span>
-@elseif(in_array($key,['amount','expected_amount','settled_amount','difference'],true)){{ number_format((float)$record->$key,4) }}
+@elseif(in_array($key,['amount','expected_amount','settled_amount','difference'],true)){{ \App\Support\Ui\Money::text($record->$key, 4) }}
 @elseif(in_array($key,['initiated_at','received_at','processed_at','reconciliation_date','created_at'],true)){{ $record->$key ? \Illuminate\Support\Carbon::parse($record->$key)->format('d M Y H:i') : '—' }}
 @else{{ $record->$key ?? '—' }}@endif
 </td>@endforeach

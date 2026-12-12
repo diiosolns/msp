@@ -10,8 +10,10 @@ trait ScopedRecords
 {
     protected function tenantId(Request $request): int
     {
-        // Resolve exclusively from authenticated membership established by trusted middleware.
-        $id = $request->attributes->get('tenant_id');
+        // V1-D13: the tenant is the one ResolveTenant established for this request (TenantContext); the request
+        // attribute this helper used to read was never set, so every caller would have been refused. The active
+        // membership is still re-checked here.
+        $id = app(\App\Support\TenantContext::class)->id() ?? $request->attributes->get('tenant_id');
         if (!is_numeric($id) || (int) $id < 1) {
             throw new HttpException(403, 'Tenant context is required. Configure trusted tenant middleware.');
         }

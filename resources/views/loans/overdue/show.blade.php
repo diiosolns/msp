@@ -12,17 +12,17 @@
 <div class="col-md-6"><div class="text-secondary small">Client</div><div class="fw-semibold">{{ $record->client->client_number ?? "—" }}</div></div>
 <div class="col-md-6"><div class="text-secondary small">Branch</div><div class="fw-semibold">{{ $record->branch->name ?? "—" }}</div></div>
 <div class="col-md-6"><div class="text-secondary small">Days Past Due</div><div class="fw-semibold">{{ $record->days_past_due }}</div></div>
-<div class="col-md-6"><div class="text-secondary small">Principal Outstanding</div><div class="fw-semibold">{{ number_format((float)$record->principal_outstanding,2) }} {{ $record->currency_code }}</div></div>
-<div class="col-md-6"><div class="text-secondary small">Interest Outstanding</div><div class="fw-semibold">{{ number_format((float)$record->interest_outstanding,2) }}</div></div>
-<div class="col-md-6"><div class="text-secondary small">Fees Outstanding</div><div class="fw-semibold">{{ number_format((float)$record->fees_outstanding,2) }}</div></div>
-<div class="col-md-6"><div class="text-secondary small">Penalty Outstanding</div><div class="fw-semibold">{{ number_format((float)$record->penalty_outstanding,2) }}</div></div>
+<div class="col-md-6"><div class="text-secondary small">Principal Outstanding</div><div class="fw-semibold">{{ \App\Support\Ui\Money::text($record->principal_outstanding, 2) }} {{ $record->currency_code }}</div></div>
+<div class="col-md-6"><div class="text-secondary small">Interest Outstanding</div><div class="fw-semibold">{{ \App\Support\Ui\Money::text($record->interest_outstanding, 2) }}</div></div>
+<div class="col-md-6"><div class="text-secondary small">Fees Outstanding</div><div class="fw-semibold">{{ \App\Support\Ui\Money::text($record->fees_outstanding, 2) }}</div></div>
+<div class="col-md-6"><div class="text-secondary small">Penalty Outstanding</div><div class="fw-semibold">{{ \App\Support\Ui\Money::text($record->penalty_outstanding, 2) }}</div></div>
 <div class="col-md-6"><div class="text-secondary small">Status</div><div class="fw-semibold">{{ ucfirst($record->status) }}</div></div>
 <div class="col-md-6"><div class="text-secondary small">Maturity</div><div class="fw-semibold">{{ $record->maturity_date?->format("d M Y") ?? "—" }}</div></div></div></div></div>
     <div class="card mb-3"><div class="card-header"><h3 class="card-title">Repayment Installments</h3></div><div class="table-responsive"><table class="table card-table table-vcenter"><thead><tr><th>#</th><th>Due</th><th>Total Due</th><th>Paid</th><th>Remaining</th><th>Status</th></tr></thead><tbody>
 @forelse($record->loanSchedules as $item)
-@php($due=(float)$item->principal_due+(float)$item->interest_due+(float)$item->fees_due+(float)$item->penalty_due)
-@php($paid=(float)$item->principal_paid+(float)$item->interest_paid+(float)$item->fees_paid+(float)$item->penalty_paid)
-<tr><td>{{ $item->installment_number }}</td><td>{{ $item->due_date?->format('d M Y') }}</td><td>{{ number_format($due,2) }}</td><td>{{ number_format($paid,2) }}</td><td>{{ number_format(max(0,$due-$paid),2) }}</td><td>{{ ucfirst($item->status) }}</td></tr>
+@php($due=\App\Support\Money\Decimal::fmt(\App\Support\Money\Decimal::add($item->principal_due, $item->interest_due, $item->fees_due, $item->penalty_due)))
+@php($paid=\App\Support\Money\Decimal::fmt(\App\Support\Money\Decimal::add($item->principal_paid, $item->interest_paid, $item->fees_paid, $item->penalty_paid)))
+<tr><td>{{ $item->installment_number }}</td><td>{{ $item->due_date?->format('d M Y') }}</td><td>{{ \App\Support\Ui\Money::text($due, 2) }}</td><td>{{ \App\Support\Ui\Money::text($paid, 2) }}</td><td>{{ \App\Support\Ui\Money::text(\App\Support\Money\Decimal::fmt(\App\Support\Money\Decimal::max('0', \App\Support\Money\Decimal::sub($due, $paid))), 2) }}</td><td>{{ ucfirst($item->status) }}</td></tr>
 @empty<tr><td colspan="6" class="text-center text-secondary">No installments.</td></tr>@endforelse
 </tbody></table></div></div>
 </div></div>

@@ -27,8 +27,8 @@
                                 <td>{{ $record->client->client_number ?? "—" }}</td>
                                 <td>{{ $record->branch->name ?? "—" }}</td>
                                 <td><span class="badge bg-danger-lt">{{ $record->days_past_due }}</span></td>
-                                <td>{{ number_format((float) $record->principal_outstanding, 2) }}</td>
-                                <td>{{ number_format((float) $record->principal_outstanding + (float) $record->interest_outstanding + (float) $record->fees_outstanding + (float) $record->penalty_outstanding, 2) }}</td>
+                                <td>{{ \App\Support\Ui\Money::text($record->principal_outstanding, 2) }}</td>
+                                <td>{{ \App\Support\Ui\Money::text(\App\Support\Money\Decimal::fmt(\App\Support\Money\Decimal::add($record->principal_outstanding, $record->interest_outstanding, $record->fees_outstanding, $record->penalty_outstanding)), 2) }}</td>
                                 <td>{{ $record->currency_code }}</td>
                 <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ route('loans.overdue.show', $record->id) }}">View</a></td></tr>
             @empty<tr><td colspan="9" class="text-center text-secondary py-4">No matching records found.</td></tr>@endforelse</tbody>

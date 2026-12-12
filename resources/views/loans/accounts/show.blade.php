@@ -60,7 +60,7 @@
                     <dt class="col-sm-5 text-secondary">Product</dt><dd class="col-sm-7">{{ $record->loanProduct?->name ?? '—' }}</dd>
                     <dt class="col-sm-5 text-secondary">Currency</dt><dd class="col-sm-7">{{ $record->currency_code }}</dd>
                     <dt class="col-sm-5 text-secondary">Interest Method</dt><dd class="col-sm-7">{{ ucwords(str_replace('_', ' ', $record->interest_method)) }}</dd>
-                    <dt class="col-sm-5 text-secondary">Annual Interest Rate</dt><dd class="col-sm-7">{{ number_format((float)$record->annual_interest_rate, 2) }}%</dd>
+                    <dt class="col-sm-5 text-secondary">Annual Interest Rate</dt><dd class="col-sm-7">{{ \App\Support\Ui\Money::text($record->annual_interest_rate, 2) }}%</dd>
                     <dt class="col-sm-5 text-secondary">Term</dt><dd class="col-sm-7">{{ $record->term }} {{ $record->term_unit }}</dd>
                     <dt class="col-sm-5 text-secondary">Repayment Frequency</dt><dd class="col-sm-7">{{ ucwords(str_replace('_', ' ', $record->repayment_frequency)) }}</dd>
                     <dt class="col-sm-5 text-secondary">Disbursed</dt><dd class="col-sm-7">{{ $record->disbursed_at?->format('d M Y') ?? 'Not disbursed' }}</dd>

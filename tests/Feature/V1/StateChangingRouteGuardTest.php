@@ -45,7 +45,7 @@ final class StateChangingRouteGuardTest extends MariaDbTestCase
         $this->bootPhase7();
         $this->openYear($this->other->id);
         $tables = array_map(fn ($r) => array_values((array) $r)[0], DB::select('SHOW TABLES'));
-        foreach (array_unique(self::CONTEXT_TABLES) as $table) {
+        foreach (array_unique(self::contextTables()) as $table) {
             if ($table !== 'sys_users' && DB::table($table)->where('tenant_id', $this->t->id)->doesntExist()) {
                 $this->syntheticRow($table, $this->t->id);
             }

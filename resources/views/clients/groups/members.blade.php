@@ -137,13 +137,6 @@
                                         @if (Route::has('clients.groups.members.update') && ($canManage ?? false))
                                             <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editMemberModal{{ $member->id }}">Edit</button>
                                         @endif
-                                        @if (Route::has('clients.groups.members.destroy'))
-                                            <form method="POST" action="{{ route('clients.groups.members.destroy', [$record->id, $member->id]) }}" onsubmit="return confirm('Remove this membership record? Historical membership data may be lost.');">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
-                                            </form>
-                                        @endif
                                     </div>
                                 </td>
                             </tr>

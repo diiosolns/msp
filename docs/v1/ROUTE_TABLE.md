@@ -14,13 +14,13 @@ Role columns: `R1` Institution Owner, `R2` Institution Administrator, `R3` Branc
 
 | Verb | URI | Name | Action | Ctx | Checks | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 | R9 | R10 | R11 | R12 | R13 | Observed | Writes | Flags |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| GET | `/` | marketing.home | \Illuminate\Routing\ViewController@__invoke ([src](../../vendor/laravel/framework/src/Illuminate/Routing/ViewController.php#L32)) | public |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P1:200 P2:200 P3:200 P4:200 P5:200 P6:200 P7:200 |  |  |
+| GET | `/` | marketing.home | \Illuminate\Routing\ViewController@__invoke ([src](../../vendor/laravel/framework/src/Illuminate/Routing/ViewController.php#L30)) | public |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P1:200 P2:200 P3:200 P4:200 P5:200 P6:200 P7:200 |  |  |
 
 ## about
 
 | Verb | URI | Name | Action | Ctx | Checks | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 | R9 | R10 | R11 | R12 | R13 | Observed | Writes | Flags |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| GET | `about` | marketing.about | \Illuminate\Routing\ViewController@__invoke ([src](../../vendor/laravel/framework/src/Illuminate/Routing/ViewController.php#L32)) | public |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P1:200 P2:200 P3:200 P4:200 P5:200 P6:200 P7:200 |  |  |
+| GET | `about` | marketing.about | \Illuminate\Routing\ViewController@__invoke ([src](../../vendor/laravel/framework/src/Illuminate/Routing/ViewController.php#L30)) | public |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P1:200 P2:200 P3:200 P4:200 P5:200 P6:200 P7:200 |  |  |
 
 ## accounting
 
@@ -105,8 +105,8 @@ Role columns: `R1` Institution Owner, `R2` Institution Administrator, `R3` Branc
 | Verb | URI | Name | Action | Ctx | Checks | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 | R9 | R10 | R11 | R12 | R13 | Observed | Writes | Flags |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | POST | `api/v1/payments/callbacks/{key}` | payments.callbacks | Payments\ProviderCallbackController@__invoke ([src](../../app/Http/Controllers/Payments/ProviderCallbackController.php#L26)) | api |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |  | audit_logs, model:PayWebhookEvent, pay_transactions, pay_webhook_events | T L AU |
+| POST | `api/v1/communications/webhooks/sms` | communications.webhooks.sms | Notifications\NotificationWebhookController@sms ([src](../../app/Http/Controllers/Notifications/NotificationWebhookController.php#L12)) | api |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |  | notif_delivery_logs, notif_messages | T L |
 | GET | `api/v1/me` |  | Closure | tenant |  | m | m | m | m | m | m | m | m | m | m | m | m | m | P1:401 P2:500 P3:500 P4:500 P5:500 P6:500 P7:500 |  |  |
-| POST | `api/v1/communications/webhooks/sms` | communications.webhooks.sms | Notifications\NotificationWebhookController@sms ([src](../../app/Http/Controllers/Notifications/NotificationWebhookController.php#L12)) | tenant |  | m | m | m | m | m | m | m | m | m | m | m | m | m |  | notif_delivery_logs, notif_messages | T L |
 
 ## approvals
 
@@ -144,9 +144,9 @@ Role columns: `R1` Institution Owner, `R2` Institution Administrator, `R3` Branc
 | GET | `branches` | branches.index | Branches\BranchController@index ([src](../../app/Http/Controllers/Branches/BranchController.php#L27)) | tenant | branches.view | A | A | A | · | · | · | · | · | · | · | · | A | · | P1:302 P2:200 P3:200 P4:200 P5:200 P6:403 P7:403 |  |  |
 | GET | `branches/create` | branches.create | Branches\BranchController@create ([src](../../app/Http/Controllers/Branches/BranchController.php#L57)) | tenant | branches.create | A | A | · | · | · | · | · | · | · | · | · | · | · | P1:302 P2:200 P3:200 P4:200 P5:403 P6:403 P7:403 |  |  |
 | POST | `branches` | branches.store | Branches\BranchController@store ([src](../../app/Http/Controllers/Branches/BranchController.php#L71)) | tenant | branches.create | A | A | · | · | · | · | · | · | · | · | · | · | · |  |  | T |
-| GET | `branches/{branch}` | branches.show | Branches\BranchController@show ([src](../../app/Http/Controllers/Branches/BranchController.php#L102)) | tenant | branches.view | A | A | A | · | · | · | · | · | · | · | · | A | · | P1:302 P2:200 P3:404 P4:200 P5:200 P6:403 P7:403 |  |  |
-| GET | `branches/{branch}/edit` | branches.edit | Branches\BranchController@edit ([src](../../app/Http/Controllers/Branches/BranchController.php#L116)) | tenant | branches.update, branches.view | A | A | S | · | · | · | · | · | · | · | · | S | · | P1:302 P2:200 P3:404 P4:200 P5:403 P6:403 P7:403 |  |  |
-| PUT PATCH | `branches/{branch}` | branches.update | Branches\BranchController@update ([src](../../app/Http/Controllers/Branches/BranchController.php#L133)) | tenant | branches.update, branches.view | A | A | S | · | · | · | · | · | · | · | · | S | · |  |  |  |
+| GET | `branches/{branch}` | branches.show | Branches\BranchController@show ([src](../../app/Http/Controllers/Branches/BranchController.php#L103)) | tenant | branches.view | A | A | A | · | · | · | · | · | · | · | · | A | · | P1:302 P2:200 P3:404 P4:200 P5:200 P6:403 P7:403 |  |  |
+| GET | `branches/{branch}/edit` | branches.edit | Branches\BranchController@edit ([src](../../app/Http/Controllers/Branches/BranchController.php#L117)) | tenant | branches.update, branches.view | A | A | S | · | · | · | · | · | · | · | · | S | · | P1:302 P2:200 P3:404 P4:200 P5:403 P6:403 P7:403 |  |  |
+| PUT PATCH | `branches/{branch}` | branches.update | Branches\BranchController@update ([src](../../app/Http/Controllers/Branches/BranchController.php#L134)) | tenant | branches.update, branches.view | A | A | S | · | · | · | · | · | · | · | · | S | · |  |  |  |
 
 ## clients
 
@@ -212,7 +212,7 @@ Role columns: `R1` Institution Owner, `R2` Institution Administrator, `R3` Branc
 
 | Verb | URI | Name | Action | Ctx | Checks | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 | R9 | R10 | R11 | R12 | R13 | Observed | Writes | Flags |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| GET | `contact` | marketing.contact | \Illuminate\Routing\ViewController@__invoke ([src](../../vendor/laravel/framework/src/Illuminate/Routing/ViewController.php#L32)) | public |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P1:200 P2:200 P3:200 P4:200 P5:200 P6:200 P7:200 |  |  |
+| GET | `contact` | marketing.contact | \Illuminate\Routing\ViewController@__invoke ([src](../../vendor/laravel/framework/src/Illuminate/Routing/ViewController.php#L30)) | public |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P1:200 P2:200 P3:200 P4:200 P5:200 P6:200 P7:200 |  |  |
 | POST | `contact` | marketing.contact.submit | Marketing\ContactController@submit ([src](../../app/Http/Controllers/Marketing/ContactController.php#L16)) | public |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |  |  |  |
 
 ## dashboard
@@ -232,7 +232,7 @@ Role columns: `R1` Institution Owner, `R2` Institution Administrator, `R3` Branc
 
 | Verb | URI | Name | Action | Ctx | Checks | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 | R9 | R10 | R11 | R12 | R13 | Observed | Writes | Flags |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| GET | `features` | marketing.features | \Illuminate\Routing\ViewController@__invoke ([src](../../vendor/laravel/framework/src/Illuminate/Routing/ViewController.php#L32)) | public |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P1:200 P2:200 P3:200 P4:200 P5:200 P6:200 P7:200 |  |  |
+| GET | `features` | marketing.features | \Illuminate\Routing\ViewController@__invoke ([src](../../vendor/laravel/framework/src/Illuminate/Routing/ViewController.php#L30)) | public |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P1:200 P2:200 P3:200 P4:200 P5:200 P6:200 P7:200 |  |  |
 
 ## forgot-password
 
@@ -346,14 +346,14 @@ Role columns: `R1` Institution Owner, `R2` Institution Administrator, `R3` Branc
 
 | Verb | URI | Name | Action | Ctx | Checks | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 | R9 | R10 | R11 | R12 | R13 | Observed | Writes | Flags |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| GET | `login` | login | Auth\LoginController@create ([src](../../app/Http/Controllers/Auth/LoginController.php#L33)) | guest |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P1:200 P2:302 P3:302 P4:302 P5:302 P6:302 P7:302 |  |  |
-| POST | `login` | login.store | Auth\LoginController@store ([src](../../app/Http/Controllers/Auth/LoginController.php#L38)) | guest |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |  |  |  |
+| GET | `login` | login | Auth\LoginController@create ([src](../../app/Http/Controllers/Auth/LoginController.php#L39)) | guest |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P1:200 P2:302 P3:302 P4:302 P5:302 P6:302 P7:302 |  |  |
+| POST | `login` | login.store | Auth\LoginController@store ([src](../../app/Http/Controllers/Auth/LoginController.php#L44)) | guest |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |  |  |  |
 
 ## logout
 
 | Verb | URI | Name | Action | Ctx | Checks | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 | R9 | R10 | R11 | R12 | R13 | Observed | Writes | Flags |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| POST | `logout` | logout | Auth\LoginController@destroy ([src](../../app/Http/Controllers/Auth/LoginController.php#L76)) | authenticated |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |  |  |  |
+| POST | `logout` | logout | Auth\LoginController@destroy ([src](../../app/Http/Controllers/Auth/LoginController.php#L94)) | authenticated |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |  |  |  |
 
 ## notifications
 
@@ -739,18 +739,23 @@ Role columns: `R1` Institution Owner, `R2` Institution Administrator, `R3` Branc
 
 | Verb | URI | Name | Action | Ctx | Checks | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 | R9 | R10 | R11 | R12 | R13 | Observed | Writes | Flags |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| GET | `pricing` | marketing.pricing | \Illuminate\Routing\ViewController@__invoke ([src](../../vendor/laravel/framework/src/Illuminate/Routing/ViewController.php#L32)) | public |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P1:200 P2:200 P3:200 P4:200 P5:200 P6:200 P7:200 |  |  |
+| GET | `pricing` | marketing.pricing | \Illuminate\Routing\ViewController@__invoke ([src](../../vendor/laravel/framework/src/Illuminate/Routing/ViewController.php#L30)) | public |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P1:200 P2:200 P3:200 P4:200 P5:200 P6:200 P7:200 |  |  |
 
 ## privacy
 
 | Verb | URI | Name | Action | Ctx | Checks | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 | R9 | R10 | R11 | R12 | R13 | Observed | Writes | Flags |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| GET | `privacy` | privacy | \Illuminate\Routing\ViewController@__invoke ([src](../../vendor/laravel/framework/src/Illuminate/Routing/ViewController.php#L32)) | guest |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P1:200 P2:302 P3:302 P4:302 P5:302 P6:302 P7:302 |  |  |
+| GET | `privacy` | privacy | \Illuminate\Routing\ViewController@__invoke ([src](../../vendor/laravel/framework/src/Illuminate/Routing/ViewController.php#L30)) | guest |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P1:200 P2:302 P3:302 P4:302 P5:302 P6:302 P7:302 |  |  |
 
 ## profile
 
 | Verb | URI | Name | Action | Ctx | Checks | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 | R9 | R10 | R11 | R12 | R13 | Observed | Writes | Flags |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| GET | `profile/two-factor` | profile.two-factor | Auth\TwoFactorController@show ([src](../../app/Http/Controllers/Auth/TwoFactorController.php#L23)) | authenticated |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P1:? P2:? P3:? P4:? P5:? P6:? P7:? |  |  |
+| POST | `profile/two-factor` | profile.two-factor.store | Auth\TwoFactorController@store ([src](../../app/Http/Controllers/Auth/TwoFactorController.php#L38)) | authenticated |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |  | sys_users |  |
+| POST | `profile/two-factor/confirm` | profile.two-factor.confirm | Auth\TwoFactorController@confirm ([src](../../app/Http/Controllers/Auth/TwoFactorController.php#L51)) | authenticated |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |  | sys_users |  |
+| POST | `profile/two-factor/recovery-codes` | profile.two-factor.recovery-codes | Auth\TwoFactorController@recoveryCodes ([src](../../app/Http/Controllers/Auth/TwoFactorController.php#L64)) | authenticated |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |  | sys_users |  |
+| DELETE | `profile/two-factor` | profile.two-factor.destroy | Auth\TwoFactorController@destroy ([src](../../app/Http/Controllers/Auth/TwoFactorController.php#L75)) | authenticated |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |  | sys_users | T L |
 | GET | `profile` | profile.show | Auth\ProfileController@show ([src](../../app/Http/Controllers/Auth/ProfileController.php#L21)) | authenticated |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P1:302 P2:200 P3:200 P4:200 P5:200 P6:200 P7:200 |  |  |
 | GET | `profile/edit` | profile.edit | Auth\ProfileController@edit ([src](../../app/Http/Controllers/Auth/ProfileController.php#L31)) | authenticated |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P1:302 P2:200 P3:200 P4:200 P5:200 P6:200 P7:200 |  |  |
 | PATCH | `profile` | profile.update | Auth\ProfileController@update ([src](../../app/Http/Controllers/Auth/ProfileController.php#L41)) | authenticated |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |  |  |  |
@@ -855,7 +860,7 @@ Role columns: `R1` Institution Owner, `R2` Institution Administrator, `R3` Branc
 
 | Verb | URI | Name | Action | Ctx | Checks | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 | R9 | R10 | R11 | R12 | R13 | Observed | Writes | Flags |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| GET | `solutions` | marketing.solutions | \Illuminate\Routing\ViewController@__invoke ([src](../../vendor/laravel/framework/src/Illuminate/Routing/ViewController.php#L32)) | public |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P1:200 P2:200 P3:200 P4:200 P5:200 P6:200 P7:200 |  |  |
+| GET | `solutions` | marketing.solutions | \Illuminate\Routing\ViewController@__invoke ([src](../../vendor/laravel/framework/src/Illuminate/Routing/ViewController.php#L30)) | public |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P1:200 P2:200 P3:200 P4:200 P5:200 P6:200 P7:200 |  |  |
 
 ## storage
 
@@ -868,7 +873,7 @@ Role columns: `R1` Institution Owner, `R2` Institution Administrator, `R3` Branc
 
 | Verb | URI | Name | Action | Ctx | Checks | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 | R9 | R10 | R11 | R12 | R13 | Observed | Writes | Flags |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| GET POST PUT PATCH DELETE OPTIONS QUERY | `tenant/dashboard` | dashboard | \Illuminate\Routing\RedirectController@__invoke ([src](../../vendor/laravel/framework/src/Illuminate/Routing/RedirectController.php#L19)) | tenant |  | m | m | m | m | m | m | m | m | m | m | m | m | m | P1:302 P2:302 P3:302 P4:302 P5:302 P6:302 P7:302 |  |  |
+| GET | `tenant/dashboard` | dashboard | Illuminate\Routing\RedirectController@__invoke ([src](../../vendor/laravel/framework/src/Illuminate/Routing/RedirectController.php#L17)) | tenant |  | m | m | m | m | m | m | m | m | m | m | m | m | m | P1:302 P2:302 P3:302 P4:302 P5:302 P6:302 P7:302 |  |  |
 
 ## tenant/integrations
 
@@ -923,19 +928,20 @@ Role columns: `R1` Institution Owner, `R2` Institution Administrator, `R3` Branc
 
 | Verb | URI | Name | Action | Ctx | Checks | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 | R9 | R10 | R11 | R12 | R13 | Observed | Writes | Flags |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| GET | `terms` | terms | \Illuminate\Routing\ViewController@__invoke ([src](../../vendor/laravel/framework/src/Illuminate/Routing/ViewController.php#L32)) | guest |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P1:200 P2:302 P3:302 P4:302 P5:302 P6:302 P7:302 |  |  |
+| GET | `terms` | terms | \Illuminate\Routing\ViewController@__invoke ([src](../../vendor/laravel/framework/src/Illuminate/Routing/ViewController.php#L30)) | guest |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P1:200 P2:302 P3:302 P4:302 P5:302 P6:302 P7:302 |  |  |
 
 ## testimonials
 
 | Verb | URI | Name | Action | Ctx | Checks | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 | R9 | R10 | R11 | R12 | R13 | Observed | Writes | Flags |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| GET | `testimonials` | marketing.testimonials | \Illuminate\Routing\ViewController@__invoke ([src](../../vendor/laravel/framework/src/Illuminate/Routing/ViewController.php#L32)) | public |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P1:200 P2:200 P3:200 P4:200 P5:200 P6:200 P7:200 |  |  |
+| GET | `testimonials` | marketing.testimonials | \Illuminate\Routing\ViewController@__invoke ([src](../../vendor/laravel/framework/src/Illuminate/Routing/ViewController.php#L30)) | public |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P1:200 P2:200 P3:200 P4:200 P5:200 P6:200 P7:200 |  |  |
 
 ## two-factor
 
 | Verb | URI | Name | Action | Ctx | Checks | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 | R9 | R10 | R11 | R12 | R13 | Observed | Writes | Flags |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| GET | `two-factor` | two-factor.challenge | \Illuminate\Routing\ViewController@__invoke ([src](../../vendor/laravel/framework/src/Illuminate/Routing/ViewController.php#L32)) | authenticated |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P1:302 P2:200 P3:200 P4:200 P5:200 P6:200 P7:200 |  |  |
+| GET | `two-factor` | two-factor.challenge | Auth\LoginController@twoFactorCreate ([src](../../app/Http/Controllers/Auth/LoginController.php#L106)) | guest |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P1:302 P2:200 P3:200 P4:200 P5:200 P6:200 P7:200 |  |  |
+| POST | `two-factor` | two-factor.challenge.store | Auth\LoginController@twoFactorStore ([src](../../app/Http/Controllers/Auth/LoginController.php#L115)) | guest |  | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |  | sys_users | T L |
 
 ## up
 
@@ -957,9 +963,9 @@ Role columns: `R1` Institution Owner, `R2` Institution Administrator, `R3` Branc
 | GET | `users` | users.index | Users\UserController@index ([src](../../app/Http/Controllers/Users/UserController.php#L31)) | tenant | users.view | A | A | A | · | · | · | · | · | · | · | · | · | · | P1:302 P2:200 P3:200 P4:200 P5:200 P6:200 P7:403 |  |  |
 | GET | `users/create` | users.create | Users\UserController@create ([src](../../app/Http/Controllers/Users/UserController.php#L75)) | tenant | users.create | A | A | · | · | · | · | · | · | · | · | · | · | · | P1:302 P2:200 P3:200 P4:200 P5:403 P6:403 P7:403 |  |  |
 | POST | `users` | users.store | Users\UserController@store ([src](../../app/Http/Controllers/Users/UserController.php#L90)) | tenant | users.create | A | A | · | · | · | · | · | · | · | · | · | · | · |  | model:BranchUserAssignment, model:SysUserRole, model:TenantUser, model:User | T |
-| GET | `users/{user}` | users.show | Users\UserController@show ([src](../../app/Http/Controllers/Users/UserController.php#L132)) | tenant | users.view | A | A | A | · | · | · | · | · | · | · | · | · | · | P1:302 P2:500 P3:500 P4:404 P5:404 P6:404 P7:403 |  |  |
-| GET | `users/{user}/edit` | users.edit | Users\UserController@edit ([src](../../app/Http/Controllers/Users/UserController.php#L175)) | tenant | users.update | A | A | · | · | · | · | · | · | · | · | · | · | · | P1:302 P2:200 P3:200 P4:404 P5:403 P6:403 P7:403 |  |  |
-| PUT PATCH | `users/{user}` | users.update | Users\UserController@update ([src](../../app/Http/Controllers/Users/UserController.php#L214)) | tenant | users.update | A | A | · | · | · | · | · | · | · | · | · | · | · |  | model:BranchUserAssignment, model:SysUserRole | T |
+| GET | `users/{user}` | users.show | Users\UserController@show ([src](../../app/Http/Controllers/Users/UserController.php#L133)) | tenant | users.view | A | A | A | · | · | · | · | · | · | · | · | · | · | P1:302 P2:500 P3:500 P4:404 P5:404 P6:404 P7:403 |  |  |
+| GET | `users/{user}/edit` | users.edit | Users\UserController@edit ([src](../../app/Http/Controllers/Users/UserController.php#L176)) | tenant | users.update | A | A | · | · | · | · | · | · | · | · | · | · | · | P1:302 P2:200 P3:200 P4:404 P5:403 P6:403 P7:403 |  |  |
+| PUT PATCH | `users/{user}` | users.update | Users\UserController@update ([src](../../app/Http/Controllers/Users/UserController.php#L215)) | tenant | users.update | A | A | · | · | · | · | · | · | · | · | · | · | · |  | model:BranchUserAssignment, model:SysUserRole | T |
 | GET | `users/role-assignments` | users.role-assignments.index | Users\UserRoleAssignmentController@index ([src](../../app/Http/Controllers/Users/UserRoleAssignmentController.php#L11)) | tenant | roles.view, users.assign_roles | A | A | · | · | · | · | · | · | · | · | · | · | · | P1:302 P2:500 P3:500 P4:500 P5:500 P6:500 P7:403 |  |  |
 | POST | `users/role-assignments` | users.role-assignments.store | Users\UserRoleAssignmentController@store ([src](../../app/Http/Controllers/Users/UserRoleAssignmentController.php#L17)) | tenant | users.assign_roles | A | A | · | · | · | · | · | · | · | · | · | · | · |  | audit_logs | T L AU |
 | DELETE | `users/role-assignments/{assignment}` | users.role-assignments.destroy | Users\UserRoleAssignmentController@destroy ([src](../../app/Http/Controllers/Users/UserRoleAssignmentController.php#L22)) | tenant | users.assign_roles | A | A | · | · | · | · | · | · | · | · | · | · | · |  | audit_logs | T L AU |

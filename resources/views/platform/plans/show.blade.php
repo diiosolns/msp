@@ -8,7 +8,7 @@
     <div class="col-lg-7"><div class="card"><div class="card-header"><h3 class="card-title">Plan Overview</h3></div><div class="card-body"><dl class="row">
         <dt class="col-sm-5">Status</dt><dd class="col-sm-7"><span class="badge {{ $plan->is_active ? 'bg-success-lt' : 'bg-secondary-lt' }}">{{ $plan->is_active ? 'Active' : 'Inactive' }}</span></dd>
         <dt class="col-sm-5">Description</dt><dd class="col-sm-7">{{ $plan->description ?: '—' }}</dd>
-        <dt class="col-sm-5">Price</dt><dd class="col-sm-7">{{ $plan->currency_code }} {{ number_format((float) $plan->price, 2) }}</dd>
+        <dt class="col-sm-5">Price</dt><dd class="col-sm-7">{{ $plan->currency_code }} {{ \App\Support\Ui\Money::text($plan->price, 2) }}</dd>
         <dt class="col-sm-5">Billing Cycle</dt><dd class="col-sm-7">{{ ucfirst(str_replace('_', ' ', $plan->billing_cycle)) }}</dd>
         <dt class="col-sm-5">Max Branches</dt><dd class="col-sm-7">{{ $plan->max_branches }}</dd>
         <dt class="col-sm-5">Max Users</dt><dd class="col-sm-7">{{ $plan->max_users }}</dd>

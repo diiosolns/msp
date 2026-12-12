@@ -17,6 +17,6 @@ Route::name('marketing.')->group(function () {
     //Route::view('/contact', 'marketing.contact')->name('marketing.contact');
     Route::post('/contact', [ContactController::class, 'submit'])
         ->name('contact.submit')
-        ->middleware('throttle:5,60');
+        ->middleware('throttle:5,60,contact.submit|');
 
 });

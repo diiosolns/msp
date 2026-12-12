@@ -20,9 +20,9 @@
             <dt class="col-sm-4">Last Updated</dt><dd class="col-sm-8">{{ $record->updated_at?->format('d M Y, H:i') ?? '—' }}</dd>
         </dl></div></div></div>
         <div class="col-lg-4"><div class="card h-100"><div class="card-header"><h3 class="card-title">Lending Terms</h3></div><div class="card-body"><dl class="mb-0">
-            <dt class="text-secondary">Principal Range ({{ $record->currency_code }})</dt><dd class="fw-semibold mb-3">{{ number_format((float)$record->min_principal, 2) }} – {{ number_format((float)$record->max_principal, 2) }}</dd>
+            <dt class="text-secondary">Principal Range ({{ $record->currency_code }})</dt><dd class="fw-semibold mb-3">{{ \App\Support\Ui\Money::text($record->min_principal, 2) }} – {{ \App\Support\Ui\Money::text($record->max_principal, 2) }}</dd>
             <dt class="text-secondary">Term Range</dt><dd class="fw-semibold mb-3">{{ $record->min_term }} – {{ $record->max_term }} {{ $record->term_unit }}</dd>
-            <dt class="text-secondary">Annual Interest Rate</dt><dd class="fw-semibold mb-3">{{ number_format((float)$record->annual_interest_rate, 2) }}%</dd>
+            <dt class="text-secondary">Annual Interest Rate</dt><dd class="fw-semibold mb-3">{{ \App\Support\Ui\Money::text($record->annual_interest_rate, 2) }}%</dd>
             <dt class="text-secondary">Interest Method</dt><dd class="mb-3">{{ ucwords(str_replace('_', ' ', $record->interest_method)) }}</dd>
             <dt class="text-secondary">Repayment Frequency</dt><dd class="mb-3">{{ ucfirst($record->repayment_frequency) }}</dd>
             <dt class="text-secondary">Grace Period</dt><dd class="mb-3">{{ $record->grace_period_days }} days</dd>
@@ -40,7 +40,7 @@
             <thead><tr><th>Fee Code / Name</th><th>Calculation</th><th>Charge Event</th><th>GL Account</th><th>Refundable</th><th>Status</th></tr></thead><tbody>
             @forelse($record->loanProductFees as $fee)
                 <tr><td><div class="fw-semibold">{{ $fee->name }}</div><div class="text-secondary small">{{ $fee->fee_code }}</div></td>
-                    <td>@if($fee->calculation_method === 'percentage'){{ number_format((float)$fee->percentage, 2) }}% @else {{ number_format((float)$fee->amount, 2) }} {{ $record->currency_code }} @endif</td>
+                    <td>@if($fee->calculation_method === 'percentage'){{ \App\Support\Ui\Money::text($fee->percentage, 2) }}% @else {{ \App\Support\Ui\Money::text($fee->amount, 2) }} {{ $record->currency_code }} @endif</td>
                     <td>{{ ucfirst($fee->charge_event) }}</td>
                     <td>@if($fee->gl_account_id && $accountsById->has($fee->gl_account_id)){{ $accountsById->get($fee->gl_account_id)->account_code }} — {{ $accountsById->get($fee->gl_account_id)->account_name }}@else — @endif</td>
                     <td>{{ $fee->is_refundable ? 'Yes' : 'No' }}</td>

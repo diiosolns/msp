@@ -20,7 +20,7 @@
                         <div class="text-secondary small">{{ ucwords(str_replace('_',' ',$field)) }}</div>
                         <div class="fw-medium text-break">
                             @if(in_array($field,['amount','tax_amount','total_debit','total_credit','opening_debit','opening_credit','period_debit','period_credit','closing_debit','closing_credit','exchange_rate'],true))
-                                {{ number_format((float)$value,$field==='exchange_rate'?8:4) }}
+                                {{ \App\Support\Ui\Money::text($value, $field==='exchange_rate'?8:4) }}
                             @else {{ is_scalar($value)?($value===''?'—':($value??'—')):'—' }} @endif
                         </div>
                     </div>

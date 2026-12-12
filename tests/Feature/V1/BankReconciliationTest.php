@@ -210,9 +210,11 @@ final class BankReconciliationTest extends MariaDbTestCase
         foreach (['b2acc', 'outsider'] as $who) {
             $this->as($who)->get(route('accounting.bank-reconciliations.show', $feb))->assertNotFound();
             $this->as($who)->get(route('accounting.bank-reconciliations.index'))->assertDontSee('Operating account');
-            $this->as($who)->get(route('accounting.bank-reconciliations.export', $feb))->assertStatus($who === 'outsider' ? 403 : 403);
-            $this->as($who)->post(route('accounting.bank-reconciliations.approve', $feb), ['lock_version' => 0])->assertStatus(403);
-            $this->as($who)->post(route('accounting.bank-reconciliations.investigate', $feb), ['kind' => 'statement', 'item_id' => 1, 'note' => 'peek'])->assertStatus(403);
+            // Another institution's id is unknown (404, V1-D96); another branch of the same institution is refused (403).
+            $refused = $who === 'outsider' ? 404 : 403;
+            $this->as($who)->get(route('accounting.bank-reconciliations.export', $feb))->assertStatus($refused);
+            $this->as($who)->post(route('accounting.bank-reconciliations.approve', $feb), ['lock_version' => 0])->assertStatus($refused);
+            $this->as($who)->post(route('accounting.bank-reconciliations.investigate', $feb), ['kind' => 'statement', 'item_id' => 1, 'note' => 'peek'])->assertStatus($refused);
         }
         // The other branch cannot import against this branch's bank account.
         $this->as('b2acc')->post(route('accounting.bank-reconciliations.store'), ['bank_account_id' => $this->bankAccount, 'period_start' => '2026-03-01',

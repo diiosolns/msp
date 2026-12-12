@@ -27,10 +27,10 @@
                                 <td><a class="text-reset fw-semibold" href="{{ route('loans.penalties.show', $record->id) }}">#{{ $record->id }}</a></td>
                                 <td>{{ $record->loan->loan_number ?? "—" }}</td>
                                 <td>{{ $record->rule_code }}</td>
-                                <td>{{ number_format((float) $record->assessed_amount, 2) }}</td>
-                                <td>{{ number_format((float) $record->waived_amount, 2) }}</td>
-                                <td>{{ number_format((float) $record->paid_amount, 2) }}</td>
-                                <td>{{ number_format(max(0,(float) $record->assessed_amount - (float) $record->waived_amount - (float) $record->paid_amount), 2) }}</td>
+                                <td>{{ \App\Support\Ui\Money::text($record->assessed_amount, 2) }}</td>
+                                <td>{{ \App\Support\Ui\Money::text($record->waived_amount, 2) }}</td>
+                                <td>{{ \App\Support\Ui\Money::text($record->paid_amount, 2) }}</td>
+                                <td>{{ \App\Support\Ui\Money::text(\App\Support\Money\Decimal::fmt(\App\Support\Money\Decimal::max('0', \App\Support\Money\Decimal::sub($record->assessed_amount, $record->waived_amount, $record->paid_amount))), 2) }}</td>
                                 <td><span class="badge bg-secondary-lt">{{ ucfirst($record->status) }}</span></td>
                 <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ route('loans.penalties.show', $record->id) }}">View</a></td></tr>
             @empty<tr><td colspan="10" class="text-center text-secondary py-4">No matching records found.</td></tr>@endforelse</tbody>
