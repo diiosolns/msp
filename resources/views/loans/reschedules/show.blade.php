@@ -37,7 +37,7 @@
             @endforeach
         </tbody></table></div><div class="card-footer text-secondary">Terms are proposed until the reschedule status becomes Effective.</div></div></div>
         <div class="col-12"><div class="card"><div class="card-header"><h3 class="card-title">Current repayment schedule</h3></div><div class="table-responsive"><table class="table table-vcenter card-table"><thead><tr><th>Installment</th><th>Due date</th><th>Principal due</th><th>Interest due</th><th>Status</th><th></th></tr></thead><tbody>
-            @forelse($schedule as $row)<tr><td>#{{ $row->installment_number }}</td><td>{{ $row->due_date }}</td><td>{{ $loan->currency_code }} {{ number_format((float)$row->principal_due, 2) }}</td><td>{{ number_format((float)$row->interest_due, 2) }}</td><td>{{ ucfirst(str_replace('_', ' ', $row->status)) }}</td><td class="text-end">@if(Route::has('loans.schedules.show'))<a href="{{ route('loans.schedules.show', $row->id) }}">View</a>@endif</td></tr>
+            @forelse($schedule as $row)<tr><td>#{{ $row->installment_number }}</td><td>{{ $row->due_date }}</td><td>{{ $loan->currency_code }} {{ \App\Support\Ui\Money::text($row->principal_due, 2) }}</td><td>{{ \App\Support\Ui\Money::text($row->interest_due, 2) }}</td><td>{{ ucfirst(str_replace('_', ' ', $row->status)) }}</td><td class="text-end">@if(Route::has('loans.schedules.show'))<a href="{{ route('loans.schedules.show', $row->id) }}">View</a>@endif</td></tr>
             @empty<tr><td colspan="6" class="text-center text-secondary py-4">No installments found.</td></tr>@endforelse
         </tbody></table></div><div class="card-footer">{{ $schedule->links() }}</div></div></div>
     </div>

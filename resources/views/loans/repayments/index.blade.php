@@ -11,7 +11,7 @@
         <div class="col-sm-6 col-lg-3"><div class="card card-body"><div class="text-secondary">Matching records</div><div class="h1 mb-0">{{ number_format($summary['total']) }}</div></div></div>
         <div class="col-sm-6 col-lg-3"><div class="card card-body"><div class="text-secondary">Pending</div><div class="h1 mb-0">{{ number_format($summary['pending']) }}</div></div></div>
         <div class="col-sm-6 col-lg-3"><div class="card card-body"><div class="text-secondary">Posted</div><div class="h1 mb-0">{{ number_format($summary['posted']) }}</div></div></div>
-        <div class="col-sm-6 col-lg-3"><div class="card card-body"><div class="text-secondary">Posted receipts by currency</div>@forelse($summary['amounts'] as $row)<div class="fw-bold">{{ $row->currency_code }} {{ number_format((float)$row->total_amount, 2) }}</div>@empty<div>—</div>@endforelse</div></div>
+        <div class="col-sm-6 col-lg-3"><div class="card card-body"><div class="text-secondary">Posted receipts by currency</div>@forelse($summary['amounts'] as $row)<div class="fw-bold">{{ $row->currency_code }} {{ \App\Support\Ui\Money::text($row->total_amount, 2) }}</div>@empty<div>—</div>@endforelse</div></div>
     </div>
     <div class="card mb-3"><div class="card-body"><form method="GET" action="{{ route('loans.repayments.index') }}" class="row g-2 align-items-end">
         <div class="col-md-3"><label class="form-label">Receipt / Loan Number</label><input type="search" name="search" class="form-control" value="{{ request('search') }}" maxlength="120"></div>
@@ -28,7 +28,7 @@
         <tr><td><a class="fw-semibold" href="{{ route('loans.repayments.show', $record->id) }}">{{ $record->receipt_number }}</a></td>
         <td>{{ $record->loan?->loan_number ?? '—' }}</td><td>{{ $client?->business_name ?: trim(($client?->first_name ?? '').' '.($client?->last_name ?? '')) ?: '—' }}</td>
         <td class="text-nowrap">{{ $record->received_at?->format('d M Y H:i') ?? '—' }}</td><td>{{ ucwords(str_replace('_',' ',$record->payment_method)) }}</td>
-        <td class="text-end text-nowrap">{{ $record->currency_code }} {{ number_format((float)$record->amount, 4) }}</td>
+        <td class="text-end text-nowrap">{{ $record->currency_code }} {{ \App\Support\Ui\Money::text($record->amount, 4) }}</td>
         <td><span class="badge {{ $record->status==='posted' ? 'bg-green-lt' : ($record->status==='pending' ? 'bg-yellow-lt' : 'bg-secondary-lt') }}">{{ ucfirst($record->status) }}</span></td>
         <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ route('loans.repayments.show', $record->id) }}">View</a></td></tr>
         @empty<tr><td colspan="8" class="text-center text-secondary py-5">No repayments match your filters.</td></tr>@endforelse

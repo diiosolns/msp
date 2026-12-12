@@ -9,7 +9,7 @@
         <option value="">Select submitted application</option>
         @foreach($applications as $application)
           <option value="{{ $application->id }}" @selected((string)old('application_id', $selectedApplicationId ?? '') === (string)$application->id)>
-            {{ $application->application_number }} — {{ trim(($application->client?->first_name ?? '').' '.($application->client?->last_name ?? '')) ?: ($application->client?->business_name ?? 'Client #'.$application->client_id) }} — {{ number_format((float)$application->requested_amount, 2) }}
+            {{ $application->application_number }} — {{ trim(($application->client?->first_name ?? '').' '.($application->client?->last_name ?? '')) ?: ($application->client?->business_name ?? 'Client #'.$application->client_id) }} — {{ \App\Support\Ui\Money::text($application->requested_amount, 2) }}
           </option>
         @endforeach
       </select><div class="form-hint">Only submitted or under-review applications without an existing appraisal or approval decision are listed (up to 500).</div>

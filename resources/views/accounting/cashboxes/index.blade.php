@@ -14,7 +14,7 @@
             <tbody>@forelse($records as $record)<tr>
                 <td class="fw-semibold">{{ $record->code }}</td><td>{{ $record->name }}</td><td>{{ $record->branch?->name ?? '—' }}</td>
                 <td>{{ $record->glAccount?->account_code ?? '—' }}</td><td>{{ $record->custodianUser?->name ?? 'Not assigned' }}</td>
-                <td class="text-end">{{ number_format((float)$record->opening_balance,4) }}</td>
+                <td class="text-end">{{ \App\Support\Ui\Money::text($record->opening_balance, 4) }}</td>
                 <td><span class="badge bg-{{ $record->status==='active'?'green':'secondary' }}-lt">{{ ucfirst($record->status) }}</span></td>
                 <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ route('accounting.cashboxes.show',$record->id) }}">View</a></td>
             </tr>@empty<tr><td colspan="8" class="text-center text-secondary py-4">No cashboxes found.</td></tr>@endforelse</tbody>

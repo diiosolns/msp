@@ -12,12 +12,12 @@
 <div class="page-body"><div class="container-xl">
 @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
 <div class="row row-cards"><div class="col-lg-8"><div class="card mb-3"><div class="card-header"><h3 class="card-title">Financial assessment</h3></div><div class="card-body"><div class="row g-4">
-  <div class="col-sm-6"><div class="text-secondary">Monthly income</div><div class="fw-semibold">{{ number_format((float)$record->income, 2) }}</div></div>
-  <div class="col-sm-6"><div class="text-secondary">Monthly expenses</div><div class="fw-semibold">{{ number_format((float)$record->expenses, 2) }}</div></div>
-  <div class="col-sm-6"><div class="text-secondary">Existing monthly debt payments</div><div class="fw-semibold">{{ number_format((float)$record->existing_debt, 2) }}</div></div>
-  <div class="col-sm-6"><div class="text-secondary">Existing debt service ratio</div><div class="fw-semibold">{{ $record->debt_service_ratio === null ? 'Not available' : number_format((float)$record->debt_service_ratio, 2).'%' }}</div></div>
-  <div class="col-sm-6"><div class="text-secondary">Requested amount</div><div class="fw-semibold">{{ number_format((float)($app?->requested_amount ?? 0), 2) }}</div></div>
-  <div class="col-sm-6"><div class="text-secondary">Recommended amount</div><div class="fw-semibold">{{ number_format((float)$record->recommended_amount, 2) }}</div></div>
+  <div class="col-sm-6"><div class="text-secondary">Monthly income</div><div class="fw-semibold">{{ \App\Support\Ui\Money::text($record->income, 2) }}</div></div>
+  <div class="col-sm-6"><div class="text-secondary">Monthly expenses</div><div class="fw-semibold">{{ \App\Support\Ui\Money::text($record->expenses, 2) }}</div></div>
+  <div class="col-sm-6"><div class="text-secondary">Existing monthly debt payments</div><div class="fw-semibold">{{ \App\Support\Ui\Money::text($record->existing_debt, 2) }}</div></div>
+  <div class="col-sm-6"><div class="text-secondary">Existing debt service ratio</div><div class="fw-semibold">{{ $record->debt_service_ratio === null ? 'Not available' : \App\Support\Ui\Money::text($record->debt_service_ratio, 2).'%' }}</div></div>
+  <div class="col-sm-6"><div class="text-secondary">Requested amount</div><div class="fw-semibold">{{ \App\Support\Ui\Money::text($app?->requested_amount ?? 0, 2) }}</div></div>
+  <div class="col-sm-6"><div class="text-secondary">Recommended amount</div><div class="fw-semibold">{{ \App\Support\Ui\Money::text($record->recommended_amount, 2) }}</div></div>
   <div class="col-12"><div class="text-secondary">Recommendation</div><div class="fw-semibold">{{ $labels[$record->recommendation] ?? ucfirst(str_replace('_',' ',$record->recommendation)) }}</div></div>
   <div class="col-12"><div class="text-secondary mb-1">Assessment findings / notes</div><div class="border rounded p-3" style="white-space:pre-wrap">{{ $record->notes ?: 'No additional notes provided.' }}</div></div>
 </div></div></div><div class="alert alert-info">The debt service ratio shown uses existing monthly debt payments divided by monthly income. It does not include the proposed loan repayment.</div></div>

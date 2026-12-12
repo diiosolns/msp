@@ -41,7 +41,7 @@ final class TenantIsolationTest extends MariaDbTestCase
             'status' => 'active', 'created_at' => now(), 'updated_at' => now()]);
         $this->openYear($this->other->id);
         $tables = array_map(fn ($r) => array_values((array) $r)[0], DB::select('SHOW TABLES'));
-        foreach (array_unique(self::CONTEXT_TABLES) as $table) {
+        foreach (array_unique(self::contextTables()) as $table) {
             if ($table !== 'sys_users' && DB::table($table)->where('tenant_id', $victim)->doesntExist()) {
                 $this->syntheticRow($table, $victim);
             }
@@ -54,6 +54,7 @@ final class TenantIsolationTest extends MariaDbTestCase
         $refused = 0;
         $skipped = [];
         $leaks = [];
+        $validatedFirst = [];
         foreach (app('router')->getRoutes()->getRoutes() as $route) {
             if (!in_array(ResolveTenant::class, app("router")->gatherRouteMiddleware($route), true) || !str_contains($route->uri(), '{')) {
                 continue;
@@ -72,6 +73,10 @@ final class TenantIsolationTest extends MariaDbTestCase
                 $record = $this->targetRow($route, $path);
                 for ($round = 0; $round < 6; $round++) {
                     $response = $this->asMember($outsider, $this->other->id)->call($method, '/' . $path, $payload);
+                    // V1-D96: the empty first request is already refused; validation never runs for a foreign id.
+                    if ($round === 0 && !in_array($response->getStatusCode(), [403, 404], true)) {
+                        $validatedFirst[] = "{$method} /{$path} ({$route->getName()}) → {$response->getStatusCode()}";
+                    }
                     $missingFields = $response->getStatusCode() === 302 ? $this->validationKeys() : [];
                     $next = $payload;
                     foreach ($missingFields as $field) {
@@ -95,6 +100,7 @@ final class TenantIsolationTest extends MariaDbTestCase
 
         fwrite(STDERR, "\nTenantIsolation: {$refused} cross-tenant calls refused; " . count($skipped) . " routes without a P5 record to aim at\n  " . implode("\n  ", $skipped) . "\n");
         $this->assertSame([], $leaks, "Cross-tenant calls that were not refused:\n" . implode("\n", $leaks));
+        $this->assertSame([], $validatedFirst, "Cross-tenant calls answered before the record check (V1-D96):\n" . implode("\n", $validatedFirst));
         $this->assertGreaterThanOrEqual(210, $refused, 'The sweep reached too few routes to count as coverage.');
     }
 

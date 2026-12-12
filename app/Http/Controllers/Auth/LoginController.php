@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Services\Auth\TwoFactorService;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,6 +23,8 @@ use Illuminate\View\View;
  * GET  /login  -> create  (guest)
  * POST /login  -> store   (guest)
  * POST /logout -> destroy (auth)
+ * GET  /two-factor -> twoFactorCreate (guest, only with a pending sign-in)
+ * POST /two-factor -> twoFactorStore  (guest)
  *
  * Tenant membership/authorization must also be enforced by tenant middleware
  * and policies. Authentication by itself does not grant tenant access.
@@ -29,6 +33,8 @@ class LoginController extends Controller
 {
     private const MAX_ATTEMPTS = 5;
     private const LOCKOUT_SECONDS = 60;
+    private const TWO_FACTOR_SECONDS = 300;
+    private const PENDING = 'login.two_factor';
 
     public function create(): View
     {
@@ -64,6 +70,18 @@ class LoginController extends Controller
         }
 
         RateLimiter::clear($key);
+
+        // V1-D10: with two-factor sign-in on, the password alone does not sign in. The session only remembers who
+        // passed the password step, for five minutes, until a current code or a recovery code is entered.
+        if ($user instanceof User && app(TwoFactorService::class)->enabled($user)) {
+            $remember = $request->boolean('remember');
+            Auth::guard()->logoutCurrentDevice();
+            $request->session()->regenerate();
+            $request->session()->put(self::PENDING, ['id' => $user->id, 'remember' => $remember, 'expires' => time() + self::TWO_FACTOR_SECONDS]);
+
+            return redirect()->route('two-factor.challenge');
+        }
+
         $request->session()->regenerate();
         $this->recordSuccessfulLogin($user, $request);
 
@@ -83,6 +101,61 @@ class LoginController extends Controller
         Log::info('User logged out', ['user_id' => $userId, 'ip' => $request->ip()]);
 
         return redirect()->route('login')->with('status', 'You have been signed out.');
+    }
+
+    public function twoFactorCreate(Request $request): View|RedirectResponse
+    {
+        if (! $this->pendingTwoFactor($request)) {
+            return redirect()->route('login')->withErrors(['email' => 'Sign in with your email and password first.']);
+        }
+
+        return view('auth.two-factor');
+    }
+
+    public function twoFactorStore(Request $request, TwoFactorService $twoFactor): RedirectResponse
+    {
+        $pending = $this->pendingTwoFactor($request);
+        if (! $pending) {
+            return redirect()->route('login')->withErrors(['email' => 'The sign-in took too long. Enter your email and password again.']);
+        }
+        $request->validate(['code' => ['nullable', 'string', 'max:10'], 'recovery_code' => ['nullable', 'string', 'max:20']]);
+
+        $key = 'two-factor:'.$pending['id'];
+        if (RateLimiter::tooManyAttempts($key, self::MAX_ATTEMPTS)) {
+            throw ValidationException::withMessages(['code' => 'Too many attempts. Try again in '.RateLimiter::availableIn($key).' seconds.']);
+        }
+        $user = User::query()->find($pending['id']);
+        $ok = $user && ($user->status ?? null) === 'active' && (
+            filled($request->input('code')) ? $twoFactor->consumeCode($user, (string) $request->input('code'))
+                : (filled($request->input('recovery_code')) && $twoFactor->consumeRecoveryCode($user, (string) $request->input('recovery_code'))));
+        if (! $ok) {
+            RateLimiter::hit($key, self::LOCKOUT_SECONDS);
+            Log::notice('Two-factor sign-in failed', ['user_id' => $pending['id'], 'ip' => $request->ip()]);
+            throw ValidationException::withMessages([filled($request->input('recovery_code')) && ! filled($request->input('code')) ? 'recovery_code' : 'code'
+                => 'That code is not valid. Use the newest code from your authenticator app, or an unused recovery code.']);
+        }
+
+        RateLimiter::clear($key);
+        $request->session()->forget(self::PENDING);
+        Auth::login($user, (bool) $pending['remember']);
+        $request->session()->regenerate();
+        $this->recordSuccessfulLogin($user, $request);
+        Log::info('Authentication succeeded', ['user_id' => $user->id, 'ip' => $request->ip(), 'two_factor' => true]);
+
+        return redirect()->intended($this->dashboardUrl($user));
+    }
+
+    /** @return array{id:int,remember:bool,expires:int}|null */
+    private function pendingTwoFactor(Request $request): ?array
+    {
+        $pending = $request->session()->get(self::PENDING);
+        if (! is_array($pending) || ($pending['expires'] ?? 0) < time()) {
+            $request->session()->forget(self::PENDING);
+
+            return null;
+        }
+
+        return $pending;
     }
 
     private function throttleKey(string $email, Request $request): string

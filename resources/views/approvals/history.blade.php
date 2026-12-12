@@ -10,8 +10,8 @@
             @forelse($records as $row)<tr>
                 <td><a href="{{ route('approvals.show', $row->application_id) }}">{{ $row->application_number }}</a></td>
                 <td>{{ $row->branch_name }}</td><td><span class="badge {{ $row->decision === 'approved' ? 'bg-green-lt' : ($row->decision === 'rejected' ? 'bg-red-lt' : 'bg-yellow-lt') }}">{{ ucfirst($row->decision) }}</span></td>
-                <td>{{ $row->approval_level }}</td><td class="text-nowrap">{{ $row->currency_code }} {{ number_format((float)$row->requested_amount, 2) }}</td>
-                <td class="text-nowrap">{{ $row->approved_amount === null ? '—' : $row->currency_code.' '.number_format((float)$row->approved_amount, 2) }}</td>
+                <td>{{ $row->approval_level }}</td><td class="text-nowrap">{{ $row->currency_code }} {{ \App\Support\Ui\Money::text($row->requested_amount, 2) }}</td>
+                <td class="text-nowrap">{{ $row->approved_amount === null ? '—' : $row->currency_code.' '.\App\Support\Ui\Money::text($row->approved_amount, 2) }}</td>
                 <td>{{ $row->approver_user_id }}</td><td class="text-nowrap">{{ $row->decided_at }}</td>
                 <td><a class="btn btn-sm btn-outline-primary" href="{{ route('approvals.show', $row->application_id) }}">Details</a></td>
             </tr>@empty<tr><td colspan="9" class="text-center text-secondary py-5">No matching decisions.</td></tr>@endforelse

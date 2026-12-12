@@ -43,7 +43,7 @@
                     <td>{{ $record->client?->business_name ?: trim(($record->client?->first_name ?? '') . ' ' . ($record->client?->last_name ?? '')) }}<div class="text-secondary small">{{ $record->client?->client_number }}</div></td>
                     <td>{{ $record->loanProduct?->name ?? '—' }}</td>
                     <td>{{ $record->branch?->name ?? '—' }}</td>
-                    <td class="text-end text-nowrap">{{ $record->loanProduct?->currency_code ?? '' }} {{ number_format((float)$record->requested_amount, 2) }}</td>
+                    <td class="text-end text-nowrap">{{ $record->loanProduct?->currency_code ?? '' }} {{ \App\Support\Ui\Money::text($record->requested_amount, 2) }}</td>
                     <td><span class="badge bg-azure-lt">{{ ucwords(str_replace('_', ' ', $record->status)) }}</span></td>
                     <td class="text-secondary text-nowrap">{{ $record->submitted_at?->format('d M Y H:i') ?? '—' }}</td>
                     <td class="text-end text-nowrap">
@@ -72,8 +72,8 @@
                             <input type="hidden" name="decision_token" value="{{ $record->decision_token }}">
                             <div class="modal-header"><h3 class="modal-title" id="decision-label-{{ $record->id }}">Decision: {{ $record->application_number }}</h3><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
                             <div class="modal-body">
-                                <p class="text-secondary">Requested: <strong>{{ $record->loanProduct?->currency_code ?? '' }} {{ number_format((float)$record->requested_amount, 2) }}</strong></p>
-                                <p class="text-secondary small">Level {{ $record->eligibility['level'] }} of {{ $requiredLevels }}.@if($record->eligibility['can_approve']) Your limit: {{ $record->loanProduct?->currency_code }} {{ number_format((float)$record->eligibility['limit'], 2) }}.@endif</p>
+                                <p class="text-secondary">Requested: <strong>{{ $record->loanProduct?->currency_code ?? '' }} {{ \App\Support\Ui\Money::text($record->requested_amount, 2) }}</strong></p>
+                                <p class="text-secondary small">Level {{ $record->eligibility['level'] }} of {{ $requiredLevels }}.@if($record->eligibility['can_approve']) Your limit: {{ $record->loanProduct?->currency_code }} {{ \App\Support\Ui\Money::text($record->eligibility['limit'], 2) }}.@endif</p>
                                 @unless($record->eligibility['can_approve'])<div class="alert alert-warning py-2">Approval blocked: {{ $record->eligibility['approve_reason'] }}</div>@endunless
                                 <div class="mb-3"><label class="form-label required">Decision</label><select name="decision" class="form-select" required><option value="">Select a decision</option>@if($record->eligibility['can_approve'])<option value="approved">Approve</option>@endif<option value="returned">Return for Correction</option><option value="rejected">Reject</option></select></div>
                                 <div class="mb-3"><label class="form-label">Approved Amount (required for approval)</label><input type="number" class="form-control" name="approved_amount" step="0.0001" min="0.0001" max="{{ $record->requested_amount }}" placeholder="{{ $record->requested_amount }}"><div class="form-hint">Subject to your assigned financial approval limit.</div></div>

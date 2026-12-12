@@ -20,7 +20,7 @@
             <tr><td><a href="{{ route('loans.applications.show', $record->id) }}" class="fw-semibold">{{ $record->application_number }}</a></td>
             <td>{{ $record->client?->business_name ?: trim(($record->client?->first_name ?? '') . ' ' . ($record->client?->last_name ?? '')) }}<div class="text-secondary small">{{ $record->client?->client_number }}</div></td>
             <td>{{ $record->loanProduct?->name ?? '—' }}</td><td>{{ $record->branch?->name ?? '—' }}</td>
-            <td class="text-end text-nowrap">{{ $record->loanProduct?->currency_code }} {{ number_format((float) $record->requested_amount, 2) }}</td>
+            <td class="text-end text-nowrap">{{ $record->loanProduct?->currency_code }} {{ \App\Support\Ui\Money::text($record->requested_amount, 2) }}</td>
             <td><span class="badge bg-blue-lt">{{ ucwords(str_replace('_', ' ', $record->status)) }}</span></td>
             <td class="text-secondary text-nowrap">{{ $record->created_at?->format('d M Y') }}</td>
             <td class="text-end text-nowrap"><a class="btn btn-sm btn-outline-primary" href="{{ route('loans.applications.show', $record->id) }}">View</a> @if(in_array($record->status, ['draft', 'returned'], true))<a class="btn btn-sm btn-outline-secondary" href="{{ route('loans.applications.edit', $record->id) }}">Edit</a>@endif</td></tr>

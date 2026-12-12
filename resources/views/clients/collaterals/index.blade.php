@@ -48,7 +48,7 @@
                     <tr>
                         <td data-label="Collateral"><a class="fw-semibold" href="{{ route('clients.collaterals.show', $record->id) }}">{{ $record->collateral_type }}</a><div class="text-secondary small">#{{ $record->id }} · {{ \Illuminate\Support\Str::limit($record->description, 60) }}</div></td>
                         <td data-label="Client">{{ $clientName }}<div class="text-secondary small">{{ $client?->client_number ?? '—' }}</div></td>
-                        <td data-label="Estimated Value" class="text-nowrap">{{ $record->currency_code }} {{ number_format((float) $record->estimated_value, 2) }}</td>
+                        <td data-label="Estimated Value" class="text-nowrap">{{ $record->currency_code }} {{ \App\Support\Ui\Money::text($record->estimated_value, 2) }}</td>
                         <td data-label="Valuation Date">{{ $record->valuation_date?->format('d M Y') ?? '—' }}</td>
                         <td data-label="Status"><span class="badge {{ $record->status === 'active' ? 'bg-success-lt text-success' : ($record->status === 'released' ? 'bg-blue-lt text-blue' : 'bg-secondary-lt text-secondary') }}">{{ ucfirst($record->status) }}</span></td>
                         <td data-label="Actions"><div class="btn-list flex-nowrap">

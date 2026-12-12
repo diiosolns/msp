@@ -7,7 +7,7 @@
         <dt class="col-sm-4">Cashbox</dt><dd class="col-sm-8"><a href="{{ route('accounting.cashboxes.show',$record->cashbox_id) }}">{{ $record->cashbox?->name ?? 'Cashbox' }}</a></dd>
         <dt class="col-sm-4">Branch</dt><dd class="col-sm-8">{{ $record->branch?->name ?? '—' }}</dd>
         <dt class="col-sm-4">Movement type</dt><dd class="col-sm-8">{{ ucfirst(str_replace('_',' ',$record->movement_type)) }}</dd>
-        <dt class="col-sm-4">Amount</dt><dd class="col-sm-8 fw-semibold">{{ number_format((float)$record->amount,4) }}</dd>
+        <dt class="col-sm-4">Amount</dt><dd class="col-sm-8 fw-semibold">{{ \App\Support\Ui\Money::text($record->amount, 4) }}</dd>
         <dt class="col-sm-4">Status</dt><dd class="col-sm-8">{{ ucfirst($record->status) }}</dd>
         <dt class="col-sm-4">Initiated by</dt><dd class="col-sm-8">{{ $record->initiatedBy?->name ?? '—' }}</dd>
         <dt class="col-sm-4">Approved by</dt><dd class="col-sm-8">{{ $record->approvedBy?->name ?? 'Not approved' }}</dd>

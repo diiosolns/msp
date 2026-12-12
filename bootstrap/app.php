@@ -26,6 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
         */
         $middleware->alias([
             'tenant' => ResolveTenant::class,
+            'tenant.records' => \App\Http\Middleware\EnsureTenantRecord::class,
             'platform.admin' => EnsurePlatformAdmin::class,
         ]);
 
@@ -42,6 +43,8 @@ return Application::configure(basePath: dirname(__DIR__))
             SubstituteBindings::class,
             ResolveTenant::class
         );
+        // V1-D96: record ids are checked against the resolved institution before any controller validation.
+        $middleware->appendToPriorityList(ResolveTenant::class, \App\Http\Middleware\EnsureTenantRecord::class);
 
     })
 

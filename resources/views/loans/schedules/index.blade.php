@@ -13,8 +13,8 @@
     @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
     <div class="row row-cards mb-3">
         <div class="col-md-4"><div class="card"><div class="card-body"><div class="text-secondary">Matching installments</div><div class="h1 mb-0">{{ number_format($summary['installments']) }}</div></div></div></div>
-        <div class="col-md-4"><div class="card"><div class="card-body"><div class="text-secondary">Principal due (all currencies)</div><div class="h2 mb-0">{{ number_format((float)$summary['principal_due'], 2) }}</div><div class="text-secondary small">Filter to a single loan for meaningful totals</div></div></div></div>
-        <div class="col-md-4"><div class="card"><div class="card-body"><div class="text-secondary">Interest due (all currencies)</div><div class="h2 mb-0">{{ number_format((float)$summary['interest_due'], 2) }}</div><div class="text-secondary small">Not a receivable ledger balance</div></div></div></div>
+        <div class="col-md-4"><div class="card"><div class="card-body"><div class="text-secondary">Principal due (all currencies)</div><div class="h2 mb-0">{{ \App\Support\Ui\Money::text($summary['principal_due'], 2) }}</div><div class="text-secondary small">Filter to a single loan for meaningful totals</div></div></div></div>
+        <div class="col-md-4"><div class="card"><div class="card-body"><div class="text-secondary">Interest due (all currencies)</div><div class="h2 mb-0">{{ \App\Support\Ui\Money::text($summary['interest_due'], 2) }}</div><div class="text-secondary small">Not a receivable ledger balance</div></div></div></div>
     </div>
     <div class="card mb-3"><div class="card-body"><form method="GET" action="{{ route('loans.schedules.index') }}" class="row g-2 align-items-end">
         <div class="col-md-3"><label class="form-label" for="search">Loan number or product</label><input class="form-control" id="search" name="search" value="{{ request('search') }}" maxlength="150"></div>
@@ -30,9 +30,9 @@
         <tbody>@forelse($records as $record)<tr>
             <td><div class="fw-semibold">{{ $record->loan_number }}</div><div class="text-secondary small">{{ $record->product_name ?? '—' }}</div></td>
             <td>#{{ $record->installment_number }}</td><td>{{ $record->due_date }}</td>
-            <td class="text-end">{{ $record->currency_code }} {{ number_format((float)$record->principal_due, 2) }}</td>
-            <td class="text-end">{{ number_format((float)$record->interest_due, 2) }}</td>
-            <td class="text-end">{{ number_format((float)$record->fees_due + (float)$record->penalty_due, 2) }}</td>
+            <td class="text-end">{{ $record->currency_code }} {{ \App\Support\Ui\Money::text($record->principal_due, 2) }}</td>
+            <td class="text-end">{{ \App\Support\Ui\Money::text($record->interest_due, 2) }}</td>
+            <td class="text-end">{{ \App\Support\Ui\Money::text(\App\Support\Money\Decimal::fmt(\App\Support\Money\Decimal::add($record->fees_due, $record->penalty_due)), 2) }}</td>
             <td><span class="badge {{ $record->status === 'paid' ? 'bg-green-lt' : 'bg-azure-lt' }}">{{ ucfirst(str_replace('_', ' ', $record->status)) }}</span></td>
             <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ route('loans.schedules.show', $record->id) }}">View</a></td>
         </tr>@empty<tr><td colspan="8" class="text-center text-secondary py-5">No installments found.</td></tr>@endforelse</tbody>

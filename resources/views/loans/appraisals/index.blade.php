@@ -18,8 +18,8 @@
     <tr><td><a href="{{ route('loans.appraisals.show', $record->id) }}" class="fw-semibold">{{ $record->application?->application_number ?? '#'.$record->application_id }}</a></td>
       <td>{{ trim(($record->application?->client?->first_name ?? '').' '.($record->application?->client?->last_name ?? '')) ?: ($record->application?->client?->business_name ?? '—') }}</td>
       <td>{{ $record->officer?->name ?? $record->officer?->full_name ?? 'User #'.$record->officer_id }}</td>
-      <td class="text-nowrap">{{ number_format((float)$record->income, 2) }}</td><td>{{ $record->debt_service_ratio === null ? '—' : number_format((float)$record->debt_service_ratio, 2).'%' }}</td>
-      <td class="text-nowrap">{{ number_format((float)$record->recommended_amount, 2) }}</td><td>{{ $recommendations[$record->recommendation] ?? ucfirst(str_replace('_', ' ', $record->recommendation)) }}</td>
+      <td class="text-nowrap">{{ \App\Support\Ui\Money::text($record->income, 2) }}</td><td>{{ $record->debt_service_ratio === null ? '—' : \App\Support\Ui\Money::text($record->debt_service_ratio, 2).'%' }}</td>
+      <td class="text-nowrap">{{ \App\Support\Ui\Money::text($record->recommended_amount, 2) }}</td><td>{{ $recommendations[$record->recommendation] ?? ucfirst(str_replace('_', ' ', $record->recommendation)) }}</td>
       <td class="text-nowrap">{{ $record->appraised_at?->format('d M Y') ?? '—' }}</td><td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ route('loans.appraisals.show', $record->id) }}">View</a></td></tr>
   @empty<tr><td colspan="9" class="text-center text-secondary py-5">No loan appraisals found.</td></tr>@endforelse
   </tbody></table></div><div class="card-footer">{{ $records->links() }}</div></div>

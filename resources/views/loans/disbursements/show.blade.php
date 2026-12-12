@@ -18,9 +18,9 @@
                 <div class="col-md-6"><div class="subheader">Client</div><div>{{ $record->loan?->client?->business_name ?: trim(($record->loan?->client?->first_name ?? '').' '.($record->loan?->client?->last_name ?? '')) ?: '—' }}</div></div>
                 <div class="col-md-6"><div class="subheader">Branch</div><div>{{ $record->branch?->name ?? '—' }}</div></div>
                 <div class="col-md-6"><div class="subheader">Loan product</div><div>{{ $record->loan?->loanProduct?->name ?? '—' }}</div></div>
-                <div class="col-md-6"><div class="subheader">Amount</div><div class="h3">{{ $record->currency_code }} {{ number_format((float)$record->amount, 2) }}</div></div>
-                <div class="col-md-6"><div class="subheader">Upfront fees withheld</div><div>{{ $record->fee_amount === null ? '—' : $record->currency_code . ' ' . number_format((float) $record->fee_amount, 2) }}</div></div>
-                <div class="col-md-6"><div class="subheader">Net payout</div><div class="fw-semibold">{{ $record->currency_code }} {{ number_format((float) ($record->net_amount ?? $record->amount), 2) }}</div></div>
+                <div class="col-md-6"><div class="subheader">Amount</div><div class="h3">{{ $record->currency_code }} {{ \App\Support\Ui\Money::text($record->amount, 2) }}</div></div>
+                <div class="col-md-6"><div class="subheader">Upfront fees withheld</div><div>{{ $record->fee_amount === null ? '—' : $record->currency_code . ' ' . \App\Support\Ui\Money::text($record->fee_amount, 2) }}</div></div>
+                <div class="col-md-6"><div class="subheader">Net payout</div><div class="fw-semibold">{{ $record->currency_code }} {{ \App\Support\Ui\Money::text(($record->net_amount ?? $record->amount), 2) }}</div></div>
                 <div class="col-md-6"><div class="subheader">Payment method</div><div>{{ ucwords(str_replace('_',' ', $record->payment_method)) }}</div></div>
                 <div class="col-md-6"><div class="subheader">Destination reference</div><div class="text-break">{{ $record->destination_reference ?: '—' }}</div></div>
                 <div class="col-md-6"><div class="subheader">External reference</div><div class="text-break">{{ $record->external_reference ?: '—' }}</div></div>

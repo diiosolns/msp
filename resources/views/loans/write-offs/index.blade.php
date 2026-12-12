@@ -26,10 +26,10 @@
             <tbody>@forelse($records as $record)<tr><td class="text-secondary">{{ $records->firstItem() + $loop->index }}</td>
                                 <td><a class="text-reset fw-semibold" href="{{ route('loans.write-offs.show', $record->id) }}">#{{ $record->id }}</a></td>
                                 <td>{{ $record->loan->loan_number ?? "—" }}</td>
-                                <td>{{ number_format((float) $record->principal_amount, 2) }}</td>
-                                <td>{{ number_format((float) $record->interest_amount, 2) }}</td>
-                                <td>{{ number_format((float) $record->fees_amount, 2) }}</td>
-                                <td>{{ number_format((float) $record->penalty_amount, 2) }}</td>
+                                <td>{{ \App\Support\Ui\Money::text($record->principal_amount, 2) }}</td>
+                                <td>{{ \App\Support\Ui\Money::text($record->interest_amount, 2) }}</td>
+                                <td>{{ \App\Support\Ui\Money::text($record->fees_amount, 2) }}</td>
+                                <td>{{ \App\Support\Ui\Money::text($record->penalty_amount, 2) }}</td>
                                 <td><span class="badge bg-secondary-lt">{{ ucfirst($record->status) }}</span></td>
                                 <td>{{ $record->created_at?->format("d M Y") }}</td>
                 <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ route('loans.write-offs.show', $record->id) }}">View</a></td></tr>

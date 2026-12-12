@@ -8,10 +8,10 @@
     <div class="card mb-3"><div class="card-header"><h3 class="card-title">Record Details</h3></div><div class="card-body"><div class="row g-4"><div class="col-md-6"><div class="text-secondary small">Loan Number</div><div class="fw-semibold">{{ $record->loan->loan_number ?? "—" }}</div></div>
 <div class="col-md-6"><div class="text-secondary small">Rule Code</div><div class="fw-semibold">{{ $record->rule_code }}</div></div>
 <div class="col-md-6"><div class="text-secondary small">Installment ID</div><div class="fw-semibold">{{ $record->schedule_id ?? "—" }}</div></div>
-<div class="col-md-6"><div class="text-secondary small">Assessed Amount</div><div class="fw-semibold">{{ number_format((float)$record->assessed_amount,2) }}</div></div>
-<div class="col-md-6"><div class="text-secondary small">Waived Amount</div><div class="fw-semibold">{{ number_format((float)$record->waived_amount,2) }}</div></div>
-<div class="col-md-6"><div class="text-secondary small">Paid Amount</div><div class="fw-semibold">{{ number_format((float)$record->paid_amount,2) }}</div></div>
-<div class="col-md-6"><div class="text-secondary small">Outstanding</div><div class="fw-semibold">{{ number_format(max(0,(float)$record->assessed_amount-(float)$record->waived_amount-(float)$record->paid_amount),2) }}</div></div>
+<div class="col-md-6"><div class="text-secondary small">Assessed Amount</div><div class="fw-semibold">{{ \App\Support\Ui\Money::text($record->assessed_amount, 2) }}</div></div>
+<div class="col-md-6"><div class="text-secondary small">Waived Amount</div><div class="fw-semibold">{{ \App\Support\Ui\Money::text($record->waived_amount, 2) }}</div></div>
+<div class="col-md-6"><div class="text-secondary small">Paid Amount</div><div class="fw-semibold">{{ \App\Support\Ui\Money::text($record->paid_amount, 2) }}</div></div>
+<div class="col-md-6"><div class="text-secondary small">Outstanding</div><div class="fw-semibold">{{ \App\Support\Ui\Money::text(\App\Support\Money\Decimal::fmt(\App\Support\Money\Decimal::max('0', \App\Support\Money\Decimal::sub($record->assessed_amount, $record->waived_amount, $record->paid_amount))), 2) }}</div></div>
 <div class="col-md-6"><div class="text-secondary small">Status</div><div class="fw-semibold">{{ ucfirst($record->status) }}</div></div>
 <div class="col-md-6"><div class="text-secondary small">Assessed At</div><div class="fw-semibold">{{ $record->assessed_at?->format("d M Y H:i") ?? "—" }}</div></div>
 <div class="col-md-6"><div class="text-secondary small">Waived By</div><div class="fw-semibold">{{ $record->waivedBy->email ?? "—" }}</div></div>
@@ -19,7 +19,7 @@
 <div class="col-md-6"><div class="text-secondary small">Journal Entry ID</div><div class="fw-semibold">{{ $record->journal_entry_id ?? "— (penalties are recognised when received)" }}</div></div></div></div></div>
     <div class="card mb-3"><div class="card-header"><h3 class="card-title">Waivers</h3></div>
         <div class="table-responsive"><table class="table card-table"><thead><tr><th>#</th><th class="text-end">Amount</th><th>Reason</th><th>Status</th><th>Requested</th><th class="text-end">Decision</th></tr></thead><tbody>
-        @forelse($waivers as $w)<tr><td>{{ $w->id }}</td><td class="text-end">{{ number_format((float) $w->amount, 2) }}</td><td>{{ $w->reason }}</td><td>{{ ucfirst($w->status) }}</td><td>{{ $w->created_at }}</td>
+        @forelse($waivers as $w)<tr><td>{{ $w->id }}</td><td class="text-end">{{ \App\Support\Ui\Money::text($w->amount, 2) }}</td><td>{{ $w->reason }}</td><td>{{ ucfirst($w->status) }}</td><td>{{ $w->created_at }}</td>
             <td class="text-end">@if($w->status === 'pending' && app(\App\Support\TenantAccess::class)->canManage('loans.penalties.waive', (int) ($record->loan->branch_id ?? 0)) && (int) $w->requested_by !== (int) auth()->id())
                 <form method="POST" action="{{ route('loans.penalties.waivers.decide', $w->id) }}" class="d-inline-flex gap-1">@csrf<select name="decision" class="form-select form-select-sm" required><option value="approved">Approve</option><option value="rejected">Reject</option></select><button class="btn btn-sm btn-primary">Decide</button></form>
             @else {{ $w->decided_at ? 'Decided ' . $w->decided_at : '—' }} @endif</td></tr>

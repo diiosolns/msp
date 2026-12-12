@@ -16,7 +16,7 @@
             <div class="col-sm-6 col-lg-3"><div class="card"><div class="card-body"><div class="subheader">Awaiting approval</div><div class="h2 mb-0">{{ number_format($summary['pending']) }}</div></div></div></div>
             <div class="col-sm-6 col-lg-3"><div class="card"><div class="card-body"><div class="subheader">Completed</div><div class="h2 mb-0">{{ number_format($summary['completed']) }}</div></div></div></div>
             <div class="col-sm-6 col-lg-3"><div class="card"><div class="card-body"><div class="subheader">Completed value</div>
-                @forelse($summary['amounts'] as $total)<div class="fw-bold">{{ $total->currency_code }} {{ number_format((float) $total->amount, 2) }}</div>
+                @forelse($summary['amounts'] as $total)<div class="fw-bold">{{ $total->currency_code }} {{ \App\Support\Ui\Money::text($total->amount, 2) }}</div>
                 @empty <span class="text-secondary">No completed disbursements</span> @endforelse
             </div></div></div>
         </div>
@@ -43,7 +43,7 @@
                         <td><a href="{{ route('loans.accounts.show', $record->loan_id) }}">{{ $record->loan?->loan_number ?? '—' }}</a>
                             <div class="small text-secondary">{{ $record->loan?->client?->business_name ?: trim(($record->loan?->client?->first_name ?? '').' '.($record->loan?->client?->last_name ?? '')) ?: '—' }}</div></td>
                         <td>{{ $record->branch?->name ?? '—' }}</td>
-                        <td class="text-nowrap">{{ $record->currency_code }} {{ number_format((float)$record->amount, 2) }}</td>
+                        <td class="text-nowrap">{{ $record->currency_code }} {{ \App\Support\Ui\Money::text($record->amount, 2) }}</td>
                         <td>{{ ucwords(str_replace('_', ' ', $record->payment_method)) }}</td>
                         <td><span class="badge bg-{{ $color }}-lt">{{ ucwords(str_replace('_',' ', $record->status)) }}</span></td>
                         <td class="text-nowrap">{{ $record->created_at?->format('d M Y') }}</td>

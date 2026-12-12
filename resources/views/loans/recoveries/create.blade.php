@@ -9,7 +9,7 @@
         <div class="row g-3">
             <div class="col-md-8"><label class="form-label required" for="write_off_id">Posted write-off</label>
                 <select class="form-select" id="write_off_id" name="write_off_id" required><option value="">Select</option>
-                    @foreach($writeOffs as [$w, $left])<option value="{{ $w->id }}" @selected((int) old('write_off_id') === $w->id)>#{{ $w->id }} · {{ $w->loan?->loan_number }} · recoverable {{ $w->loan?->currency_code }} {{ number_format((float) $left, 2) }}</option>@endforeach
+                    @foreach($writeOffs as [$w, $left])<option value="{{ $w->id }}" @selected((int) old('write_off_id') === $w->id)>#{{ $w->id }} · {{ $w->loan?->loan_number }} · recoverable {{ $w->loan?->currency_code }} {{ \App\Support\Ui\Money::text($left, 2) }}</option>@endforeach
                 </select></div>
             <div class="col-md-4"><label class="form-label required" for="amount">Amount</label><input class="form-control" id="amount" name="amount" inputmode="decimal" required value="{{ old('amount') }}"></div>
         </div>

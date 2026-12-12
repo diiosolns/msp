@@ -26,7 +26,7 @@
         <div class="table-responsive"><table class="table table-vcenter table-selectable card-table"><thead><tr><th>Plan</th><th>Price</th><th>Billing Cycle</th><th>Limits (B / U / C)</th><th>Status</th><th class="w-1">Actions</th></tr></thead>
         <tbody class="table-tbody">@forelse($plans as $plan)<tr>
             <td><a class="fw-semibold" href="{{ route('platform.plans.show', $plan->id) }}">{{ $plan->name }}</a><div class="text-secondary small">{{ $plan->code }}</div></td>
-            <td class="text-nowrap">{{ $plan->currency_code }} {{ number_format((float) $plan->price, 2) }}</td>
+            <td class="text-nowrap">{{ $plan->currency_code }} {{ \App\Support\Ui\Money::text($plan->price, 2) }}</td>
             <td>{{ ucfirst(str_replace('_', ' ', $plan->billing_cycle)) }}</td>
             <td>{{ $plan->max_branches }} / {{ $plan->max_users }} / {{ $plan->max_clients }}</td>
             <td><span class="badge {{ $plan->is_active ? 'bg-success-lt' : 'bg-secondary-lt' }}">{{ $plan->is_active ? 'Active' : 'Inactive' }}</span></td>

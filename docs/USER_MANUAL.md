@@ -14,6 +14,17 @@ Learn how to sign in, identify your workspace, and navigate the system.
 2. Enter your assigned email and password.
 3. Confirm that the displayed institution and branch are correct before working with records.
 4. Use My Profile to review your assigned roles, branches and permissions.
+5. If two-factor sign-in is on for your login, enter the 6-digit code from your authenticator app on the next page within 5 minutes. If you have no access to the app, open *Use a recovery code instead* and enter one of your recovery codes; each works once.
+
+### Turn on two-factor sign-in
+
+1. Open My Profile → Security → *Set up two-factor sign-in* and confirm your password.
+2. Add the key to an authenticator app (scan the link or type the key shown in groups of four).
+3. Enter the 6-digit code the app shows. Two-factor sign-in is on only after this code is accepted.
+4. Save the 8 recovery codes somewhere safe. They are shown once; *New recovery codes* (password required) replaces all of them.
+5. To turn it off, confirm your password and enter a current code or a recovery code.
+
+Five wrong codes at sign-in lock the second step for a minute. A code that has already been used is refused, even within its 30 seconds.
 
 ### Navigate the workspace
 

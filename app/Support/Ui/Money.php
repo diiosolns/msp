@@ -42,6 +42,22 @@ final class Money
         return ['text' => ($negative ? '-' : '').$grouped.($fraction !== '' ? '.'.$fraction : ''), 'negative' => $negative, 'empty' => false];
     }
 
+    /**
+     * V1-D29: plain text for a stored decimal, for views that printed number_format((float) $x, n). Rounds half
+     * away from zero on the digits at the scale the view showed; a missing value reads 0 as it did before.
+     */
+    public static function text(mixed $amount, ?int $decimals = null): string
+    {
+        if ($amount instanceof \Stringable) {
+            $amount = (string) $amount;
+        }
+        if (is_float($amount)) {
+            $amount = number_format($amount, max($decimals ?? 4, 4) + 2, '.', '');
+        }
+
+        return self::parts($amount === null || $amount === '' ? '0' : $amount, $decimals)['text'];
+    }
+
     public static function html(string|int|float|null $amount, ?string $currency = null, ?int $decimals = null): HtmlString
     {
         $p = self::parts($amount, $decimals);

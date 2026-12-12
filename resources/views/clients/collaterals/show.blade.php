@@ -27,7 +27,7 @@
                     <dl class="row mb-0">
                         <dt class="col-sm-4 text-secondary mb-3">Collateral Type</dt><dd class="col-sm-8 mb-3">{{ $record->collateral_type }}</dd>
                         <dt class="col-sm-4 text-secondary mb-3">Description</dt><dd class="col-sm-8 mb-3" style="white-space:pre-wrap">{{ $record->description }}</dd>
-                        <dt class="col-sm-4 text-secondary mb-3">Estimated Value</dt><dd class="col-sm-8 mb-3 fw-semibold">{{ $record->currency_code }} {{ number_format((float) $record->estimated_value, 2) }}</dd>
+                        <dt class="col-sm-4 text-secondary mb-3">Estimated Value</dt><dd class="col-sm-8 mb-3 fw-semibold">{{ $record->currency_code }} {{ \App\Support\Ui\Money::text($record->estimated_value, 2) }}</dd>
                         <dt class="col-sm-4 text-secondary mb-3">Valuation Date</dt><dd class="col-sm-8 mb-3">{{ $record->valuation_date?->format('d M Y') ?? '—' }}</dd>
                         <dt class="col-sm-4 text-secondary mb-3">Status</dt><dd class="col-sm-8 mb-3"><span class="badge {{ $record->status === 'active' ? 'bg-success-lt text-success' : ($record->status === 'released' ? 'bg-blue-lt text-blue' : 'bg-secondary-lt text-secondary') }}">{{ ucfirst($record->status) }}</span></dd>
                         <dt class="col-sm-4 text-secondary mb-3">Registered On</dt><dd class="col-sm-8 mb-3">{{ $record->created_at?->format('d M Y, H:i') ?? '—' }}</dd>

@@ -84,7 +84,7 @@ use App\Http\Controllers\Tenants\SubscriptionController;
 | membership, and establishes TenantContext. 'auth' runs before it.
 | Controller actions and policies must enforce operation-level permissions.
 */
-Route::middleware(['auth', 'tenant'])->group(function () {
+Route::middleware(['auth', 'tenant', 'tenant.records'])->group(function () {
 
     // =====================================================================
     // 01. OVERVIEW
@@ -171,16 +171,16 @@ Route::middleware(['auth', 'tenant'])->group(function () {
     // Loan Accounts
     // Authorised resumption for applications approved before account opening was tied to the final decision.
     Route::post('loans/applications/{application}/open-account', [\App\Http\Controllers\Loans\LoanAccountController::class, 'openFromApplication'])
-        ->whereNumber('application')->middleware('throttle:20,1')->name('loans.accounts.open');
+        ->whereNumber('application')->middleware('throttle:20,1,loans.accounts.open|')->name('loans.accounts.open');
     Route::resource('loans/accounts', \App\Http\Controllers\Loans\LoanAccountController::class)
         ->only(['index', 'show'])->names('loans.accounts');
     // Disbursement instructions only: approval never transfers funds; settlement is confirmed by the provider workflow.
     Route::get('loans/disbursements/create', [\App\Http\Controllers\Loans\LoanDisbursementRegisterController::class, 'create'])
         ->name('loans.disbursements.create');
     Route::post('loans/disbursements', [\App\Http\Controllers\Loans\LoanDisbursementRegisterController::class, 'store'])
-        ->middleware('throttle:20,1')->name('loans.disbursements.store');
+        ->middleware('throttle:20,1,loans.disbursements.store|')->name('loans.disbursements.store');
     Route::post('loans/disbursements/{id}/approve', [\App\Http\Controllers\Loans\LoanDisbursementRegisterController::class, 'approve'])
-        ->whereNumber('id')->middleware('throttle:20,1')->name('loans.disbursements.approve');
+        ->whereNumber('id')->middleware('throttle:20,1,loans.disbursements.approve|')->name('loans.disbursements.approve');
     Route::resource('loans/disbursements', \App\Http\Controllers\Loans\LoanDisbursementRegisterController::class)
         ->only(['index', 'show'])->names('loans.disbursements')->where(['disbursement' => '[0-9]+']);
     Route::resource('loans/schedules', \App\Http\Controllers\Loans\LoanScheduleController::class)
@@ -189,7 +189,7 @@ Route::middleware(['auth', 'tenant'])->group(function () {
         ->only(['index', 'show'])->names('loans.reschedules')->where(['reschedule' => '[0-9]+']);
     Route::get('loans/reschedules/create',[LoanRescheduleController::class, 'create'])->name('loans.reschedules.create');
     Route::post('loans/reschedules',[LoanRescheduleController::class, 'store'])->name('loans.reschedules.store');
-    Route::post('loans/reschedules/{id}/apply',[LoanRescheduleController::class, 'apply'])->whereNumber('id')->middleware('throttle:20,1')->name('loans.reschedules.apply');
+    Route::post('loans/reschedules/{id}/apply',[LoanRescheduleController::class, 'apply'])->whereNumber('id')->middleware('throttle:20,1,loans.reschedules.apply|')->name('loans.reschedules.apply');
     Route::post('loans/reschedules/{id}/decide',[LoanRescheduleController::class, 'decide'])->whereNumber('id')->name('loans.reschedules.decide');
 
     // Repayments: /create MUST precede the resource /{repayment} route.
@@ -205,9 +205,9 @@ Route::middleware(['auth', 'tenant'])->group(function () {
     Route::get('loans/overdue', [LoanOverdueController::class, 'index'])
         ->name('loans.overdue.index');
     Route::post('loans/overdue/refresh', [LoanOverdueController::class, 'refreshAll'])
-        ->middleware('throttle:10,1')->name('loans.overdue.refresh');
+        ->middleware('throttle:10,1,loans.overdue.refresh|')->name('loans.overdue.refresh');
     Route::post('loans/overdue/{id}/refresh', [LoanOverdueController::class, 'refresh'])
-        ->whereNumber('id')->middleware('throttle:30,1')->name('loans.overdue.refresh-one');
+        ->whereNumber('id')->middleware('throttle:30,1,loans.overdue.refresh-one|')->name('loans.overdue.refresh-one');
     Route::get('loans/overdue/{id}', [LoanOverdueController::class, 'show'])
         ->name('loans.overdue.show');
     Route::get('loans/collections/create', [LoanCollectionController::class, 'create'])
@@ -221,11 +221,11 @@ Route::middleware(['auth', 'tenant'])->group(function () {
     Route::resource('loans/collections', \App\Http\Controllers\Loans\LoanCollectionController::class)
         ->only(['index', 'show'])->names('loans.collections');
     Route::post('loans/accounts/{loan}/penalties/assess', [\App\Http\Controllers\Loans\LoanPenaltyController::class, 'assess'])
-        ->whereNumber('loan')->middleware('throttle:30,1')->name('loans.penalties.assess');
+        ->whereNumber('loan')->middleware('throttle:30,1,loans.penalties.assess|')->name('loans.penalties.assess');
     Route::post('loans/penalties/{penalty}/waivers', [\App\Http\Controllers\Loans\LoanPenaltyController::class, 'requestWaiver'])
-        ->whereNumber('penalty')->middleware('throttle:20,1')->name('loans.penalties.waivers.store');
+        ->whereNumber('penalty')->middleware('throttle:20,1,loans.penalties.waivers.store|')->name('loans.penalties.waivers.store');
     Route::post('loans/penalties/waivers/{waiver}/decide', [\App\Http\Controllers\Loans\LoanPenaltyController::class, 'decideWaiver'])
-        ->whereNumber('waiver')->middleware('throttle:20,1')->name('loans.penalties.waivers.decide');
+        ->whereNumber('waiver')->middleware('throttle:20,1,loans.penalties.waivers.decide|')->name('loans.penalties.waivers.decide');
     Route::resource('loans/penalties', \App\Http\Controllers\Loans\LoanPenaltyController::class)
         ->only(['index', 'show'])->names('loans.penalties');
     Route::get('loans/write-offs/create', [LoanWriteOffController::class, 'create'])
@@ -235,14 +235,14 @@ Route::middleware(['auth', 'tenant'])->group(function () {
     Route::post('loans/write-offs/{write_off}/decide', [LoanWriteOffController::class, 'decide'])
         ->whereNumber('write_off')->name('loans.write-offs.decide');
     Route::post('loans/write-offs/{write_off}/journal', [LoanWriteOffController::class, 'journal'])
-        ->whereNumber('write_off')->middleware('throttle:20,1')->name('loans.write-offs.journal');
+        ->whereNumber('write_off')->middleware('throttle:20,1,loans.write-offs.journal|')->name('loans.write-offs.journal');
     Route::post('loans/write-offs/{write_off}/finalize', [LoanWriteOffController::class, 'finalize'])
-        ->whereNumber('write_off')->middleware('throttle:20,1')->name('loans.write-offs.finalize');
+        ->whereNumber('write_off')->middleware('throttle:20,1,loans.write-offs.finalize|')->name('loans.write-offs.finalize');
     Route::resource('loans/write-offs', \App\Http\Controllers\Loans\LoanWriteOffController::class)
         ->only(['index', 'show'])->names('loans.write-offs');
     Route::get('loans/recoveries/create', [\App\Http\Controllers\Loans\LoanRecoveryController::class, 'create'])->name('loans.recoveries.create');
     Route::post('loans/recoveries', [\App\Http\Controllers\Loans\LoanRecoveryController::class, 'store'])
-        ->middleware('throttle:20,1')->name('loans.recoveries.store');
+        ->middleware('throttle:20,1,loans.recoveries.store|')->name('loans.recoveries.store');
     Route::resource('loans/recoveries', \App\Http\Controllers\Loans\LoanRecoveryController::class)
         ->only(['index', 'show'])->names('loans.recoveries');
 
@@ -255,7 +255,7 @@ Route::middleware(['auth', 'tenant'])->group(function () {
         ->name('loans.applications.disburse');
     Route::post('loans/repayments/{repayment}/reverse',
         [LoanRepaymentEntryController::class, 'reverse'])
-        ->whereNumber('repayment')->middleware('throttle:10,1')->name('loans.repayments.reverse');
+        ->whereNumber('repayment')->middleware('throttle:10,1,loans.repayments.reverse|')->name('loans.repayments.reverse');
 
     // =====================================================================
     // 04. SAVINGS & PAYMENTS
@@ -275,11 +275,11 @@ Route::middleware(['auth', 'tenant'])->group(function () {
     Route::get('savings/holds/create', [SavingsHoldController::class,'create'])->name('savings.holds.create');
     Route::post('savings/holds', [SavingsHoldController::class,'store'])->name('savings.holds.store');
     Route::post('savings/holds/{hold}/release', [SavingsHoldController::class,'release'])->whereNumber('hold')->name('savings.holds.release');
-    Route::post('savings/accounts/{account}/decide', [\App\Http\Controllers\Savings\SavingsAccountController::class,'decide'])->whereNumber('account')->middleware('throttle:20,1')->name('savings.accounts.decide');
-    Route::post('savings/accounts/{account}/close', [\App\Http\Controllers\Savings\SavingsAccountController::class,'close'])->whereNumber('account')->middleware('throttle:20,1')->name('savings.accounts.close');
-    Route::post('savings/accounts/{account}/interest/capitalise', [\App\Http\Controllers\Savings\SavingsAccountController::class,'capitalise'])->whereNumber('account')->middleware('throttle:20,1')->name('savings.interest.capitalise');
-    Route::post('savings/interest/accrue', [\App\Http\Controllers\Savings\SavingsInterestController::class,'accrue'])->middleware('throttle:10,1')->name('savings.interest.accrue');
-    Route::post('savings/transactions/{transaction}/reverse', [SavingsTransactionController::class,'reverse'])->whereNumber('transaction')->middleware('throttle:10,1')->name('savings.transactions.reverse');
+    Route::post('savings/accounts/{account}/decide', [\App\Http\Controllers\Savings\SavingsAccountController::class,'decide'])->whereNumber('account')->middleware('throttle:20,1,savings.accounts.decide|')->name('savings.accounts.decide');
+    Route::post('savings/accounts/{account}/close', [\App\Http\Controllers\Savings\SavingsAccountController::class,'close'])->whereNumber('account')->middleware('throttle:20,1,savings.accounts.close|')->name('savings.accounts.close');
+    Route::post('savings/accounts/{account}/interest/capitalise', [\App\Http\Controllers\Savings\SavingsAccountController::class,'capitalise'])->whereNumber('account')->middleware('throttle:20,1,savings.interest.capitalise|')->name('savings.interest.capitalise');
+    Route::post('savings/interest/accrue', [\App\Http\Controllers\Savings\SavingsInterestController::class,'accrue'])->middleware('throttle:10,1,savings.interest.accrue|')->name('savings.interest.accrue');
+    Route::post('savings/transactions/{transaction}/reverse', [SavingsTransactionController::class,'reverse'])->whereNumber('transaction')->middleware('throttle:10,1,savings.transactions.reverse|')->name('savings.transactions.reverse');
     Route::resource('savings/products', \App\Http\Controllers\Savings\SavingsProductController::class)
         ->only(['index', 'show', 'create', 'store', 'edit', 'update'])->names('savings.products');
     Route::resource('savings/accounts', \App\Http\Controllers\Savings\SavingsAccountController::class)

@@ -24,7 +24,7 @@
         @foreach($summary as $label => $value)
         <div class="col-sm-6 col-lg-3"><div class="card"><div class="card-body">
             <div class="text-secondary text-uppercase small">{{ $label }}</div>
-            <div class="h2 mb-0">{{ is_numeric($value) ? number_format((float)$value, str_contains($label, '%') ? 2 : (str_contains(strtolower($label), 'records') ? 0 : 2)) : $value }}</div>
+            <div class="h2 mb-0">{{ is_numeric($value) ? \App\Support\Ui\Money::text($value, str_contains($label, '%') ? 2 : (str_contains(strtolower($label), 'records') ? 0 : 2)) : $value }}</div>
         </div></div></div>
         @endforeach
     </div>@endif
