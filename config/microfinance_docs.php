@@ -237,6 +237,14 @@ return [
                     'If a record is missing, confirm branch access and current approval level.',
                 ],
             ],
+            [
+                'heading' => 'Approval limits and client exposure',
+                'steps' => [
+                    'Your limit applies to the client\'s total exposure, not only to this application: the client\'s open loan principal and approved loans not yet disbursed, plus the amount you approve, must fit within your limit.',
+                    'The decision form shows your limit, the client\'s current exposure and the most you may approve. If the exposure already uses your limit, you can still reject or return the application for a higher authority.',
+                    'At a later approval level you may approve a lower amount than the previous level, never a higher one.',
+                ],
+            ],
         ],
     ],
     [
@@ -371,7 +379,7 @@ return [
                     'Post or reject every journal dated in the period. A period with unposted journals cannot be closed.',
                     'Approve the provider and bank reconciliations for the period and post their fee and interest journals.',
                     'Reconcile cash, bank, loan and savings control accounts; investigate unusual balances and post authorized corrections.',
-                    'Export the signed reconciliations and the period reports, then ask the platform administrator to close the period. A closed period accepts no postings and cannot be reopened from the screen.',
+                    'Export the signed reconciliations and the period reports, then ask platform staff with the period-closing right (Platform Super Administrator or Platform Administrator) to close the period. A closed period accepts no postings and cannot be reopened from the screen.',
                 ],
             ],
         ],
@@ -448,7 +456,7 @@ return [
                     'Post or reject every journal dated in the period.',
                     'Approve every provider window and every bank account reconciliation up to the period end.',
                     'Export the signed reconciliations, the trial balance and the period reports.',
-                    'Ask the platform administrator to close the period. Closing is refused while journals are unposted, and a closed period accepts no postings.',
+                    'Ask platform staff with the period-closing right to close the period. Closing is refused while journals are unposted, and a closed period accepts no postings.',
                 ],
             ],
             [
@@ -848,8 +856,17 @@ return [
         'audience' => 'Platform administrators',
         'sections' => [
             [
+                'heading' => 'Platform roles',
+                'steps' => [
+                    'Each platform page needs a platform role: Platform Super Administrator, Platform Administrator, Platform Billing Manager, Platform Support Agent or Platform Security Auditor. Being a platform user alone opens nothing.',
+                    'Assign or remove roles on Platform → Users → user → Platform roles. You cannot change your own roles or grant a role with more rights than you hold, and the last Super Administrator cannot be removed.',
+                    'Every role change is recorded with who made it and when.',
+                ],
+            ],
+            [
                 'heading' => 'Manage institutions',
                 'steps' => [
+                    'Self-registered institutions wait in status pending. Check the registration and licence, then set the status to active to approve it; until then nobody can use the institution.',
                     'Review institution registration and onboarding status.',
                     'Configure approved subscription and operating parameters.',
                     'Verify tenant domain mapping and tenant isolation before activation.',

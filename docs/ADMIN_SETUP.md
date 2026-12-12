@@ -2,7 +2,7 @@
 
 ## Roles and scope
 
-- **Platform administrator**: controls platform-wide users, institution provisioning, support contacts, subscription operations and system health according to the platform's existing permission system.
+- **Platform administrator**: controls platform-wide users, institution provisioning, support contacts, subscription operations and system health according to the platform roles they hold (decision D‑5).
 - **Institution owner**: manages the institution and its branches, assigned users and institution-wide reports, subject to configured approval and monetary controls.
 - **Branch manager**: operates within the branches granted by the institution.
 - **Loan officer, cashier, accountant and other users**: access only the workflows and branches authorized for their account.
@@ -41,7 +41,8 @@ No messages are persisted as tickets. If ticketing is required later, add a `sup
 
 - First platform administrator on an empty install: use `php artisan v1:install` (§ *Installation and handover* below), which runs the migrations, the reference seeders and `v1:platform-admin`. `php artisan v1:platform-admin admin@example.org --name="Name"` on its own still works. The password is prompted, or read from `--password-file` (mode 0600 or stricter) or `--password-stdin`; it is never passed on the command line. A second administrator needs `--additional`.
 - `php artisan db:seed` loads reference data, the permission catalogue and default institution roles only. Development sample data requires `MF_SEED_DEVELOPMENT_DATA=true` in a local or testing environment.
-- Self-registration: `MF_SELF_REGISTRATION=pending` (default; platform approval required), `active`, or `disabled`.
+- Self-registration: `MF_SELF_REGISTRATION=pending` (default; the institution stays `pending` until platform staff holding `platform.tenants.change_status` set it `active`) or `disabled` (decision D‑4; there is no value that skips the approval).
+- Platform roles (decision D‑5): the `is_platform_admin` flag only admits a login to the platform area; each page needs a platform role (Platform Super Administrator, Platform Administrator, Platform Billing Manager, Platform Support Agent, Platform Security Auditor). `v1:install` gives the first owner the Super Administrator role. Assign others on *Platform › Users › user › Platform roles* or with `php artisan v1:platform-role <email> --role="Platform Support Agent"`. **After an upgrade, run `php artisan v1:platform-role <owner email> --role="Platform Super Administrator"` once**, otherwise every platform page answers 403.
 - Owners are bound by explicit denies (`MF_OWNER_BOUND_BY_DENIES=true`). API rate: `MF_API_RATE_PER_MINUTE` (60).
 - Rules and the persona matrix: `docs/V1_ACCESS.md`.
 

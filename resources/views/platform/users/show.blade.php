@@ -10,6 +10,18 @@
     @if(!$user->email_verified_at)<form method="POST" action="{{ route('platform.users.verify-email',$user->id) }}" onsubmit="return confirm('Mark this email as verified without sending an email verification link?')">@csrf<button class="btn btn-outline-primary mb-3" type="submit">Mark email verified</button></form>@endif
     <form method="POST" action="{{ route('platform.users.destroy',$user->id) }}" onsubmit="return confirm('Permanently delete this user? Deletion is blocked if linked records exist.')">@csrf @method('DELETE')<button class="btn btn-outline-danger" type="submit">Delete unlinked user</button></form><div class="form-hint mt-2">For users with institutional history, set the account status to inactive instead.</div>
   </div></div></div></div>
+  @if($user->is_platform_admin)
+  <div class="card mb-3" id="platform-roles"><div class="card-header"><div><h3 class="card-title">Platform roles</h3><p class="card-subtitle">Platform pages open only through these roles; the platform admin flag alone opens none.</p></div></div>
+    <div class="table-responsive"><table class="table table-vcenter card-table"><thead><tr><th>Role</th><th class="w-1">Action</th></tr></thead><tbody>
+    @forelse($platformRoles as $roleName)<tr><td>{{ $roleName }}</td><td>@can('platform.users.assign_roles')<form method="POST" action="{{ route('platform.users.platform-roles.destroy',$user->id) }}" onsubmit="return confirm('Remove this platform role?')">@csrf @method('DELETE')<input type="hidden" name="role" value="{{ $roleName }}"><button class="btn btn-sm btn-outline-danger" type="submit">Remove</button></form>@endcan</td></tr>
+    @empty<tr><td colspan="2" class="text-center text-secondary">No platform role: this login cannot open any platform page.</td></tr>@endforelse
+    </tbody></table></div>
+    @can('platform.users.assign_roles')<div class="card-footer"><form method="POST" action="{{ route('platform.users.platform-roles.store',$user->id) }}" class="row g-2 align-items-end">@csrf
+      <div class="col-md-6"><label class="form-label required" for="platform-role">Assign role</label><select class="form-select @error('role') is-invalid @enderror" id="platform-role" name="role" required><option value="">Choose role</option>@foreach(array_diff($platformRoleNames,$platformRoles) as $roleName)<option value="{{ $roleName }}">{{ $roleName }}</option>@endforeach</select>@error('role')<div class="invalid-feedback">{{ $message }}</div>@enderror<div class="form-hint">You can assign only roles whose permissions you hold, and not to yourself.</div></div>
+      <div class="col-md-3"><button class="btn btn-primary" type="submit">Assign role</button></div>
+    </form></div>@endcan
+  </div>
+  @endif
   <div class="card mb-3"><div class="card-header"><h3 class="card-title">Institution memberships</h3></div><div class="table-responsive"><table class="table table-vcenter card-table"><thead><tr><th>Institution</th><th>Employee / job title</th><th>Status</th><th>Owner</th><th>Dates</th><th>Update</th></tr></thead><tbody>
   @forelse($memberships as $membership)<tr><td>{{ $membership->tenant_name ?: 'Tenant #'.$membership->tenant_id }}<div class="text-secondary small">{{ $membership->tenant_code }}</div></td><td>{{ $membership->employee_number ?: '—' }}<div class="text-secondary small">{{ $membership->job_title }}</div></td><td>{{ ucfirst($membership->status) }}</td><td>{{ $membership->is_owner ? 'Yes' : 'No' }}</td><td><div class="small">Joined: {{ $membership->joined_at ?: '—' }}</div><div class="small">Left: {{ $membership->left_at ?: '—' }}</div></td><td>
     <button class="btn btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#membership-{{ $membership->id }}">Edit</button></td></tr>

@@ -31,7 +31,8 @@ final class V1PlatformAdmin extends Command
 {
     protected $signature = 'v1:platform-admin {email} {--name= : Display name for a new login} {--additional : Allow when an active platform administrator already exists}'
         .' {--password-file= : Read the new password from this file (first line); the file must not be readable by group or others}'
-        .' {--password-stdin : Read the new password from standard input (first line)}';
+        .' {--password-stdin : Read the new password from standard input (first line)}'
+        .' {--role=* : Platform role to assign (decision D-5). Default: Platform Super Administrator when no active one exists}';
 
     protected $description = 'Create or promote the first platform administrator';
 
@@ -57,7 +58,7 @@ final class V1PlatformAdmin extends Command
             $user->forceFill(['is_platform_admin' => 1])->save();
             Log::notice('v1.platform_admin.promoted', ['user_id' => $user->id]);
             $this->info("Promoted existing login #{$user->id} to platform administrator.");
-            return self::SUCCESS;
+            return $this->assignRoles((int) $user->id);
         }
 
         $name = trim((string) ($this->option('name') ?: ($this->input->isInteractive() ? $this->ask('Display name') : '')));
@@ -88,6 +89,30 @@ final class V1PlatformAdmin extends Command
         ]));
         Log::notice('v1.platform_admin.created', ['user_id' => $user->id]);
         $this->info("Created platform administrator #{$user->id}.");
+        return $this->assignRoles((int) $user->id);
+    }
+
+    /** Decision D-5: the flag alone reaches no platform page; the login needs at least one platform role. */
+    private function assignRoles(int $userId): int
+    {
+        \App\Services\Access\PlatformPermissionResolver::provision();
+        $roles = (array) $this->option('role');
+        if ($roles === [] && \App\Services\Access\PlatformPermissionResolver::activeSuperAdministrators() === 0) {
+            $roles = [\App\Services\Access\PlatformPermissionResolver::SUPER_ROLE];
+        }
+        $resolver = app(\App\Services\Access\PlatformPermissionResolver::class);
+        foreach ($roles as $role) {
+            try {
+                $resolver->change(null, $userId, (string) $role, true);
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                $this->error(implode(' ', $e->validator->errors()->all()));
+                return self::FAILURE;
+            }
+            $this->info("Assigned platform role: {$role}.");
+        }
+        if ($roles === []) {
+            $this->warn('No platform role assigned: this login reaches no platform page until a role is given (--role, or Platform Users).');
+        }
         return self::SUCCESS;
     }
 

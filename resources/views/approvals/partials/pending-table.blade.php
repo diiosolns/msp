@@ -32,7 +32,7 @@
                             @if($row->eligibility['allowed'])
                                 <span class="badge bg-green-lt">Eligible · L{{ $row->eligibility['level'] }}</span>
                                 @if($row->eligibility['can_approve'])
-                                    <div class="small text-secondary">Max {{ $row->currency_code }} {{ \App\Support\Ui\Money::text($row->eligibility['limit'], 2) }}</div>
+                                    <div class="small text-secondary">Max {{ $row->currency_code }} {{ \App\Support\Ui\Money::text($row->eligibility['headroom'] ?? $row->eligibility['limit'], 2) }} after client exposure</div>
                                 @else
                                     <div class="small text-secondary" style="max-width: 220px">Return/reject only: {{ $row->eligibility['approve_reason'] }}</div>
                                 @endif

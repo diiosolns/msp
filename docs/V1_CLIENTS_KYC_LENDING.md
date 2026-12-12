@@ -29,6 +29,8 @@ Other inputs:
   - Institution-scoped roles (`institution`, legacy `tenant`) assigned without a branch apply in every branch.
   - A branch role applies only where the user has a current branch assignment.
   - The highest applicable limit is the user's authority. With no limit, the user may return or reject but not approve.
+  - **The limit cumulates per client exposure (decision D‑17, Phase 9B).** Exposure = outstanding principal of the client's open loans in the currency plus the full principal of approved loans not yet disbursed; closed, written-off and cancelled loans and the application being decided do not count. Exposure + approved amount must not exceed the limit. When the exposure already reaches the limit the approver may only return or reject. The client row is locked while deciding, so two approvals for one client cannot both use the same headroom.
+  - A later level may approve a lower amount than the previous level, never a higher one (D‑17).
 - **Product fees** come from `loan_product_fees`:
   - Only active fees are used. The method is `fixed` (amount) or `percentage` (0–100 % of the amount). The event is one of `application`, `approval`, `disbursement`, `repayment` or `closure`.
   - Any other method or event makes the product unusable until it is corrected; this is a configuration error, not a zero fee.

@@ -24,6 +24,10 @@ final class SavingsJournalHooks
                 if (!$original) {
                     return;
                 }
+                if ($original->source_module === 'savings' && $original->source_type === \App\Services\Accounting\LegacyOpeningService::SAVINGS_SOURCE) {
+                    app(\App\Services\Accounting\LegacyOpeningService::class)->savingsOpeningReversed($original, $journal);
+                    return;
+                }
                 $txId = match (true) {
                     $original->source_module === 'settlement' && in_array($original->source_type, ['savings_deposit', 'savings_withdrawal'], true) => (int) $original->source_id,
                     $original->source_module === 'savings' && $original->source_type === 'savings_interest' => (int) $original->source_id,
@@ -34,6 +38,9 @@ final class SavingsJournalHooks
                         (string) ($journal->reversal_reason ?: 'Savings journal reversed in Accounting'));
                 }
                 return;
+            }
+            if ($journal->source_module === 'savings' && $journal->source_type === \App\Services\Accounting\LegacyOpeningService::SAVINGS_SOURCE) {
+                app(\App\Services\Accounting\LegacyOpeningService::class)->savingsOpeningPosted($journal);
             }
             if ($journal->source_module === 'savings' && $journal->source_type === 'savings_interest') {
                 app(SavingsInterestService::class)->capitaliseConfirmed((int) $journal->source_id, (int) $journal->id);

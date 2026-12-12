@@ -32,16 +32,15 @@ class AuthServiceProvider extends ServiceProvider
     {
         $this->registerPolicies();
 
-        // String abilities: platform.* codes belong to active platform administrators (decision D-5:
-        // every platform administrator is a platform super-user, as EnsurePlatformAdmin enforces);
+        // String abilities: platform.* codes come only from the platform roles assigned to an active platform
+        // staff login (decision D-5, PlatformPermissionResolver); the is_platform_admin flag alone grants none;
         // catalogue codes resolve in the current institution; anything else falls through to policies.
         Gate::before(function ($user, string $ability, array $arguments = []) {
             if ($arguments !== []) {
                 return null;
             }
             if (str_starts_with($ability, 'platform.')) {
-                return method_exists($user, 'isPlatformAdmin') && $user->isPlatformAdmin()
-                    && ($user->status ?? 'active') === 'active';
+                return app(\App\Services\Access\PlatformPermissionResolver::class)->allows($user, $ability);
             }
             return app(TenantPermissionGate::class)($user, $ability);
         });

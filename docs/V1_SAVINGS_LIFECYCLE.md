@@ -44,7 +44,7 @@ If every check passes, it writes the transaction (`posted`, `balance_after`), a 
 
 `SavingsInterestService::postConfirmed(accrualId, journalId)` is kept. Instead of throwing, it now applies the posted capitalisation journal that covers the accrual, through `capitaliseConfirmed`.
 
-**Legacy balances.** Accounts whose stored balance is not backed by V1 posted transactions are refused for deposits, withdrawals, holds, accrual and capitalisation (`SavingsBalances::assertBacked`). This covers pre-V1 rows and any stored ledger that differs from the transactions. The refusal names the account and the gap. The production accounts of tenants 1–3 are in this state (§6). Nothing is rewritten; finance reconciles them (decision D‑33).
+**Legacy balances.** Accounts whose stored balance is not backed by V1 posted transactions are refused for deposits, withdrawals, holds, accrual and capitalisation (`SavingsBalances::assertBacked`). This covers pre-V1 rows and any stored ledger that differs from the transactions. The refusal names the account and the gap. The production accounts of tenants 1–3 are in this state (§6). Nothing is rewritten; finance reconciles them (decision D‑33). **Phase 9B (D‑44):** a reviewed opening journal (`php artisan v1:legacy-ledger --prepare`, posted by a second user) adds one posted `opening_balance` transaction (a credit) for the reviewed amount; the pre-V1 rows stay as found but no longer block the account. Reversing the opening journal in Accounting offsets that transaction, leaves the stored balance unchanged and blocks the account again ([`V1_OPERATIONS.md`](V1_OPERATIONS.md) §8.8).
 
 ## 2. Balances (`SavingsBalances`)
 

@@ -100,6 +100,9 @@ Route::prefix('platform')
         Route::put('users/{user}/memberships/{membership}',[UserController::class,'updateMembership'])->whereNumber('user')->whereNumber('membership')->name('users.memberships.update');
         Route::post('users/{user}/branches',[UserController::class,'addBranch'])->whereNumber('user')->name('users.branches.store');
         Route::patch('users/{user}/branches/{assignment}/end',[UserController::class,'endBranch'])->whereNumber('user')->whereNumber('assignment')->name('users.branches.end');
+        // Decision D-5: platform roles of a platform staff login.
+        Route::post('users/{user}/platform-roles',[UserController::class,'assignPlatformRole'])->whereNumber('user')->name('users.platform-roles.store');
+        Route::delete('users/{user}/platform-roles',[UserController::class,'revokePlatformRole'])->whereNumber('user')->name('users.platform-roles.destroy');
 
 
         // ==================================================================

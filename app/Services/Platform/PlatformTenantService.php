@@ -109,6 +109,12 @@ class PlatformTenantService
             }
             $meta = json_decode($tenant->metadata ?: '{}', true);
             if (!is_array($meta)) $meta = [];
+            // Decision D-4: approving a self-registered institution completes its onboarding.
+            if ($tenant->status === 'pending' && $status === 'active' && ($meta['onboarding_status'] ?? null) === 'pending_approval') {
+                $meta['onboarding_status'] = 'completed';
+                $meta['approved_by'] = auth()->id();
+                $meta['approved_at'] = now()->toIso8601String();
+            }
             $meta['platform_status_history'][] = ['from'=>$tenant->status,'to'=>$status,'reason'=>$reason,'actor_id'=>auth()->id(),'at'=>now()->toIso8601String()];
             DB::table('tenant_institutions')->where('id',$id)->update([
                 'status'=>$status, 'metadata'=>json_encode($meta), 'updated_at'=>now(),

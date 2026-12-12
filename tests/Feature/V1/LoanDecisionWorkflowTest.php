@@ -289,4 +289,57 @@ final class LoanDecisionWorkflowTest extends MariaDbTestCase
         // A loan officer cannot change them.
         $this->as('officer')->put('/tenant/settings', ['settings' => $form])->assertForbidden();
     }
+
+    /** Decision D-17: a lower amount than the previous level is allowed, and approval limits cumulate per client exposure. */
+    public function test_approval_limits_cumulate_per_client_exposure(): void
+    {
+        $service = app(\App\Services\Loans\LoanApprovalService::class);
+        $first = $this->submittedApplication($this->client, $this->product, '600000');
+        $this->appraise($first, '600000');
+        $this->decideVia('queue', 'approver1', $first, ['decision' => 'approved', 'approved_amount' => '600000'])->assertSessionHasNoErrors();
+        // The approved, undisbursed account counts with its full principal.
+        $this->assertSame('600000.0000', $service->clientExposure($this->t->id, $this->client, 'TZS'));
+        $this->assertSame('0.0000', $service->clientExposure($this->t->id, $this->client, 'TZS', $first));
+
+        $second = $this->submittedApplication($this->client, $this->product, '500000');
+        $this->appraise($second, '500000');
+        $this->actingAs($this->u['approver2']);
+        app(\App\Support\TenantContext::class)->set($this->t->id);
+        $check = $service->eligibility($this->app($second));
+        $this->assertSame(['1000000.0000', '600000.0000', '400000.0000', true],
+            [$check['limit'], $check['exposure'], $check['headroom'], $check['can_approve']]);
+        // 500,000 alone is inside the 1,000,000 limit, but 600,000 + 500,000 is not.
+        $this->decideVia('register', 'approver2', $second, ['decision' => 'approved', 'approved_amount' => '500000'])
+            ->assertSessionHasErrors(['approved_amount' => 'The client\'s existing exposure of 600000.0000 plus this amount exceeds your approval limit of 1000000.0000; you may approve at most 400000.0000.']);
+        $this->decideVia('register', 'approver2', $second, ['decision' => 'approved', 'approved_amount' => '400000'])->assertSessionHasNoErrors();
+        $this->assertSame('400000.0000', $this->app($second)->approved_amount);
+
+        // An active loan counts with its outstanding principal; closed and written-off loans do not count.
+        DB::table('loan_accounts')->where('application_id', $first)->update(['status' => 'active', 'principal_outstanding' => '250000']);
+        DB::table('loan_accounts')->where('application_id', $second)->update(['status' => 'closed']);
+        $this->assertSame('250000.0000', $service->clientExposure($this->t->id, $this->client, 'TZS'));
+        $this->assertSame('0.0000', $service->clientExposure($this->t->id, $this->client, 'USD'));
+
+        // With the limit used up the approver may still reject or return, but not approve.
+        DB::table('loan_accounts')->where('application_id', $first)->update(['principal_outstanding' => '1000000']);
+        $third = $this->submittedApplication($this->client, $this->product, '300000');
+        $this->appraise($third, '300000');
+        $this->actingAs($this->u['approver1']);
+        app(\App\Support\TenantContext::class)->set($this->t->id);
+        $check = $service->eligibility($this->app($third));
+        $this->assertTrue($check['allowed']);
+        $this->assertFalse($check['can_approve']);
+        $this->assertStringContainsString('limits cumulate per client', (string) $check['approve_reason']);
+        $this->decideVia('queue', 'approver1', $third, ['decision' => 'approved', 'approved_amount' => '300000'])->assertSessionHasErrors('approved_amount');
+        $this->decideVia('queue', 'approver1', $third, ['decision' => 'returned', 'notes' => 'Exposure above authority.'])->assertSessionHasNoErrors();
+
+        // Multi-level: level 2 may approve less than level 1, inside its own cumulative headroom.
+        $this->setting('loans.approval_levels', 2);
+        $other = $this->eligibleClient();
+        $multi = $this->submittedApplication($other, $this->product, '900000');
+        $this->appraise($multi, '900000');
+        $this->decideVia('register', 'approver1', $multi, ['decision' => 'approved', 'approved_amount' => '900000'])->assertSessionHasNoErrors();
+        $this->decideVia('queue', 'approver2', $multi, ['decision' => 'approved', 'approved_amount' => '700000'])->assertSessionHasNoErrors();
+        $this->assertSame(['approved', '700000.0000'], [$this->app($multi)->status, $this->app($multi)->approved_amount]);
+    }
 }

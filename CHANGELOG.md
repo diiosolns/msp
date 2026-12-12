@@ -2,6 +2,21 @@
 
 All V1 work is on `main` of diiosolns/msp through reviewed pull requests. Details, evidence and decisions are in `docs/V1_*.md`. The defect register and the decision list are in `docs/V1_WORKFLOW_MATRIX.md` §7–§8.
 
+## [Unreleased] — Phase 9B: owner decisions D‑4, D‑5, D‑17, D‑44, D‑46
+
+**Changed**
+- D‑5: platform staff reach only what their platform roles grant. Every platform route declares one `platform.*` code (`config/platform_route_permissions.php`); five platform roles (Platform Super Administrator, Platform Administrator, Platform Billing Manager, Platform Support Agent, Platform Security Auditor); the `is_platform_admin` flag alone opens nothing. **Upgrade step:** `php artisan v1:platform-role <owner email> --role="Platform Super Administrator"`.
+- D‑17: loan approval limits cumulate per client exposure (open principal plus approved, undisbursed loans, plus the amount approved). Level *n* may still approve less than level *n‑1*.
+- D‑4: self-registration always creates a `pending` institution; the `active` value of `MF_SELF_REGISTRATION` was removed. Approval by platform staff completes onboarding.
+
+**Added**
+- `php artisan v1:platform-role` and a *Platform roles* card on the platform user screen (assignment audited in `sys_platform_audit_events`; no self-change, no escalation, the last Super Administrator is protected). `v1:platform-admin --role=…`.
+- D‑44: `php artisan v1:legacy-ledger` lists pre-V1 journals and unbacked balances; `--prepare` drafts one opening journal per account for maker-checker review. A posted savings opening journal adds an `opening_balance` transaction and makes the account usable. Pre-V1 rows are never changed.
+- Migration `2026_12_19_000001_v1_platform_permissions` (new table `sys_platform_audit_events`, new platform codes `platform.access.*`, `platform.tenant_accounting.*`, and the platform roles; no assignment).
+
+**Documented**
+- D‑46: period close keeps the manual reconciliation checklist (`V1_OPERATIONS.md` §8.4). New procedure for pre-V1 balances (§8.8).
+
 ## [1.0.0-rc.1] — Phase 9: installation and handover (this release candidate)
 
 **Added**
