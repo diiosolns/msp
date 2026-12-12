@@ -325,6 +325,10 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | V1‑D101 | L | Dead code: four copies of `ComprehensiveDevelopmentSeeder` (duplicate class names, PSR‑4 violations reported by Composer); `PermissionCatalogSeeder` wrote a non-existent `name` column; 18 unrouted controllers; 47 unrendered views and partials; a stray `journals.zip` under `resources/views` | `composer dump-autoload` warnings, `route:list`, reference scan | 9 (handover) ✔ deleted after checking autoload, routes, FQCN/`action()` references, `@include`/`@extends`/`view()` and dynamic view families; `ReleaseHandoverTest` forbids misplaced or duplicate classes |
 | V1‑D102 | L | The sidebar labelled an institution owner without a role row "No Role Assigned", while the navbar said "Institution Owner" | Phase 9 screenshots | 9 (handover) ✔ same label as the navbar; `ReleaseHandoverTest` |
 | V1‑D103 | L | `MicrofinanceSettingsSeeder` (run by every install and `db:seed`) targeted a `settings(group,key,value,is_sensitive)` table that does not exist (the table is `sys_settings(key,value,is_secret)`), so it always printed "Skipped settings defaults"; its 11 values in `config/microfinance_access.php` `settings` are read by no code | Phase 9 install rehearsal from the release archive | 9 (handover) ✔ seeder and config block removed (writing unread rows would add nothing); `ReleaseHandoverTest` |
+| V1‑D104 | M | Every login showed the same stock photo (`assets/avatars/0001.jpg`) in the navbar and sidebar, and nobody could upload their own | Owner report, Phase 9D | 9D ✔ profile photo upload/replace/remove on My Profile (`sys_users.avatar_path`, migration `2026_12_21_000001_v1_profile_photo`), initials when there is none; `ProfileBrandingTest` |
+| V1‑D105 | M | An uploaded institution logo showed as a broken image: it was linked through `/storage/…`, which needs `php artisan storage:link` and a correct `APP_URL`, both often missing on cPanel | Owner report, Phase 9D | 9D ✔ logos and photos are kept in private storage and served by the application (`/media/logos/{id}`, `/media/avatars/{id}`) only to members of the institution and platform staff; logos uploaded earlier are still served; the logo also appears at the top of the menu; `ProfileBrandingTest` |
+| V1‑D106 | M | The sidebar resolved the institution differently from the navbar, so an owner saw "Institution Workspace / No Role Assigned" in the sidebar; on My Profile the sidebar showed no menu at all | Owner report, Phase 9D | 9D ✔ one lookup (`App\Support\Ui\ViewerIdentity`) for both; pages outside the institution middleware show the menu of the selected or only institution (display only; routes still enforce access); `ProfileBrandingTest` |
+| V1‑D107 | L | My Profile showed every success message twice (page and layout) | Phase 9D browser check | 9D ✔ page copy removed |
 ---
 
 ## 8. Unresolved decisions (owner input needed)
@@ -432,6 +436,11 @@ Severity: **B** = blocks a V1 workflow or causes data-integrity risk, **M** = br
 | After Phase 9C, MariaDB | 167 tests: 166 passed (1 skipped: the staging builder), 0 failed (5 690 assertions) |
 | After Phase 9C, MariaDB with `route:cache` + `config:cache` | same result |
 | Phase 9C upgrade rehearsal + `tools/v1/original_columns_check.sh` | REHEARSAL PASSED; original rows unchanged in all 118 tables; `sys_users` gains only the system identity (1 row); restore 0 differences |
+| After Phase 9D, SQLite | 171 tests: 24 passed, 147 skipped (MariaDB-only), 0 failed |
+| After Phase 9D, MariaDB | 171 tests: 170 passed (1 skipped: the staging builder), 0 failed (5 804 assertions); cached-config run identical |
+| After Phase 9D, MariaDB with `route:cache` + `config:cache` | same result |
+| Phase 9D upgrade rehearsal + `tools/v1/original_columns_check.sh` | REHEARSAL PASSED; original rows unchanged in all 118 tables; `sys_users` gains the new nullable `avatar_path` column only; restore 0 differences |
+| Phase 9D browser check (Chromium, copy of staging data) | photo upload, logo upload, branding preview and save, My Profile menu: as expected, no console errors |
 | `composer audit` after Phase 9 | no advisories (76 across 12 packages before Phase 9; 73 at Phase 1, V1‑D20) |
 
 New tests (`tests/Feature/V1`): `FreshInstallTest` (migrations on production driver, all InnoDB, catalogue seeded, no financial rows), `RouteInventoryTest` (every runtime route present; shadowed registrations detected; committed matrix current), `TenantAccessBaselineTest` (guest redirect, own vs. foreign client, session tenant spoof, suspended membership, suspended institution, platform guard, role grant, defects D03/D05), `ReleaseDefectBaselineTest` (D01, D02, D04, D06, D07, D08). `MariaDbTestCase` refuses any database not named `msp_*test*`.
@@ -441,6 +450,22 @@ Missing services in this environment: none required for Phase 1 (mail = array, q
 ---
 
 ## 10. Next phase handoff
+
+### After Phase 9D — profile photos, institution logo, D‑39 (branch `release/v1-phase-09D`)
+
+Owner instruction: fix the profile image (users can upload their own) and the institution logo that is not displayed; decide D‑39 as "restrict options to the institution's branding"; update the documents.
+
+**Fixed:** V1‑D104 (stock photo for everyone, no upload), V1‑D105 (logo broken without `storage:link`/`APP_URL`), V1‑D106 (sidebar "No Role Assigned", empty menu on My Profile), V1‑D107 (duplicate message). **Decided and implemented:** D‑39.
+
+**Migration:** `2026_12_21_000001_v1_profile_photo` (nullable `sys_users.avatar_path`).
+
+**New routes:** `profile.photo.store`, `profile.photo.destroy`, `media.avatar`, `media.logo`, `tenant.settings.branding.update`.
+
+**Storage:** new photos and logos are in `storage/app/private` (already in `tools/v1/backup.sh`); `storage:link` is no longer needed for them.
+
+**Results:** see §9 *After Phase 9D*. **New test:** `ProfileBrandingTest`.
+
+**Pending:** as after Phase 9C.
 
 ### After Phase 9C — owner decisions D‑40…D‑43 and setup guides (branch `release/v1-phase-09C`)
 

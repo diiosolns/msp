@@ -52,6 +52,13 @@ class TenantSettingsController extends Controller
         return view('tenants.settings.index', compact('definitions', 'values'));
     }
 
+    /** Decision D-39 (Phase 9D): institution-wide branding from the theme panel. */
+    public function updateBranding(Request $request, \App\Services\Tenants\InstitutionBranding $branding): RedirectResponse
+    {
+        $branding->save($request->only(array_keys(\App\Services\Tenants\InstitutionBranding::OPTIONS)));
+        return back()->with('success', 'Institution branding saved. Everyone in the institution now sees it.');
+    }
+
     public function updateSettings(Request $request): RedirectResponse
     {
         $this->access->manage('settings');

@@ -497,6 +497,7 @@ Route::middleware(['auth', 'tenant', 'tenant.records'])->group(function () {
     Route::put('/tenant/settings/profile', [TenantSettingsController::class, 'updateProfile'])->name('tenant.settings.profile.update');
     Route::get('/tenant/settings', [TenantSettingsController::class, 'index'])->name('tenant.settings.index');
     Route::put('/tenant/settings', [TenantSettingsController::class, 'updateSettings'])->name('tenant.settings.update');
+    Route::put('/tenant/settings/branding', [TenantSettingsController::class, 'updateBranding'])->name('tenant.settings.branding.update'); // D-39
     
     Route::resource('tenant/integrations', IntegrationController::class)
         ->only(['index','show','create','store','edit','update'])->names('tenant.integrations');

@@ -242,6 +242,16 @@
     }
     $sidebarTenantId = is_numeric($sidebarTenantId) && (int) $sidebarTenantId > 0
         ? (int) $sidebarTenantId : null;
+    // Phase 9D: pages outside the institution middleware (My Profile, two-factor) show the same menu as the
+    // navbar's institution: the session-selected or only active membership (ViewerIdentity). Display only; every
+    // linked route still enforces its own access.
+    if ($sidebarTenantId === null && $mode === 'tenant' && $viewer) {
+        $sidebarFallbackTenant = \App\Support\Ui\ViewerIdentity::tenant($viewer, null);
+        if ($sidebarFallbackTenant && ($sidebarFallbackTenant->status ?? '') === 'active') {
+            $sidebarTenantId = (int) $sidebarFallbackTenant->id;
+            $resolvedTenant = $sidebarFallbackTenant;
+        }
+    }
 
     // Branch must also come from trusted middleware/context, not request input.
     $resolvedBranch = $currentBranch ?? request()->attributes->get('branch');
@@ -366,32 +376,12 @@
 @endphp
 
 @php
-    $userRole = 'No Role Assigned';
-
-    if ($viewer) {
-        if ($mode === 'platform') {
-            $userRole = method_exists($viewer, 'getRoleNames') ? $viewer->getRoleNames()->implode(', ') : '';
-            $userRole = $userRole ?: 'Platform Administrator';
-        } else {
-            $tenantId = data_get($resolvedTenant, 'id');
-
-            if ($tenantId) {
-                $roles = \Illuminate\Support\Facades\DB::table('sys_user_roles as ur')
-                    ->join('sys_roles as r', function ($join) {
-                        $join->on('r.id', '=', 'ur.role_id')->on('r.tenant_id', '=', 'ur.tenant_id');
-                    })
-                    ->where('ur.user_id', $viewer->id)
-                    ->where('ur.tenant_id', $tenantId)
-                    ->distinct()
-                    ->pluck('r.name');
-
-                // V1-D102: same label as the navbar for an institution owner without a role row.
-                $isOwner = \Illuminate\Support\Facades\DB::table('tenant_users')->where('tenant_id', $tenantId)
-                    ->where('user_id', $viewer->id)->where('status', 'active')->where('is_owner', 1)->exists();
-                $userRole = $roles->isNotEmpty() ? $roles->implode(', ') : ($isOwner ? 'Institution Owner' : 'No Role Assigned');
-            }
-        }
-    }
+    // Phase 9D: the same institution, role label and photo as the navbar (ViewerIdentity).
+    $identityTenant = $mode === 'platform' ? null : \App\Support\Ui\ViewerIdentity::tenant($viewer, $resolvedTenant);
+    if ($identityTenant) $resolvedTenant = $identityTenant;
+    $userRole = \App\Support\Ui\ViewerIdentity::roleLabel($viewer, $identityTenant, $mode);
+    $avatarUrl = \App\Support\Ui\ViewerIdentity::avatarUrl($viewer);
+    $brandLogoUrl = \App\Support\Ui\ViewerIdentity::logoUrl($identityTenant);
 @endphp
 
 
@@ -406,8 +396,12 @@
 
         <div class="navbar-brand navbar-brand-autodark">
             <a href="{{ $homeUrl }}" class="text-decoration-none text-reset" aria-label="System home">
-                <span class="avatar avatar-sm bg-primary-lt me-2">MF</span>
-                <span class="fw-bold">{{ config('app.name', 'Microfinance System') }}</span>
+                @if($brandLogoUrl)
+                    <img src="{{ $brandLogoUrl }}" alt="" class="msp-brand-logo me-2" style="height:2rem;max-width:8rem;object-fit:contain">
+                @else
+                    <span class="avatar avatar-sm bg-primary-lt me-2">MF</span>
+                @endif
+                <span class="fw-bold">{{ $identityTenant ? ($identityTenant->trading_name ?: $identityTenant->legal_name) : config('app.name', 'Microfinance System') }}</span>
             </a>
             <button type="button" class="btn btn-action btn-sm d-none d-lg-inline-flex"
                     data-bs-toggle="sidebar-folded" aria-pressed="false" aria-label="Fold sidebar">
@@ -423,7 +417,7 @@
             <ul class="navbar-nav">
                 <li class="nav-item dropup">
                     <a class="nav-link" href="#" data-bs-toggle="dropdown" aria-label="User account menu">
-                        <span style="background-image: url({{ asset('assets/avatars/0001.jpg') }})" class="avatar avatar-sm"></span>
+                        @if($avatarUrl)<span style="background-image: url('{{ $avatarUrl }}')" class="avatar avatar-sm" data-msp-avatar></span>@else<span class="avatar avatar-sm bg-primary-lt text-primary fw-bold" data-msp-avatar>{{ $initials }}</span>@endif
                         <div class="nav-link-title text-truncate">
                             {{ $displayName }}
                             <div class="small text-secondary">

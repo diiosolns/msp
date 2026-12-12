@@ -15,7 +15,7 @@ return [
                     'Open your institution or platform sign-in page.',
                     'Enter your assigned email and password.',
                     'Confirm that the displayed institution and branch are correct before working with records.',
-                    'Use My Profile to review your assigned roles, branches and permissions.',
+                    'Use My Profile to review your assigned roles, branches and permissions, and to upload or remove your profile photo (PNG, JPG or WebP, up to 2 MB).',
                     'If two-factor sign-in is on for your login, enter the 6-digit code from your authenticator app on the next page within 5 minutes. Without the app, choose Use a recovery code instead; each recovery code works once.',
                 ],
             ],
@@ -61,7 +61,8 @@ return [
                 'steps' => [
                     'Verify the registered legal name, contact details and institution status.',
                     'Confirm the base currency and operating settings.',
-                    'Upload the institution logo where branding settings are available.',
+                    'Upload the institution logo on Institution settings, Institution profile (PNG, JPG or WebP, up to 2 MB); it appears at the top of the menu for everyone in the institution.',
+                    'Choose the institution colours and font from the brush icon in the top bar (Institution branding) and select Save for the institution. Only administrators who may change institution settings can do this.',
                     'Check any license and subscription requirements before onboarding users.',
                 ],
             ],

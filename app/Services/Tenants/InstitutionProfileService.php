@@ -19,22 +19,28 @@ final class InstitutionProfileService
     {
         $this->access->manage('profile');
         $this->access->transactional(['tenant_institutions']);
-        $path = $logo?->store('tenant-logos/' . $this->access->id(), 'public');
+        // Phase 9D: private disk, served by MediaController (no storage link or APP_URL needed).
+        $path = $logo?->store('tenant-logos/' . $this->access->id(), 'local');
+        $previous = null;
         try {
-            $institution = DB::transaction(function () use ($data, $path) {
+            $institution = DB::transaction(function () use ($data, $path, &$previous) {
                 $record = TenantInstitution::query()->whereKey($this->access->id())->lockForUpdate()->firstOrFail();
                 $before = $record->only(array_keys($data));
                 // Regulatory identity, tenant ID, billing currency and status are deliberately immutable here.
                 $record->fill($data);
-                if ($path) $record->logo_path = $path;
+                if ($path) { $previous = $record->logo_path; $record->logo_path = $path; }
                 $record->save();
                 $this->access->audit('tenant.profile.updated', 'tenant_institutions', (int) $record->id,
                     $before, $record->only(array_keys($data)));
                 return $record->fresh();
             });
+            if ($previous && str_starts_with((string) $previous, 'tenant-logos/')) {
+                Storage::disk('local')->delete($previous);
+                Storage::disk('public')->delete($previous);
+            }
             return $institution;
         } catch (\Throwable $e) {
-            if ($path) Storage::disk('public')->delete($path);
+            if ($path) Storage::disk('local')->delete($path);
             throw $e;
         }
     }

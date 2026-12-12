@@ -152,6 +152,11 @@ It also lists journals that are not posted. Run it before and after an upgrade a
 
 Each refuses a database whose name does not end in `_test`. Rebuild the staging copy before each, because they approve records.
 
+## Photos, logos and branding (Phase 9D)
+
+- Profile photos and institution logos are stored in `storage/app/private` (`avatars/`, `tenant-logos/`) and served by the application at `/media/avatars/{user}` and `/media/logos/{institution}` to signed-in members of the institution and platform staff only. They no longer depend on `php artisan storage:link` or `APP_URL`. Logos uploaded before Phase 9D stay in `storage/app/public` and are still served; the next upload replaces them. `tools/v1/backup.sh` already includes both folders.
+- Decision D‑39: institution branding (accent colour, font, grey tone, corner radius) is stored in `tenant_settings` as `branding.*` and changed only from the *Institution branding* panel by users with `tenant.settings.update` (audited as `tenant.branding.updated`).
+
 ## Security, data hygiene and dependencies (Phase 9)
 
 Evidence is in [`V1_RELEASE_ACCEPTANCE.md`](V1_RELEASE_ACCEPTANCE.md#9-phase-9-defect-register-closure).
