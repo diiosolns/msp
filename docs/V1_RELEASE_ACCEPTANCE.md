@@ -41,7 +41,7 @@ Defects found and fixed are V1‑D85…D96, and the decisions are D‑40…D‑4
 | Case | Evidence | Result |
 |---|---|---|
 | Schedules registered with overlap protection | `SchedulerCommunicationsTest` | `communications:dispatch` every minute (lock 10 min, background); `loans:refresh-overdue` 01:10, `loans:assess-penalties` 01:40, `savings:accrue-interest` 02:10 (locks 120/120/180 min) |
-| Institution opt-in, run-as staff member, skip reasons | same | an institution that has not opted in, has no run-as user, an inactive user or is itself inactive is skipped and the reason recorded in `sys_scheduled_task_runs`; the run uses that user's permissions and audit trail; the previous signed-in user is restored |
+| Institution opt-in, run-as staff member, skip reasons (Phase 8; replaced by the system identity in Phase 9C, D‑41) | same | an institution that has not opted in, has no run-as user, an inactive user or is itself inactive is skipped and the reason recorded in `sys_scheduled_task_runs`; the run uses that user's permissions and audit trail; the previous signed-in user is restored |
 | Interrupted run | same | a `running` row left by a killed process is marked `interrupted` by the next run |
 | Savings accrual, two institutions | same | 200.0000 over 10 days for the opted-in institution, none for the inactive one; a rerun adds nothing |
 | SMS 5xx → retry with backoff → failed | same | 503 retried after 5 then 15 minutes, `failed` after 3 attempts; a 422 rejection fails at once; a timeout fails without a resend, because it may have been delivered; connection refused (never sent) is retried |
@@ -85,7 +85,7 @@ APP_URL=http://127.0.0.1:8077 DB_DATABASE=msp_ui_staging_test APP_DEBUG=false SE
 
 **Two findings came from the browser runs:**
 
-1. The login route allows 5 sign-ins a minute per IP (`throttle:5,1`, unchanged since release). The scripts now wait out a 429 response, and the limit itself is decision D‑42.
+1. The login route allows 5 sign-ins a minute per IP (`throttle:5,1`, unchanged since release). The scripts now wait out a 429 response, and the limit itself is decision D‑42 (Phase 9C: now keyed by email and IP).
 2. A refused settings save threw away what had been typed, and the field showed no error of its own. This was fixed as V1‑D89.
 
 ## 6. Install paths, tenants, concurrency, interruption
@@ -128,10 +128,7 @@ Both are data decisions for the owner (D‑7, D‑33, D‑44); nothing was rewri
 1. **Provider settlement (D‑1).** No real SMS or payment provider, and no sandbox credentials. Callbacks, retries and reconciliation were proven with signed fakes and the manual confirmation source only.
 2. **Production control totals (D‑44).** Tenants 1–3 need GL mappings and a decision on their legacy `active` journals and unbacked balances (D‑7, D‑33) before the sub-ledger and GL can be compared.
 3. **Owner confirmations of the implemented defaults:**
-   - quota mode (D‑40);
-   - scheduled-task opt-in and the run-as user (D‑41);
-   - the login throttle (D‑42);
-   - the notification retry policy (D‑43);
+   - quota mode (D‑40), scheduled tasks (D‑41), the login throttle (D‑42) and the notification retry policy (D‑43): decided and implemented in Phase 9C (block with grandfathering; every active institution under a system identity; email + IP; policy confirmed and staff may resend an unknown delivery);
    - the decisions from earlier phases still open in §8 of the matrix.
 4. **Deployment:**
    - host cron for `schedule:run`, a queue worker under a supervisor, and `SMS_WEBHOOK_SECRET`;

@@ -18,6 +18,8 @@ return [
     'owner_bound_by_denies' => (bool) env('MF_OWNER_BOUND_BY_DENIES', true),
     // Named 'api' rate limiter (requests per minute per user, or per IP when signed out).
     'api_rate_per_minute' => (int) env('MF_API_RATE_PER_MINUTE', 60),
+    // Decision D-42: ceiling on sign-in attempts from one address across all emails (the per-email-and-address limit is 5).
+    'login_per_ip_per_minute' => (int) env('MF_LOGIN_PER_IP_PER_MINUTE', 60),
     // Decision D-4: 'pending' (default; platform approval required) or 'disabled' (no public registration).
     'self_registration' => env('MF_SELF_REGISTRATION', 'pending'),
     'modules' => [

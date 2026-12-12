@@ -491,6 +491,8 @@ Route::middleware(['auth', 'tenant', 'tenant.records'])->group(function () {
 
 
     // Institution Settings
+    // Phase 9C: setup guide with progress (tenant.settings.view).
+    Route::get('/setup', [\App\Http\Controllers\Tenants\SetupGuideController::class, 'index'])->name('tenant.setup.index');
     Route::get('/tenant/settings/profile', [TenantSettingsController::class, 'profile'])->name('tenant.settings.profile');
     Route::put('/tenant/settings/profile', [TenantSettingsController::class, 'updateProfile'])->name('tenant.settings.profile.update');
     Route::get('/tenant/settings', [TenantSettingsController::class, 'index'])->name('tenant.settings.index');

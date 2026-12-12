@@ -21,6 +21,18 @@ class SysUser extends Authenticatable
         'password' => 'hashed',
     ]; }
 
+    /** Decision D-41: the system identity (status "system") is never edited or deleted through the application. */
+    protected static function booted(): void
+    {
+        $refuse = static function ($user): void {
+            if ($user->getOriginal('status') === \App\Services\Scheduling\SystemIdentity::STATUS) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['user' => 'The system identity used by scheduled tasks cannot be changed.']);
+            }
+        };
+        static::updating($refuse);
+        static::deleting($refuse);
+    }
+
     public function tenantUsers(): HasMany { return $this->hasMany(\App\Models\Tenancy\TenantUser::class, 'user_id'); }
     public function tenantSettings(): HasMany { return $this->hasMany(\App\Models\Tenancy\TenantSetting::class, 'updated_by'); }
     public function branchOffices(): HasMany { return $this->hasMany(\App\Models\Access\BranchOffice::class, 'manager_user_id'); }

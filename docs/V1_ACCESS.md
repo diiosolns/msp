@@ -95,6 +95,8 @@ legacy rows (`access.grants.manage`, `tenant_admin` role, `SYS_PE-*`) remain.
 | Seeding | `db:seed` = reference data + catalogue + roles only; development data needs `MF_SEED_DEVELOPMENT_DATA=true` **and** env local/testing |
 | Institution switching | users with several active memberships are redirected to `/institutions/select` (JSON/non-GET → 409); only active memberships in active institutions can be chosen; "Switch institution" in the user menu |
 | API | `throttle:api` limiter defined (`MF_API_RATE_PER_MINUTE`, default 60, per user or IP) |
+| Sign-in limit | decision D‑42 (Phase 9C): named limiter `throttle:login`, 5 attempts a minute per email **and** IP, plus `MF_LOGIN_PER_IP_PER_MINUTE` (default 60) per IP; the per-email/IP wrong-password lockout (5, 60 s) is unchanged (`Phase9CPolicyTest`) |
+| Scheduled tasks | decision D‑41 (Phase 9C): the system identity `system.scheduler@msp.invalid` (status `system`, no membership, cannot sign in or be edited) holds only the running task's code in the running institution, inside `SystemIdentity::within()`; `PermissionResolver` grants it nothing outside that call |
 
 ## 4. Persona matrix (server decisions, `PersonaAccessMatrixTest`)
 

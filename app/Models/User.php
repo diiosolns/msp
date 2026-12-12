@@ -58,4 +58,16 @@ class User extends Authenticatable implements \Illuminate\Contracts\Auth\MustVer
     {
         return $this->belongsTo(\App\Models\User::class, 'user_id');
     }
+
+    /** Decision D-41: the system identity (status "system") is never edited or deleted through the application. */
+    protected static function booted(): void
+    {
+        $refuse = static function ($user): void {
+            if ($user->getOriginal('status') === \App\Services\Scheduling\SystemIdentity::STATUS) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['user' => 'The system identity used by scheduled tasks cannot be changed.']);
+            }
+        };
+        static::updating($refuse);
+        static::deleting($refuse);
+    }
 }

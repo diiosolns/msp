@@ -14,8 +14,8 @@ Artisan::command('inspire', function () {
 |--------------------------------------------------------------------------
 | withoutOverlapping(): a run that is still going (slow SMTP/SMS provider, large institution) is never started
 | twice; the lock expires after the given minutes so a killed process cannot block the task for ever.
-| The institution tasks only act for institutions that opted in (settings scheduler.*) and run as the staff member
-| each institution named, through the same services, permissions and audit as the screen buttons.
+| The institution tasks run for every active institution under the system identity (decision D-41), holding only
+| the codes each task needs, through the same services, checks and audit as the screen buttons.
 */
 
 Schedule::command('communications:dispatch --limit=100')->everyMinute()->withoutOverlapping(10)->runInBackground()

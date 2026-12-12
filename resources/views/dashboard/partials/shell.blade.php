@@ -19,6 +19,16 @@
 </div>
 <div class="page-body"><div class="container-xl">
     @if($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
+    @php
+        $setupAccess = app(\App\Services\Tenants\TenantManagementAccess::class);
+        $setupGuide = $setupAccess->can('settings', 'view') ? app(\App\Services\Setup\InstitutionSetupGuide::class)->for($setupAccess->id()) : null;
+    @endphp
+    @if($setupGuide && $setupGuide['percentage'] < 100)
+        <div class="alert alert-info d-flex align-items-center" id="setup-banner">
+            <div class="flex-fill">Institution setup is {{ $setupGuide['percentage'] }}% complete ({{ $setupGuide['completed'] }} of {{ $setupGuide['total'] }} steps). Next: {{ $setupGuide['next']['title'] }}.</div>
+            <a class="btn btn-info btn-sm ms-3" href="{{ route('tenant.setup.index') }}">Open setup guide</a>
+        </div>
+    @endif
     @include('dashboard.partials.filters')
     @if(!$context['owner'] && !$context['assigned_branch_ids'])
         <div class="alert alert-warning">You have no active branch assignments. All branch-scoped metrics are unavailable until an administrator assigns a branch.</div>

@@ -65,6 +65,15 @@ Guidance for owners and authorized institution administrators.
 3. Upload the institution logo where branding settings are available.
 4. Check any license and subscription requirements before onboarding users.
 
+### Follow the setup guide
+
+1. Open Setup Guide in the sidebar (owners and staff who may view institution settings). The dashboard shows the percentage complete and the next step until setup is finished.
+2. Work through the steps in order. Each step has an Open button to the screen where it is done; a step is ticked (Completed) automatically once its records exist.
+3. Steps marked Done by the platform (registration, subscription, activation, financial year) are completed by the platform administrator; ask them if one stays open.
+4. Turn on two-factor sign-in for every owner, add staff with their own logins and give each one a role before serving clients.
+
+The guide has 17 steps: registration and owner, subscription, activation, owner two-factor sign-in, institution profile, branches, staff, staff roles, financial year and periods, chart of accounts, ledger mappings, cash boxes or bank accounts, KYC documents, loan products, savings products, approval limits, and customer message templates (or notifications switched off).
+
 ### Configuration
 
 1. Set up branches before allocating staff or clients.
@@ -628,7 +637,9 @@ SMS, email and in-app notices may depend on enabled integrations.
 ### Delivery review
 
 1. Monitor message delivery status and failed attempts.
-2. Reconcile provider charges and retry only according to approved rules.
+2. Temporary provider errors are retried automatically after 5 and 15 minutes (3 attempts in all). A rejected message fails at once and can be retried with Retry message after correcting the cause.
+3. When a message shows Delivery is unknown (a timeout or an interrupted send), it may already have arrived and is never resent automatically. Check the provider log or ask the recipient; to send it again, tick the confirmation, give a reason and choose Resend message. The resend is recorded in the audit trail.
+4. Reconcile provider charges and retry only according to approved rules.
 
 ---
 
@@ -685,6 +696,11 @@ Platform-level controls must remain separate from tenant business operations.
 2. Assign or remove roles on Platform → Users → user → Platform roles. You cannot change your own roles or grant a role with more rights than you hold, and the last Super Administrator cannot be removed.
 3. Every role change is recorded with who made it and when.
 
+### Platform and institution setup guides
+
+1. Open Platform Setup in the sidebar to see how far the platform is set up: owner and two-factor, platform staff and roles, currencies, countries, plans, email, SMS, scheduler and the first live institution. Each step is ticked automatically when done and has a link to its screen.
+2. The same page lists every institution with its setup percentage and next step. Setup guide (also on Institution onboarding and the institution page) opens the institution checklist; steps marked Done by the platform link to the platform screen, the rest are done by the institution owner.
+
 ### Manage institutions
 
 1. Self-registered institutions wait in status pending. Check the registration and licence, then set the status to active to approve it; until then nobody can use the institution.
@@ -722,18 +738,9 @@ Exported reports may remain accessible outside the application.
 
 ## Scheduled tasks, deliveries, reports and branches (V1)
 
-### Turn on scheduled tasks (institution owner)
+### Scheduled tasks
 
-1. Open **Institution settings**. Under **Scheduler**, enter the user id of an active staff member in *Scheduled tasks run as staff member*.
-   - The tasks run with that person's permissions and branches.
-   - The audit trail shows their name.
-2. Enable each task you want:
-   - nightly overdue refresh;
-   - penalty assessment;
-   - savings interest accrual (through yesterday).
-3. Select **Save settings**.
-   - If a value is refused, the field keeps what you typed and shows the reason beneath it.
-   - The manual buttons on the loan and savings screens keep working.
+The nightly overdue refresh, penalty assessment and savings interest accrual (through yesterday) run automatically for every active institution (decision D‑41). They run under the built-in identity **System (scheduled tasks)**, which can do only that task in that institution, cannot sign in and cannot be edited. The audit trail shows this identity as the actor. Suspended or pending institutions are skipped. The manual buttons on the loan and savings screens keep working.
 
 Your administrator must have set up the server's scheduler (see the administrator guide). Until then, nothing runs automatically.
 
@@ -746,7 +753,7 @@ Email and SMS messages are sent within a minute of being queued. A message can e
 | **Sent** | the provider accepted it. With a delivery report, it becomes **Delivered** |
 | **Scheduled** | a temporary error occurred; the reason shows the next attempt time. Temporary errors are retried after 5, then 15 minutes |
 | **Failed** | the provider rejected it, or the third attempt also failed with a temporary error |
-| **Failed: delivery is unknown** | the provider did not answer in time, or sending was interrupted. The message may have arrived, so it is **not** resent automatically. Check the provider log or the recipient before using **Retry** (staff with the notification retry permission) |
+| **Failed: delivery is unknown** | the provider did not answer in time, or sending was interrupted. The message may have arrived, so it is **not** resent automatically. Staff with the notification retry permission may resend it (D‑43): check the provider log or the recipient, tick the confirmation, give a reason and choose **Resend message**. The resend is audited |
 
 Messages of a suspended institution wait until it is reactivated.
 
@@ -767,7 +774,7 @@ On a branch's page:
 
 ### Plan limits
 
-Your subscription plan may limit the number of branches, clients and active users. The platform administrator decides whether reaching a limit is only reported or also blocks new records. When it blocks, the form says which limit was reached.
+Your subscription plan may limit the number of branches, clients and active users. Reaching a limit blocks new records, including reactivating a staff member (decision D‑40); the form says which limit was reached. Records you already have above the limit, for example after a move to a smaller plan, are kept and can still be edited (grandfathered); only new ones are refused until you are below the limit or the plan changes.
 
 ## Getting support
 

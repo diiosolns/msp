@@ -2,7 +2,20 @@
 
 All V1 work is on `main` of diiosolns/msp through reviewed pull requests. Details, evidence and decisions are in `docs/V1_*.md`. The defect register and the decision list are in `docs/V1_WORKFLOW_MATRIX.md` §7–§8.
 
-## [Unreleased] — Phase 9B: owner decisions D‑4, D‑5, D‑17, D‑44, D‑46
+## [Unreleased] — Phase 9C: owner decisions D‑40…D‑43 and setup guides
+
+**Added**
+- Setup guides with progress: the institution's *Setup Guide* (`/setup`, 17 steps, shown on the dashboard until complete), the platform's *Platform Setup* (`/platform/setup`, 11 steps, with every institution's percentage) and each institution's guide for platform staff (`/platform/tenants/{id}/setup`). Steps are ticked automatically from records, show who does them and link to the screen where they are done.
+
+**Changed**
+- D‑40: plan limits block by default (`MF_QUOTA_ENFORCEMENT=block`); reactivating a staff member counts as an addition; records already above the limit are kept and stay editable (grandfathered); additions are serialised per institution.
+- D‑41: the daily overdue, penalty and savings accrual tasks run for every active institution under the system identity *System (scheduled tasks)*, which holds only the running task's permission and cannot sign in or be edited. The `scheduler.*` opt-in settings were removed. **Upgrade note:** tasks start running for every active institution after `migrate`.
+- D‑42: the sign-in limit is keyed by email and IP (`throttle:login`, 5 a minute), with a per-IP ceiling `MF_LOGIN_PER_IP_PER_MINUTE` (default 60).
+- D‑43: the automatic retry policy is confirmed; staff with `notifications.retry` may resend a message whose delivery is unknown after confirming they checked the provider log and giving a reason (audited as `communications.message.resent_unknown`).
+
+**Migration:** `2026_12_20_000001_v1_system_identity` (adds one `sys_users` row).
+
+## [Merged, PR diiosolns/msp#12] — Phase 9B: owner decisions D‑4, D‑5, D‑17, D‑44, D‑46
 
 **Changed**
 - D‑5: platform staff reach only what their platform roles grant. Every platform route declares one `platform.*` code (`config/platform_route_permissions.php`); five platform roles (Platform Super Administrator, Platform Administrator, Platform Billing Manager, Platform Support Agent, Platform Security Auditor); the `is_platform_admin` flag alone opens nothing. **Upgrade step:** `php artisan v1:platform-role <owner email> --role="Platform Super Administrator"`.

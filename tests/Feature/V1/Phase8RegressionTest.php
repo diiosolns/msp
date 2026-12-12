@@ -73,16 +73,16 @@ final class Phase8RegressionTest extends MariaDbTestCase
 
         // Each integer is checked against its own range (not a blanket 0–3650) and the message names the setting.
         $owner()->from(route('tenant.settings.index'))
-            ->put(route('tenant.settings.update'), ['settings' => ['scheduler.run_as_user_id' => '2147483648'] + $current])
-            ->assertSessionHasErrors(['settings.scheduler.run_as_user_id' => 'The Scheduled tasks run as staff member (user id, 0 = none) field must be between 0 and 2147483647.']);
+            ->put(route('tenant.settings.update'), ['settings' => ['loans.approval_levels' => '11'] + $current])
+            ->assertSessionHasErrors(['settings.loans.approval_levels' => 'The Loan approval levels (distinct approvers) field must be between 1 and 10.']);
 
-        // 999999 is inside the range but not a member: refused by the service, input kept.
+        // The refused value is kept in the field and the error is shown beside it.
         $html = $owner()->from(route('tenant.settings.index'))->followingRedirects()
-            ->put(route('tenant.settings.update'), ['settings' => ['scheduler.run_as_user_id' => '999999'] + $current])
+            ->put(route('tenant.settings.update'), ['settings' => ['loans.approval_levels' => '11'] + $current])
             ->assertOk()->getContent();
-        $this->assertSame(0, DB::table('tenant_settings')->where('tenant_id', $this->t->id)->where('setting_key', 'scheduler.run_as_user_id')->count());
-        $this->assertMatchesRegularExpression('/<input id="setting-scheduler-run-as-user-id"[^>]*value="999999"[^>]*aria-invalid="true"/', $html);
-        $this->assertStringContainsString('id="setting-scheduler-run-as-user-id-error">Choose an active staff member of this institution.', $html);
+        $this->assertSame(0, DB::table('tenant_settings')->where('tenant_id', $this->t->id)->where('setting_key', 'loans.approval_levels')->count());
+        $this->assertMatchesRegularExpression('/<input id="setting-loans-approval-levels"[^>]*value="11"[^>]*aria-invalid="true"/', $html);
+        $this->assertStringContainsString('id="setting-loans-approval-levels-error">', $html);
     }
 
     /** V1‑D86: a user whose created_at is NULL (production rows) opened users/{user} with a 500. */

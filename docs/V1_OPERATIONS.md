@@ -167,7 +167,8 @@ Then add the cron entries (§4), take the first backup (§5), and sign in at `ht
 - turn on two-factor sign-in for the owner (*Profile → Two-factor sign-in*);
 - give other platform staff only the platform role they need (*Platform → Users → user → Platform roles*; [`V1_ACCESS.md`](V1_ACCESS.md) *Platform roles*);
 - create the first institution under *Platform → Institutions* (onboarding), or approve a self-registered one (status `pending` → `active`, decision D‑4);
-- create the institution owner, branches, fiscal year, chart of accounts, GL mappings, products and staff, as described in [`ADMIN_SETUP.md`](ADMIN_SETUP.md) and [`USER_MANUAL.md`](USER_MANUAL.md).
+- create the institution owner, branches, fiscal year, chart of accounts, GL mappings, products and staff, as described in [`ADMIN_SETUP.md`](ADMIN_SETUP.md) and [`USER_MANUAL.md`](USER_MANUAL.md);
+- follow **Platform Setup** (`/platform/setup`) until every step is ticked, and each institution's **Setup guide** (`/platform/tenants/{id}/setup`, also linked from *Institution onboarding*); the institution owner sees the same checklist under **Setup Guide** (`/setup`) and on the dashboard until it reaches 100 % (Phase 9C).
 
 The health endpoint `GET /up` answers 200 when the application boots.
 
@@ -232,6 +233,7 @@ Rehearsed on `msp_upgrade`, the sanitised pre-V1 production export:
    - *Platform → Monitoring* (system health).
 11. **Data hygiene (optional, decision D‑7).** Run `php artisan v1:seed-residue` and review the list. Run `--apply` only after the owner approves it ([`ADMIN_SETUP.md`](ADMIN_SETUP.md)).
 12. **Pre-V1 balances (decision D‑44).** Run `php artisan v1:legacy-ledger` and bring the listed balances in with reviewed opening journals (§8.8).
+13. **Phase 9C defaults.** Plan limits now block new additions by default (D‑40; set `MF_QUOTA_ENFORCEMENT=report` only to keep the old behaviour); the daily tasks start running for every active institution after `migrate` creates the system identity (D‑41); `MF_LOGIN_PER_IP_PER_MINUTE` (default 60) is optional (D‑42).
 
 The upgrade never deletes or rewrites customer or financial rows. Rows that need a business decision are reported and refused by the workflows until they are reconciled: legacy `active` statuses, unbacked balances (D‑33, D‑44, §8.8).
 
@@ -239,7 +241,7 @@ The upgrade never deletes or rewrites customer or financial rows. Rows that need
 
 ## 4. Queue worker and scheduler
 
-The scheduler is in `routes/console.php`: `communications:dispatch` every minute, plus the opt-in daily tasks (overdue refresh, penalties, savings accrual). Every task is `withoutOverlapping`. Rehearsed by `SchedulerCommunicationsTest` and the Phase 8 browser run, which used a real worker.
+The scheduler is in `routes/console.php`: `communications:dispatch` every minute, plus the daily tasks (overdue refresh, penalties, savings accrual), which run for every active institution under the system identity *System (scheduled tasks)* (decision D‑41, Phase 9C; [`ADMIN_SETUP.md`](ADMIN_SETUP.md#scheduler-workers-and-callbacks-phase-8)). There is no institution opt-in. Every task is `withoutOverlapping`. Rehearsed by `SchedulerCommunicationsTest` and the Phase 8 browser run, which used a real worker.
 
 **cPanel *Cron Jobs*** (two entries, every minute). Use the PHP 8.4 binary path the host gives for cron:
 

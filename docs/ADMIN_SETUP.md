@@ -90,16 +90,16 @@ The schedule is in `routes/console.php`. Every entry is `withoutOverlapping`, so
 
 Times are in the application time zone.
 
-**Institution opt-in.** The three daily institution tasks do nothing until the owner opens **Institution settings → Scheduler** and does both of these:
-- names an active staff member under *Scheduled tasks run as staff member* (user id);
-- enables each task.
-
-The task then runs with that member's permissions and branch scope. The audit trail names them.
+**Every active institution, system identity (decision D‑41, Phase 9C).** The three daily tasks run for every institution whose status is `active`; there is no opt-in setting any more (the former `scheduler.*` institution settings are ignored). They run as the built-in login **System (scheduled tasks)** (`system.scheduler@msp.invalid`, status `system`), created by migration `2026_12_20_000001_v1_system_identity`. That identity:
+- holds no membership, role or password that can be used, so it cannot sign in;
+- receives, only while a task runs, the one permission the task needs (`loans.collections.manage`, `loans.penalties.assess` or `savings.interest.post`) in that one institution, across all its branches;
+- cannot be edited or deleted from the screens or the models;
+- appears as the actor in the audit trail and as `run_as_user_id` in `sys_scheduled_task_runs`.
 
 Each run is recorded in `sys_scheduled_task_runs`, with one of these outcomes:
 - `completed`, with a summary;
-- `skipped`, with the reason: not opted in, no run-as user, inactive user, or inactive institution;
-- `failed`;
+- `skipped`, with the reason: the institution is not active (pending, suspended…);
+- `failed`, including a refusal (`Refused (HTTP 403): …`);
 - `interrupted`, for a run that a killed process left `running`.
 
 **Queue worker.** Queued jobs use the `database` connection. Run one worker under a process supervisor, for example:
@@ -117,7 +117,8 @@ Failed jobs are stored in `sys_failed_jobs` (`QUEUE_FAILED_TABLE`). They appear 
 | `MF_NOTIFY_MAX_ATTEMPTS` | 3 | attempts on a provider 5xx or a refused connection, with 5/15/60-minute backoff |
 | `MF_NOTIFY_STALE_MINUTES` | 15 | a message `processing` longer than this is failed as "delivery is unknown" and is not resent, because it may have been delivered |
 
-- A rejection (4xx) and a timeout fail at once.
+- A rejection (4xx) and a timeout fail at once. A timeout, like an interrupted send, is marked "Delivery is unknown" and its delivery log has `outcome: unknown`.
+- Decision D‑43 (Phase 9C): this automatic policy is confirmed. Staff with `notifications.retry` may resend a message whose delivery is unknown from the message page, only after ticking that they checked the provider log and giving a reason (10–500 characters). The resend is audited as `communications.message.resent_unknown` with the reason; a failure the provider refused is retried as before (`communications.message.retried`).
 - Messages of a suspended institution stay queued.
 
 **SMS delivery reports.** Give the provider this URL:
@@ -131,9 +132,9 @@ POST https://<central domain>/api/v1/communications/webhooks/sms
 - Without a secret the endpoint answers 503.
 - Payment provider callbacks are unchanged (Phase 5).
 
-**Plan quotas.** `MF_QUOTA_ENFORCEMENT`:
-- `report` (default): limits shown on the platform usage page only;
-- `block`: adding a branch, client or active user beyond the subscription plan's limit is refused. A limit of 0 or empty means unlimited.
+**Plan quotas (decision D‑40, Phase 9C).** `MF_QUOTA_ENFORCEMENT`:
+- `block` (default): adding a branch, client or active staff member, or reactivating a staff member, beyond the subscription plan's limit is refused with a message. A limit of 0 or empty means unlimited. Existing excess is grandfathered: records already above the limit (created before enforcement or kept after a downgrade) are never removed, deactivated or refused for edits; the usage page shows them as "kept (grandfathered)". Additions are serialised per institution, so two requests cannot both take the last place;
+- `report`: the pre-V1 behaviour, limits shown on the platform usage page only.
 
 **Control totals.** `php artisan v1:control-totals [--tenant=ID] [--as-of=YYYY-MM-DD] [--json=file]` is read-only. It compares, per institution, branch and currency:
 - loan principal with the GL account mapped to `loan.disbursement`;
@@ -167,6 +168,8 @@ Evidence is in [`V1_RELEASE_ACCEPTANCE.md`](V1_RELEASE_ACCEPTANCE.md#9-phase-9-d
 - The second step allows 5 wrong codes per login per minute and 10 attempts per IP per minute (`throttle:two-factor`).
 
 **Rate limits (V1‑D97).** Each numeric `throttle:N,M` now has its own counter, keyed by the route name, so sign-in, password reset and each tenant action count separately. Limits per route are unchanged.
+
+**Sign-in limit (decision D‑42, Phase 9C).** The sign-in form uses the named limiter `throttle:login`: 5 attempts a minute per email **and** address (so staff of one branch behind a shared address no longer block each other), plus a ceiling per address, `MF_LOGIN_PER_IP_PER_MINUTE` (default 60), that stops one address trying many emails. The per-email lockout after 5 wrong passwords is unchanged.
 
 **Record-tenant check (V1‑D96).** Tenant and API routes run `tenant.records` (`App\Http\Middleware\EnsureTenantRecord`) after `tenant`. It answers 404 before any validation when a record id in the URL is malformed, unknown, or another institution's. The parameter → table map is `config/record_parameters.php`; add an entry when a new tenant route takes a record id (the route sweep fails otherwise).
 

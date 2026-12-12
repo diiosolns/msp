@@ -147,6 +147,17 @@ final class PermissionResolver
         if (isset($this->cache[$key])) {
             return $this->cache[$key];
         }
+        // Decision D-41: the system identity holds only the running task's codes, in every branch, and only inside
+        // SystemIdentity::within() for that institution. It is never a member, owner or role holder.
+        $system = app(\App\Services\Scheduling\SystemIdentity::class);
+        if (\App\Services\Scheduling\SystemIdentity::is($userId)) {
+            $codes = $system->grantsFor($tenantId);
+            $branches = array_fill_keys(DB::table('branch_offices')->where('tenant_id', $tenantId)->orderBy('id')
+                ->pluck('id')->map(fn ($id) => (int) $id)->all(), true);
+            return $this->cache[$key] = ['active' => $codes !== [], 'owner' => false, 'branches' => $codes !== [] ? $branches : [],
+                'assigned' => $codes !== [] ? array_keys($branches) : [], 'grants' => $codes !== [] ? ['' => $codes] : [], 'deny' => [],
+                'catalogue' => $codes, 'institution_roles' => $codes !== []];
+        }
         $member = DB::table('tenant_users as tu')->join('sys_users as u', 'u.id', '=', 'tu.user_id')
             ->where('tu.tenant_id', $tenantId)->where('tu.user_id', $userId)
             ->where('tu.status', 'active')->where('u.status', 'active')

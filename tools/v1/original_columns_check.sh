@@ -3,12 +3,12 @@
 # the source's own columns (new columns, tables and indexes are ignored). Only the catalogue tables listed in
 # APPEND_ONLY may gain rows, and there the rows that already existed must still be identical. Phase 9B (D-5) adds
 # the platform role catalogue (Spatie permissions, roles, role_has_permissions); model_has_roles stays strict, so the
-# upgrade must not assign any role.
+# upgrade must not assign any role. Phase 9C (D-41) adds the system identity row to sys_users; existing logins stay identical.
 #
 #   tools/v1/original_columns_check.sh <source_db> <upgraded_db>
 set -euo pipefail
 SRC=${1:?source database}; DST=${2:?upgraded database}
-APPEND_ONLY=" migrations sys_permissions sys_role_permissions sys_user_permissions permissions roles role_has_permissions "
+APPEND_ONLY=" migrations sys_permissions sys_role_permissions sys_user_permissions permissions roles role_has_permissions sys_users "
 q() { mariadb -N "$@"; }
 digest() { # db table columns where
   q "$1" -e "SET SESSION group_concat_max_len=1073741824; SELECT COUNT(*), MD5(GROUP_CONCAT(MD5(CONCAT_WS('|',$3)) ORDER BY MD5(CONCAT_WS('|',$3)) SEPARATOR '')) FROM \`$2\` WHERE $4"

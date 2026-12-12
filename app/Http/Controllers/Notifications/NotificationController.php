@@ -18,5 +18,5 @@ final class NotificationController extends Controller
     public function create() { $this->service->manage(null); return view('notifications.messages.form',['channel'=>null,'templates'=>$this->templates->options()]); }
     public function store(Request $request) { $id=$this->service->create($this->service->validate($request)); return redirect()->route('notifications.show',$id)->with('success','Notification queued.'); }
     public function cancel($notification) { $this->service->cancel(NotificationAccess::id($notification)); return back()->with('success','Notification cancelled.'); }
-    public function retry($notification) { $this->service->retry(NotificationAccess::id($notification)); return back()->with('success','Notification queued for retry.'); }
+    public function retry(Request $request, $notification) { $this->service->retry(NotificationAccess::id($notification), $request->only(['confirm_unknown','resend_reason'])); return back()->with('success','Notification queued for retry.'); }
 }

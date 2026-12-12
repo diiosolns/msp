@@ -88,6 +88,9 @@ Route::prefix('platform')
         // Institution Management
         Route::get('tenants/status', [TenantStatusController::class,'index'])->name('tenants.status');
         Route::get('onboarding', [OnboardingController::class,'index'])->name('onboarding.index');
+        // Phase 9C: platform setup guide and each institution's setup guide, with progress.
+        Route::get('setup', [\App\Http\Controllers\Platform\SetupGuideController::class,'index'])->name('setup.index');
+        Route::get('tenants/{tenant}/setup', [\App\Http\Controllers\Platform\SetupGuideController::class,'tenant'])->whereNumber('tenant')->name('tenants.setup');
         Route::patch('tenants/{tenant}/status', [TenantController::class,'status'])->whereNumber('tenant')->name('tenants.change-status');
         Route::post('domains/{domain}/verify', [DomainController::class,'verify'])->whereNumber('domain')->name('domains.verify');
         Route::resource('domains', DomainController::class)->whereNumber('domain');
