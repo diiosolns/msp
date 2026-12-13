@@ -126,11 +126,25 @@ class ResolveTenant
             $user->getAuthIdentifier()
         );
 
-        abort_unless(
-            $isMember,
-            403,
-            'You are not an active member of this institution.'
-        );
+        if (!$isMember) {
+            if ($hostTenant !== null) {
+                // Phase 9F: a custom domain belongs to one institution. A member of another institution who signs
+                // in there is refused; say which address to use instead of a bare "not a member".
+                Log::warning('tenant.host_membership_mismatch', [
+                    'host' => $request->getHost(),
+                    'host_tenant_id' => $tenant->getKey(),
+                    'user_id' => $user->getAuthIdentifier(),
+                ]);
+                abort(403, sprintf(
+                    'This address (%s) is the custom domain of %s, and your account is not an active member of it. '
+                    . 'Sign in at %s to reach your own institution.',
+                    $request->getHost(),
+                    $tenant->legal_name,
+                    rtrim((string) config('app.url'), '/')
+                ));
+            }
+            abort(403, 'You are not an active member of this institution.');
+        }
 
         abort_unless(
             $tenant->status === 'active',
@@ -320,19 +334,25 @@ class ResolveTenant
             rtrim($request->getHost(), '.')
         );
 
-        $configuredUrl = (string) config('app.url');
+        return in_array($currentHost, self::centralHosts(), true);
+    }
 
-        $centralHost = parse_url(
-            $configuredUrl,
-            PHP_URL_HOST
-        );
-
-        if (!is_string($centralHost) || $centralHost === '') {
-            return false;
+    /**
+     * Hosts of the shared application: the APP_URL host plus tenant_management.central_domains.
+     *
+     * @return list<string>
+     */
+    public static function centralHosts(): array
+    {
+        $hosts = (array) config('tenant_management.central_domains', []);
+        $appHost = parse_url((string) config('app.url'), PHP_URL_HOST);
+        if (is_string($appHost) && $appHost !== '') {
+            $hosts[] = $appHost;
         }
 
-        return $currentHost === strtolower(
-            rtrim($centralHost, '.')
-        );
+        return array_values(array_unique(array_filter(array_map(
+            static fn ($h): string => strtolower(rtrim(trim((string) $h), '.')),
+            $hosts
+        ))));
     }
 }

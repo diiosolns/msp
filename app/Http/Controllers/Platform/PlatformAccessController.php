@@ -49,7 +49,86 @@ final class PlatformAccessController extends Controller
                     ->orWhere('t.code', 'like', '%' . $search . '%');
             }))
             ->orderBy('t.legal_name')->paginate(20)->withQueryString();
-        return view('platform.access.index', compact('tenants', 'search'));
+        // Phase 9F: find a person across institutions and open their access page in one step.
+        $person = trim((string) $request->query('user', ''));
+        abort_if(mb_strlen($person) > 100, 422);
+        $people = $person === '' ? collect() : DB::table('tenant_users as m')
+            ->join('sys_users as u', 'u.id', '=', 'm.user_id')
+            ->join('tenant_institutions as t', 't.id', '=', 'm.tenant_id')
+            ->where(fn ($w) => $w->where('u.name', 'like', '%' . $person . '%')->orWhere('u.email', 'like', '%' . $person . '%'))
+            ->select('m.tenant_id', 'm.user_id', 'm.status', 'm.is_owner', 'm.job_title', 'u.name', 'u.email', 't.legal_name', 't.code')
+            ->orderBy('u.name')->orderBy('t.legal_name')->limit(50)->get();
+        $roleNames = $people->isEmpty() ? collect() : DB::table('sys_user_roles as ur')
+            ->join('sys_roles as r', fn ($j) => $j->on('r.id', '=', 'ur.role_id')->on('r.tenant_id', '=', 'ur.tenant_id'))
+            ->whereIn('ur.user_id', $people->pluck('user_id')->unique()->all())
+            ->orderBy('r.name')->get(['ur.tenant_id', 'ur.user_id', 'r.name'])
+            ->groupBy(fn ($row) => $row->tenant_id . ':' . $row->user_id)
+            ->map(fn ($rows) => $rows->pluck('name')->unique()->values()->all());
+        return view('platform.access.index', compact('tenants', 'search', 'person', 'people', 'roleNames'));
+    }
+
+    /**
+     * Phase 9F: every role and permission the system has, in one place. Platform roles (decision D-5) with their
+     * codes and holders, the institution role templates every institution is provisioned with, and the permission
+     * catalogue by module with the roles that include each code.
+     */
+    public function catalogue(Request $request): View
+    {
+        $this->actor($request);
+        $catalogue = \App\Support\Seeders\PermissionCatalogue::all();
+        $platformRoles = [];
+        foreach (\App\Services\Access\PlatformPermissionResolver::definitions() as $name => $codes) {
+            $platformRoles[$name] = ['codes' => $codes, 'holders' => collect()];
+        }
+        if (\Illuminate\Support\Facades\Schema::hasTable('model_has_roles')) {
+            DB::table('model_has_roles as m')->join('roles as r', 'r.id', '=', 'm.role_id')
+                ->join('sys_users as u', 'u.id', '=', 'm.model_id')
+                ->whereIn('m.model_type', [\App\Models\User::class, \App\Models\System\SysUser::class])
+                ->where('r.name', 'like', 'Platform %')
+                ->orderBy('u.name')->get(['r.name as role', 'u.id', 'u.name', 'u.email', 'u.status', 'u.is_platform_admin'])
+                ->each(function ($row) use (&$platformRoles): void {
+                    if (isset($platformRoles[$row->role])) {
+                        $platformRoles[$row->role]['holders']->push($row);
+                    }
+                });
+        }
+        $institutionRoles = [];
+        $institutionScope = (string) config('microfinance_access.tenant_scope_value', 'institution');
+        foreach (config('microfinance_access.roles', []) as $name => $patterns) {
+            if (!str_starts_with((string) $name, 'Platform ')) {
+                $institutionRoles[$name] = [
+                    'codes' => \App\Support\Seeders\PermissionCatalogue::forRole($patterns),
+                    'scope' => in_array($name, ['Institution Owner', 'Institution Administrator'], true) ? $institutionScope : 'branch',
+                    'assignments' => 0,
+                ];
+            }
+        }
+        DB::table('sys_user_roles as ur')->join('sys_roles as r', fn ($j) => $j->on('r.id', '=', 'ur.role_id')->on('r.tenant_id', '=', 'ur.tenant_id'))
+            ->selectRaw('r.name, count(*) as total')->groupBy('r.name')->get()
+            ->each(function ($row) use (&$institutionRoles): void {
+                if (isset($institutionRoles[$row->name])) {
+                    $institutionRoles[$row->name]['assignments'] = (int) $row->total;
+                }
+            });
+        $customRoles = DB::table('sys_roles')->where('is_system', 0)->count();
+        $modules = [];
+        foreach ($catalogue as $code => $item) {
+            $roles = [];
+            foreach ($platformRoles as $name => $role) {
+                if (in_array($code, $role['codes'], true)) {
+                    $roles[] = $name;
+                }
+            }
+            foreach ($institutionRoles as $name => $role) {
+                if (in_array($code, $role['codes'], true)) {
+                    $roles[] = $name;
+                }
+            }
+            $modules[explode('.', $code)[0]][$code] = ['description' => $item['description'], 'roles' => $roles];
+        }
+        ksort($modules);
+        $staff = DB::table('sys_users')->where('is_platform_admin', true)->where('status', 'active')->orderBy('name')->get(['id', 'name', 'email']);
+        return view('platform.access.catalogue', compact('platformRoles', 'institutionRoles', 'modules', 'customRoles', 'staff', 'catalogue'));
     }
 
     public function tenant(Request $request, string $tenant): View
