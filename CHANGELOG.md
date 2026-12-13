@@ -2,7 +2,15 @@
 
 All V1 work is on `main` of diiosolns/msp through reviewed pull requests. Details, evidence and decisions are in `docs/V1_*.md`. The defect register and the decision list are in `docs/V1_WORKFLOW_MATRIX.md` §7–§8.
 
-## [Unreleased] — Phase 9D: profile photos, institution logo and branding (D‑39)
+## [Unreleased] — Phase 9E: institution form lists and automatic owner account
+
+**Changed**
+- Platform *Register Institution* / *Edit Institution* and self-registration (`/register`) choose **type** (Microfinance Institution, SACCO, Lending Company, Other Financial Institution), **country**, **currency** and **timezone** from lists (`App\Support\InstitutionOptions`); values outside the lists are refused. On edit, a value saved before 9E stays selectable as "(current)". Self-registration falls back to TZ / TZS / Africa/Dar_es_Salaam when a client sends none.
+- Registering an institution on the platform now creates its **owner account** in the same transaction (owner name, email, phone): active `is_owner` membership plus the "Institution Owner" role, and a set-password link emailed to the owner. An existing institution user with that email is made owner instead; platform accounts are refused. The edit page shows the owner read-only. Self-registration uses the same `InstitutionOwnerProvisioner`.
+
+**Tests:** `tests/Feature/V1/InstitutionRegistrationTest.php`; `PlatformOnboardingBillingTest` registers the owner with the institution. No migration.
+
+## [Merged, PR diiosolns/msp#14] — Phase 9D: profile photos, institution logo and branding (D‑39)
 
 **Added**
 - Profile photo upload, replace and remove on My Profile; initials when there is none (V1‑D104). Migration `2026_12_21_000001_v1_profile_photo`.

@@ -1,5 +1,5 @@
 @extends('layouts.auth')
-@section('title', 'Sign in')
+@section('title', 'Register')
 @section('content')
 <main class="page page-center" id="content">
     <div class="container container-tight py-4">
@@ -41,14 +41,33 @@
                     <select name="institution_type" id="institution-type"
                         class="form-select @error('institution_type') is-invalid @enderror" required>
                         <option value="">Select institution type</option>
-                        <option value="microfinance" @selected(old('institution_type') == 'microfinance')>Microfinance Institution</option>
-                        <option value="sacco" @selected(old('institution_type') == 'sacco')>SACCO</option>
-                        <option value="lending" @selected(old('institution_type') == 'lending')>Lending Company</option>
-                        <option value="other" @selected(old('institution_type') == 'other')>Other Financial Institution</option>
+                        @foreach(\App\Support\InstitutionOptions::types() as $value => $label)
+                            <option value="{{ $value }}" @selected(old('institution_type') == $value)>{{ $label }}</option>
+                        @endforeach
                     </select>
                     @error('institution_type')
                         <div class="invalid-feedback">{{ $message }}</div>
                     @enderror
+                </div>
+                <!-- Country, currency and timezone (Phase 9E) -->
+                <div class="row g-2 mb-3">
+                    @foreach([
+                        'country_code' => ['Country', \App\Support\InstitutionOptions::countries(), \App\Support\InstitutionOptions::DEFAULT_COUNTRY, 'col-sm-6', true],
+                        'currency_code' => ['Currency', \App\Support\InstitutionOptions::currencies(), \App\Support\InstitutionOptions::DEFAULT_CURRENCY, 'col-sm-6', true],
+                        'timezone' => ['Timezone', \App\Support\InstitutionOptions::timezones(), \App\Support\InstitutionOptions::DEFAULT_TIMEZONE, 'col-12', false],
+                    ] as $field => [$label, $options, $default, $col, $showCode])
+                        <div class="{{ $col }}">
+                            <label class="form-label" for="signup-{{ $field }}">{{ $label }} <span class="text-danger">*</span></label>
+                            <select name="{{ $field }}" id="signup-{{ $field }}" class="form-select @error($field) is-invalid @enderror" required>
+                                @foreach($options as $value => $text)
+                                    <option value="{{ $value }}" @selected(old($field, $default) == $value)>{{ $showCode ? $value.' — '.$text : $text }}</option>
+                                @endforeach
+                            </select>
+                            @error($field)
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+                    @endforeach
                 </div>
                 <!-- Administrator Name -->
                 <div class="mb-3">

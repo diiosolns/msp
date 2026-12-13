@@ -7,6 +7,8 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\System\SysUser;
 use App\Models\Tenancy\TenantInstitution;
+use App\Services\Tenancy\InstitutionOwnerProvisioner;
+use App\Support\InstitutionOptions;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,7 +33,11 @@ final class RegisteredUserController extends Controller
     {
         $validated = $request->validate([
             'institution_name' => ['required', 'string', 'min:3', 'max:191'],
-            'institution_type' => ['required', Rule::in(['microfinance', 'sacco', 'lending', 'other'])],
+            'institution_type' => ['required', Rule::in(array_keys(InstitutionOptions::types()))],
+            // Phase 9E: chosen from lists on the form; older clients that do not send them get the Tanzania defaults.
+            'country_code' => ['nullable', Rule::in(array_keys(InstitutionOptions::countries()))],
+            'currency_code' => ['nullable', Rule::in(array_keys(InstitutionOptions::currencies()))],
+            'timezone' => ['nullable', Rule::in(array_keys(InstitutionOptions::timezones()))],
             'name' => ['required', 'string', 'min:3', 'max:191'],
             'email' => ['required', 'email:rfc', 'max:191', Rule::unique('sys_users', 'email')],
             'phone' => ['required', 'string', 'max:30'],
@@ -47,8 +53,8 @@ final class RegisteredUserController extends Controller
             $result = DB::transaction(function () use ($validated): array {
                 $institution = $this->createInstitution($validated);
                 $user = $this->createAdministrator($validated);
-                $this->attachOwner($institution, $user);
-                $this->assignOwnerRole($institution, $user);
+                // Phase 9E: same owner membership and role as a platform-registered institution.
+                app(InstitutionOwnerProvisioner::class)->attach((int) $institution->getKey(), (int) $user->getKey());
 
                 return compact('institution', 'user');
             }, 3);
@@ -135,9 +141,9 @@ final class RegisteredUserController extends Controller
             'phone' => trim($data['phone']),
     
             // Localization
-            'country_code' => 'TZ',
-            'currency_code' => 'TZS',
-            'timezone' => 'Africa/Dar_es_Salaam',
+            'country_code' => $data['country_code'] ?? InstitutionOptions::DEFAULT_COUNTRY,
+            'currency_code' => $data['currency_code'] ?? InstitutionOptions::DEFAULT_CURRENCY,
+            'timezone' => $data['timezone'] ?? InstitutionOptions::DEFAULT_TIMEZONE,
     
             // Institution status (decision D-4, decided): always 'pending' until platform staff holding
             // platform.tenants.change_status approve it (Platform > Institutions > status: active).
@@ -175,36 +181,6 @@ final class RegisteredUserController extends Controller
         ]);
     }
 
-    
-    private function attachOwner(TenantInstitution $institution, SysUser $user): void
-    {
-        $now = now();
-    
-        // Generate a unique employee number within the institution.
-        do {
-            $employeeNumber = 'EMP-' . Str::upper(Str::random(6));
-        } while (
-            DB::table('tenant_users')
-                ->where('tenant_id', $institution->getKey())
-                ->where('employee_number', $employeeNumber)
-                ->exists()
-        );
-    
-        // Insert the institution owner with tenant-specific details.
-        DB::table('tenant_users')->insert([
-            'tenant_id' => $institution->getKey(),
-            'user_id' => $user->getKey(),
-            'employee_number' => $employeeNumber,
-            'job_title' => 'Institution Owner',
-            'is_owner' => true,
-            'status' => 'active',
-            'joined_at' => $now->toDateString(),
-            'created_at' => $now,
-            'updated_at' => $now,
-        ]);
-    }
-
-
     /**
      * config('microfinance_access.self_registration'): pending (default) | disabled. Decision D-4 removed the former
      * 'active' value: any value other than 'disabled' registers a pending institution awaiting platform approval.
@@ -212,21 +188,5 @@ final class RegisteredUserController extends Controller
     private static function mode(): string
     {
         return (string) config('microfinance_access.self_registration', 'pending') === 'disabled' ? 'disabled' : 'pending';
-    }
-
-    private function assignOwnerRole(TenantInstitution $institution, SysUser $user): void
-    {
-        $tenantId = (int) $institution->getKey();
-        // Same idempotent catalogue + default roles as platform onboarding; the owner holds the
-        // institution-wide "Institution Owner" role (is_owner already grants every catalogue code).
-        $provisioner = app(\App\Services\Access\TenantRoleProvisioner::class);
-        $provisioner->provision($tenantId);
-        $roleId = DB::table('sys_roles')->where('tenant_id', $tenantId)->where('name', 'Institution Owner')->value('id');
-        if ($roleId && !DB::table('sys_user_roles')->where('tenant_id', $tenantId)->where('user_id', $user->getKey())->where('role_id', $roleId)->exists()) {
-            DB::table('sys_user_roles')->insert([
-                'tenant_id' => $tenantId, 'user_id' => $user->getKey(), 'role_id' => $roleId, 'branch_id' => null,
-                'assigned_at' => now(), 'created_at' => now(), 'updated_at' => now(),
-            ]);
-        }
     }
 }
