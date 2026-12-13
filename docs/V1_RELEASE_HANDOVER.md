@@ -75,7 +75,7 @@ The application has no Jobs, Listeners or Events directories. The one Mailable (
 | Extensions | ctype, curl, dom, fileinfo, gd, iconv, json, libxml, mbstring, openssl, pdo, pdo_mysql, simplexml, tokenizer, xml, xmlreader, xmlwriter, zip, zlib | `v1:install --check` |
 | Database | MariaDB ≥ 10.6 (evidence on 10.11) or MySQL ≥ 8.0; InnoDB; utf8mb4 | `v1:install --check`, install post-check |
 | Writable | `storage`, `storage/framework`, `storage/logs`, `bootstrap/cache` | `v1:install --check` |
-| Cron | `schedule:run` and `queue:work database --stop-when-empty --max-time=50 --tries=1`, each every minute (or a supervised worker) | `V1_OPERATIONS.md` §4 |
+| Cron | `schedule:run` and `queue:work database --stop-when-empty --max-time=50 --tries=1`, each every 5 minutes (or a supervised worker) | `V1_OPERATIONS.md` §4 |
 | Not needed on the server | Node.js / npm (no frontend build), Composer (vendor is in the archive), root | — |
 
 **Production Composer packages** (`composer.lock`):

@@ -11,7 +11,7 @@ Version: see [`VERSION`](VERSION). Changes: [`CHANGELOG.md`](CHANGELOG.md).
 | PHP | 8.4.1 or later, with ctype, curl, dom, fileinfo, gd, iconv, json, libxml, mbstring, openssl, pdo, pdo_mysql, simplexml, tokenizer, xml, xmlreader, xmlwriter, zip and zlib |
 | Database | MariaDB 10.6+ or MySQL 8.0+; InnoDB; utf8mb4 |
 | Web server | Apache (`public/.htaccess`) or Nginx, with the document root at `public/` |
-| Cron | `schedule:run` and a queue worker, each every minute |
+| Cron | `schedule:run` and a queue worker, each every 5 minutes |
 | Not required on the server | Node.js, npm, root access. Composer is needed only to build the release archive |
 
 Check a server with `php artisan v1:install --check`.
