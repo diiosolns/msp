@@ -335,7 +335,10 @@
                 </div>
             </div>
 
+        
         </div>
+
+        @include('users.partials.access-rights')
     </div>
 </div>
 @endsection

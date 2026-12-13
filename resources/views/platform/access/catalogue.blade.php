@@ -61,8 +61,8 @@
     <div class="accordion accordion-flush" id="permission-modules">
       @foreach($modules as $module => $codes)
       <div class="accordion-item" data-module>
-        <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#module-{{ $loop->index }}">
-          <span class="fw-semibold">{{ ucfirst(str_replace('_', ' ', $module)) }}</span><span class="badge bg-secondary-lt ms-2">{{ count($codes) }}</span></button></h2>
+        <div class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#module-{{ $loop->index }}">
+          <span class="fw-semibold">{{ ucfirst(str_replace('_', ' ', $module)) }}</span><span class="badge bg-secondary-lt ms-2">{{ count($codes) }}</span></button></div>
         <div id="module-{{ $loop->index }}" class="accordion-collapse collapse"><div class="table-responsive"><table class="table table-sm table-vcenter card-table mb-0">
           <thead><tr><th>Code</th><th>Description</th><th>Included in</th></tr></thead>
           <tbody>@foreach($codes as $code => $item)

@@ -164,6 +164,10 @@
                 ]],
                 ['title' => 'Users & Access', 'icon' => 'shield', 'items' => [
                     ['title' => 'Users', 'route' => 'users.index'],
+                    ['title' => 'Roles', 'route' => 'roles.index'],
+                    ['title' => 'Role Assignments', 'route' => 'users.role-assignments.index'],
+                    ['title' => 'Permission Rules', 'route' => 'users.direct-permissions.index'],
+                    ['title' => 'Permission Catalogue', 'route' => 'permissions.index'],
                     ['title' => 'Approval Limits', 'route' => 'settings.approval-limits.index'],
                 ]],
                 ['title' => 'Communications', 'icon' => 'mail', 'items' => [

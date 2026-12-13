@@ -112,4 +112,9 @@ return [
     'tenant.settings.profile' => 'tenant.settings.view',
     'tenant.subscription.index' => 'tenant.subscription.view',
     'users.index' => 'users.view',
+    // Phase 9F: role and permission management pages for institution administrators.
+    'roles.index' => 'roles.view',
+    'users.role-assignments.index' => 'users.assign_roles',
+    'users.direct-permissions.index' => 'users.grant_permissions',
+    'permissions.index' => 'permissions.view',
 ];

@@ -12,9 +12,10 @@ All V1 work is on `main` of diiosolns/msp through reviewed pull requests. Detail
 **Added**
 - *Access & Roles > Roles & permissions* (`platform.access.catalogue`): platform roles with their codes and holders, the institution role templates with assignment counts, and the full permission catalogue by module with the roles that include each code (filterable).
 - *Access & Roles > Institutions & users*: find any institution user by name or email and open their access page (roles, ownership, branches, allow/deny overrides).
+- Institution side, *Users > user page*: an **Access rights** panel shows the user's roles, direct allow/deny rules and **effective permissions** (by module, with the branches where each applies). Owners and administrators holding `users.assign_roles` / `users.grant_permissions` assign and revoke roles and allow/deny rules there (same rules as before: no self-changes, owners not overridable, delegation limits). *Users & Access* in the menu now lists Roles, Role Assignments, Permission Rules and Permission Catalogue.
 - Platform user page: an *Access* column with the roles held in each institution and a *Manage access* link.
 
-**Tests:** `tests/Feature/V1/OwnerAccessAndRoleManagementTest.php` (8 tests). Route matrix regenerated.
+**Tests:** `tests/Feature/V1/OwnerAccessAndRoleManagementTest.php` (8 tests), `TenantOwnerUserAccessTest.php` (5 tests). Route matrix regenerated.
 
 ## [Merged, PR diiosolns/msp#15] — Phase 9E: institution form lists and automatic owner account
 
