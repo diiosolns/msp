@@ -36,7 +36,12 @@ class PlatformTenantService
         return ['all' => (int) $result->sum()] + collect(self::STATUSES)->mapWithKeys(fn ($s) => [$s => (int) ($result[$s] ?? 0)])->all();
     }
 
-    public function create(array $data): int
+    /**
+     * Registers the institution with its default roles and (Phase 9E) its owner account when owner_email is given.
+     *
+     * @return array{id:int,owner_id:?int,owner_email:?string,owner_created:bool}
+     */
+    public function create(array $data): array
     {
         return DB::transaction(function () use ($data) {
             $this->checkUnique($data);
@@ -55,8 +60,13 @@ class PlatformTenantService
             ]);
             // Every new institution gets the catalogue and default roles (idempotent, no user assignments).
             app(\App\Services\Access\TenantRoleProvisioner::class)->provision((int) $id);
-            Log::notice('platform.tenant.created', ['tenant_id'=>$id, 'actor_id'=>auth()->id()]);
-            return (int) $id;
+            $ownerId = null; $created = false;
+            if (!empty($data['owner_email'])) {
+                [$ownerId, $created] = app(\App\Services\Tenancy\InstitutionOwnerProvisioner::class)
+                    ->createOrAttach((int) $id, (string) $data['owner_name'], (string) $data['owner_email'], $data['owner_phone'] ?? null);
+            }
+            Log::notice('platform.tenant.created', ['tenant_id'=>$id, 'owner_user_id'=>$ownerId, 'owner_created'=>$created, 'actor_id'=>auth()->id()]);
+            return ['id'=>(int) $id, 'owner_id'=>$ownerId, 'owner_email'=>$ownerId ? strtolower(trim((string) $data['owner_email'])) : null, 'owner_created'=>$created];
         });
     }
 

@@ -25,7 +25,8 @@ final class PlatformOnboardingBillingTest extends MariaDbTestCase
 
         $as()->post(route('platform.tenants.store'), ['code' => 'ACME', 'slug' => 'acme', 'legal_name' => 'Acme Microfinance Ltd',
             'institution_type' => 'microfinance', 'email' => 'ops@acme.example.test', 'country_code' => 'TZ', 'currency_code' => 'TZS',
-            'timezone' => 'Africa/Dar_es_Salaam'])->assertSessionHasNoErrors();
+            'timezone' => 'Africa/Dar_es_Salaam', 'owner_name' => 'Acme Owner', 'owner_email' => 'owner@acme.example.test'])
+            ->assertSessionHasNoErrors();
         $tenant = DB::table('tenant_institutions')->where('code', 'ACME')->first();
         $this->assertSame('pending', $tenant->status);
         $this->assertGreaterThan(0, DB::table('sys_roles')->where('tenant_id', $tenant->id)->count(), 'Default roles are provisioned.');
@@ -34,12 +35,9 @@ final class PlatformOnboardingBillingTest extends MariaDbTestCase
             ->assertSessionHasNoErrors();
         $this->assertSame(1, DB::table('tenant_domains')->where('tenant_id', $tenant->id)->count());
 
-        // Initial owner: a platform-created user given an owner membership.
-        $as()->post(route('platform.users.store'), ['name' => 'Acme Owner', 'email' => 'owner@acme.example.test', 'password' => 'correct-horse-battery-1',
-            'password_confirmation' => 'correct-horse-battery-1', 'status' => 'active'])->assertSessionHasNoErrors();
+        // Initial owner (Phase 9E): created with the institution, holding an active owner membership.
         $owner = \App\Models\User::query()->where('email', 'owner@acme.example.test')->firstOrFail();
-        $as()->post(route('platform.users.memberships.store', $owner->id), ['tenant_id' => $tenant->id, 'status' => 'active', 'is_owner' => 1,
-            'joined_at' => now()->toDateString()])->assertSessionHasNoErrors();
+        $this->assertTrue((bool) DB::table('tenant_users')->where('tenant_id', $tenant->id)->where('user_id', $owner->id)->value('is_owner'));
         $as()->patch(route('platform.tenants.change-status', $tenant->id), ['status' => 'active', 'reason' => 'Onboarding checks complete'])
             ->assertSessionHasNoErrors();
         $this->assertSame('active', DB::table('tenant_institutions')->where('id', $tenant->id)->value('status'));

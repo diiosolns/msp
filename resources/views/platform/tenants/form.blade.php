@@ -65,31 +65,33 @@
                 'placeholder' => 'e.g. +255 712 345 678',
                 'required' => false,
             ],
+        ];
+
+        // Phase 9E: fixed lists for type, country, currency and timezone (an older stored value stays selectable).
+        $selectFields = [
             'country_code' => [
-                'label' => 'Country Code',
-                'type' => 'text',
-                'placeholder' => 'e.g. TZ',
-                'default' => 'TZ',
-                'hint' => 'Use the ISO 3166-1 alpha-2 country code.',
-                'required' => true,
+                'label' => 'Country',
+                'options' => \App\Support\InstitutionOptions::withCurrent(\App\Support\InstitutionOptions::countries(), $tenant?->country_code),
+                'default' => \App\Support\InstitutionOptions::DEFAULT_COUNTRY,
+                'show_code' => true,
+                'hint' => 'Country where the institution is registered.',
             ],
             'currency_code' => [
-                'label' => 'Currency Code',
-                'type' => 'text',
-                'placeholder' => 'e.g. TZS',
-                'default' => 'TZS',
-                'hint' => 'Use the ISO 4217 currency code.',
-                'required' => true,
+                'label' => 'Currency',
+                'options' => \App\Support\InstitutionOptions::withCurrent(\App\Support\InstitutionOptions::currencies(), $tenant?->currency_code),
+                'default' => \App\Support\InstitutionOptions::DEFAULT_CURRENCY,
+                'show_code' => true,
+                'hint' => 'Operating currency for loans, savings and the ledger.',
             ],
             'timezone' => [
                 'label' => 'Timezone',
-                'type' => 'text',
-                'placeholder' => 'e.g. Africa/Dar_es_Salaam',
-                'default' => 'Africa/Dar_es_Salaam',
-                'hint' => 'Use a valid IANA timezone identifier.',
-                'required' => true,
+                'options' => \App\Support\InstitutionOptions::withCurrent(\App\Support\InstitutionOptions::timezones(), $tenant?->timezone),
+                'default' => \App\Support\InstitutionOptions::DEFAULT_TIMEZONE,
+                'show_code' => false,
+                'hint' => 'Used for business dates, schedules and reports.',
             ],
         ];
+        $typeOptions = \App\Support\InstitutionOptions::withCurrent(\App\Support\InstitutionOptions::types(), $tenant?->institution_type);
     @endphp
 
     <!-- Page Header -->
@@ -201,16 +203,18 @@
                                     Institution Type
                                 </label>
 
-                                <input
-                                    type="text"
+                                @php $selectedType = old('institution_type', $tenant->institution_type ?? ''); @endphp
+                                <select
                                     id="institution_type"
                                     name="institution_type"
-                                    class="form-control @error('institution_type') is-invalid @enderror"
-                                    value="{{ old('institution_type', $tenant->institution_type ?? '') }}"
-                                    placeholder="e.g. Microfinance Institution"
-                                    maxlength="255"
+                                    class="form-select @error('institution_type') is-invalid @enderror"
                                     required
                                 >
+                                    <option value="" disabled @selected($selectedType === '')>Select institution type</option>
+                                    @foreach($typeOptions as $value => $label)
+                                        <option value="{{ $value }}" @selected($selectedType === $value)>{{ $label }}</option>
+                                    @endforeach
+                                </select>
 
                                 @error('institution_type')
                                     <div class="invalid-feedback">
@@ -218,9 +222,8 @@
                                     </div>
                                 @else
                                     <small class="form-hint">
-                                        Specify the institution category as recognized
-                                        by the platform, such as a microfinance institution
-                                        or savings and credit cooperative.
+                                        Choose the institution category recognised by
+                                        the platform.
                                     </small>
                                 @enderror
                             </div>
@@ -307,6 +310,31 @@
                                 </div>
                             @endforeach
 
+                            @foreach($selectFields as $field => $config)
+                                @php $selected = old($field, $tenant?->$field ?? $config['default']); @endphp
+                                <div class="col-md-6">
+                                    <label for="{{ $field }}" class="form-label required">{{ $config['label'] }}</label>
+                                    <select
+                                        id="{{ $field }}"
+                                        name="{{ $field }}"
+                                        class="form-select @error($field) is-invalid @enderror"
+                                        required
+                                    >
+                                        @foreach($config['options'] as $value => $label)
+                                            <option value="{{ $value }}" @selected($selected === $value)>{{ $config['show_code'] ? $value.' — '.$label : $label }}</option>
+                                        @endforeach
+                                    </select>
+
+                                    @error($field)
+                                        <div class="invalid-feedback">
+                                            {{ $message }}
+                                        </div>
+                                    @else
+                                        <small class="form-hint">{{ $config['hint'] }}</small>
+                                    @enderror
+                                </div>
+                            @endforeach
+
                             <!-- Physical Address -->
                             <div class="col-12">
                                 <label for="address" class="form-label">
@@ -334,6 +362,71 @@
                             </div>
 
                         </div>
+                    </div>
+                </div>
+
+                <!-- Institution Owner (Phase 9E) -->
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <div>
+                            <h3 class="card-title">
+                                Institution Owner
+                            </h3>
+
+                            <div class="text-secondary small mt-1">
+                                @if($isEdit)
+                                    The owner account created with this institution.
+                                @else
+                                    An owner account is created with the institution. The owner receives an email
+                                    link to set their password and can then sign in and set up the institution.
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card-body">
+                        @if($isEdit)
+                            @if($owner)
+                                <dl class="row mb-0">
+                                    <dt class="col-sm-3 text-secondary">Name</dt><dd class="col-sm-9">{{ $owner->name }}</dd>
+                                    <dt class="col-sm-3 text-secondary">Email</dt><dd class="col-sm-9">{{ $owner->email }}</dd>
+                                    <dt class="col-sm-3 text-secondary">Phone</dt><dd class="col-sm-9 mb-0">{{ $owner->phone ?: '—' }}</dd>
+                                </dl>
+                            @else
+                                <div class="text-secondary">
+                                    No owner yet. Add one from
+                                    <a href="{{ route('platform.users.index') }}">Platform Users</a>
+                                    with an owner membership.
+                                </div>
+                            @endif
+                        @else
+                            <div class="row g-3">
+                                @foreach([
+                                    'owner_name' => ['Owner Full Name', 'text', 'e.g. Amina Juma', true, 'The person responsible for the institution account.'],
+                                    'owner_email' => ['Owner Email Address', 'email', 'e.g. amina@example.co.tz', true, 'Used to sign in. An existing institution user with this email is made owner instead.'],
+                                    'owner_phone' => ['Owner Phone Number', 'tel', 'e.g. +255 712 345 678', false, 'Optional.'],
+                                ] as $field => [$label, $type, $placeholder, $required, $hint])
+                                    <div class="col-md-4">
+                                        <label for="{{ $field }}" class="form-label {{ $required ? 'required' : '' }}">{{ $label }}</label>
+                                        <input
+                                            type="{{ $type }}"
+                                            id="{{ $field }}"
+                                            name="{{ $field }}"
+                                            class="form-control @error($field) is-invalid @enderror"
+                                            value="{{ old($field) }}"
+                                            placeholder="{{ $placeholder }}"
+                                            maxlength="191"
+                                            @if($required) required @endif
+                                        >
+                                        @error($field)
+                                            <div class="invalid-feedback">{{ $message }}</div>
+                                        @else
+                                            <small class="form-hint">{{ $hint }}</small>
+                                        @enderror
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
                     </div>
                 </div>
 
