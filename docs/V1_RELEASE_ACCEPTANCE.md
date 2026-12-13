@@ -40,7 +40,7 @@ Defects found and fixed are V1‑D85…D96, and the decisions are D‑40…D‑4
 
 | Case | Evidence | Result |
 |---|---|---|
-| Schedules registered with overlap protection | `SchedulerCommunicationsTest` | `communications:dispatch` every minute (lock 10 min, background); `loans:refresh-overdue` 01:10, `loans:assess-penalties` 01:40, `savings:accrue-interest` 02:10 (locks 120/120/180 min) |
+| Schedules registered with overlap protection | `SchedulerCommunicationsTest` | `communications:dispatch` every 5 minutes, 500 a run (lock 10 min, background); every task due on a 5-minute boundary for a `*/5` cPanel cron; `loans:refresh-overdue` 01:10, `loans:assess-penalties` 01:40, `savings:accrue-interest` 02:10 (locks 120/120/180 min) |
 | Institution opt-in, run-as staff member, skip reasons (Phase 8; replaced by the system identity in Phase 9C, D‑41) | same | an institution that has not opted in, has no run-as user, an inactive user or is itself inactive is skipped and the reason recorded in `sys_scheduled_task_runs`; the run uses that user's permissions and audit trail; the previous signed-in user is restored |
 | Interrupted run | same | a `running` row left by a killed process is marked `interrupted` by the next run |
 | Savings accrual, two institutions | same | 200.0000 over 10 days for the opted-in institution, none for the inactive one; a rerun adds nothing |

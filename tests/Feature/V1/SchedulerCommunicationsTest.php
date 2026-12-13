@@ -28,11 +28,48 @@ final class SchedulerCommunicationsTest extends MariaDbTestCase
     public function test_every_registered_schedule_is_named_and_protected_against_overlap(): void
     {
         $events = collect(app(Schedule::class)->events())->keyBy(fn ($e) => trim(preg_replace('/^.*artisan["\']?\s+/', '', (string) $e->command)));
-        foreach (['communications:dispatch --limit=100', 'loans:refresh-overdue', 'loans:assess-penalties', 'savings:accrue-interest'] as $command) {
+        foreach (['communications:dispatch --limit=500', 'loans:refresh-overdue', 'loans:assess-penalties', 'savings:accrue-interest'] as $command) {
             $this->assertTrue($events->has($command), "{$command} is not scheduled: " . $events->keys()->implode(', '));
             $this->assertTrue($events[$command]->withoutOverlapping, "{$command} may overlap itself");
         }
-        $this->assertSame('* * * * *', $events['communications:dispatch --limit=100']->expression);
+        $this->assertSame('*/5 * * * *', $events['communications:dispatch --limit=500']->expression);
+    }
+
+    /** The cPanel host cron runs `schedule:run` only every 5 minutes, so every task must be due on such a minute. */
+    public function test_every_registered_schedule_fires_on_a_five_minute_boundary(): void
+    {
+        $events = app(Schedule::class)->events();
+        $this->assertNotEmpty($events);
+        $day = Carbon::parse('2026-04-20 00:00:00', config('app.timezone'));
+        foreach ($events as $event) {
+            $cron = new \Cron\CronExpression($event->expression);
+            $due = 0;
+            for ($minute = 0; $minute < 1440; $minute++) {
+                $at = $day->copy()->addMinutes($minute);
+                if ($cron->isDue($at)) {
+                    $this->assertSame(0, $at->minute % 5, "{$event->description} is due at {$at->format('H:i')}, which a */5 cron skips");
+                    $due++;
+                }
+            }
+            $this->assertGreaterThan(0, $due, "{$event->description} is never due on a 5-minute boundary");
+        }
+    }
+
+    public function test_daily_task_times_from_the_environment_are_floored_to_five_minutes(): void
+    {
+        foreach (['MF_SCHEDULE_OVERDUE_AT' => '01:12', 'MF_SCHEDULE_PENALTIES_AT' => '1:44', 'MF_SCHEDULE_ACCRUAL_AT' => '02:15'] as $key => $value) {
+            putenv("{$key}={$value}");
+            $_ENV[$key] = $_SERVER[$key] = $value;
+        }
+        try {
+            $config = require base_path('config/scheduler.php');
+        } finally {
+            foreach (['MF_SCHEDULE_OVERDUE_AT', 'MF_SCHEDULE_PENALTIES_AT', 'MF_SCHEDULE_ACCRUAL_AT'] as $key) {
+                putenv($key);
+                unset($_ENV[$key], $_SERVER[$key]);
+            }
+        }
+        $this->assertSame(['01:10', '01:40', '02:15'], [$config['daily_at'], $config['penalties_at'], $config['accrual_at']]);
     }
 
     /** Decision D-41: every active institution, under the system identity, holding only the task's code. */

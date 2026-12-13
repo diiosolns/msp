@@ -73,22 +73,22 @@ Details, measurements and the asset inventory are in [`V1_INTERFACE.md`](V1_INTE
 
 Evidence and the acceptance record are in [`V1_RELEASE_ACCEPTANCE.md`](V1_RELEASE_ACCEPTANCE.md).
 
-**Host cron (one line, as the web user):**
+**Host cron (one line, as the web user).** cPanel's shortest interval is 5 minutes, and every task below fires on a minute divisible by 5, so this is enough:
 
 ```
-* * * * * cd /path/to/app && php artisan schedule:run >> /dev/null 2>&1
+*/5 * * * * cd /path/to/app && php artisan schedule:run >> /dev/null 2>&1
 ```
 
 The schedule is in `routes/console.php`. Every entry is `withoutOverlapping`, so a slow run is never started twice.
 
 | Task | When | What it does |
 |---|---|---|
-| `communications:dispatch --limit=100` | every minute | sends queued email/SMS |
+| `communications:dispatch --limit=500` | every 5 minutes | sends queued email/SMS (up to 500 a run) |
 | `loans:refresh-overdue` | daily `MF_SCHEDULE_OVERDUE_AT` (01:10) | days past due and delinquency |
 | `loans:assess-penalties` | daily `MF_SCHEDULE_PENALTIES_AT` (01:40) | the product's penalty rule |
 | `savings:accrue-interest` | daily `MF_SCHEDULE_ACCRUAL_AT` (02:10) | accrual through yesterday |
 
-Times are in the application time zone.
+Times are in the application time zone. A time that is not on a 5-minute boundary is floored to one (01:12 runs at 01:10), because a `*/5` cron would never reach it.
 
 **Every active institution, system identity (decision D‑41, Phase 9C).** The three daily tasks run for every institution whose status is `active`; there is no opt-in setting any more (the former `scheduler.*` institution settings are ignored). They run as the built-in login **System (scheduled tasks)** (`system.scheduler@msp.invalid`, status `system`), created by migration `2026_12_20_000001_v1_system_identity`. That identity:
 - holds no membership, role or password that can be used, so it cannot sign in;
@@ -205,7 +205,7 @@ The procedures are in [`V1_OPERATIONS.md`](V1_OPERATIONS.md). Release contents a
 | Restore | `tools/v1/restore.sh <backup> <existing empty db> [--replace] [--files]`. It verifies checksums and fails unless the restored fingerprint matches |
 | Build the release archive | `tools/v1/build_release.sh <commit>` on a build machine with Composer. The archive excludes `.env`, logs, uploads, caches, dumps and development files |
 | Regenerate the icon stylesheet after changing icons in views | `php tools/v1/ui/build_icons.php` |
-| Cron (cPanel) | `schedule:run` every minute, and `queue:work database --stop-when-empty --max-time=50 --tries=1` every minute |
+| Cron (cPanel) | `schedule:run` every 5 minutes, and `queue:work database --stop-when-empty --max-time=50 --tries=1` every 5 minutes |
 
 Set `APP_NAME` to the institution or product name. The header and mails show it, and the default is `Laravel`.
 

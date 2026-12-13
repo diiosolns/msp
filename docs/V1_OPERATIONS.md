@@ -62,7 +62,7 @@ sha256sum -c SHA256SUMS
 | Database | MariaDB 10.6+ (rehearsed on 10.11) or MySQL 8.0+; InnoDB; `utf8mb4` |
 | Disk | about 95 MB for the unpacked application (36 MB zip), plus backups and uploaded documents |
 | Web server | Apache with `.htaccess` (`public/.htaccess` is shipped) or Nginx; the document root **must** be `APP/public` |
-| Cron | one entry every minute (§4) |
+| Cron | one entry every 5 minutes (§4) |
 | Mail | an SMTP account for password resets and notifications |
 | Not needed on the server | Node.js, npm, Composer (dependencies are in the archive), root access |
 
@@ -241,16 +241,16 @@ The upgrade never deletes or rewrites customer or financial rows. Rows that need
 
 ## 4. Queue worker and scheduler
 
-The scheduler is in `routes/console.php`: `communications:dispatch` every minute, plus the daily tasks (overdue refresh, penalties, savings accrual), which run for every active institution under the system identity *System (scheduled tasks)* (decision D‑41, Phase 9C; [`ADMIN_SETUP.md`](ADMIN_SETUP.md#scheduler-workers-and-callbacks-phase-8)). There is no institution opt-in. Every task is `withoutOverlapping`. Rehearsed by `SchedulerCommunicationsTest` and the Phase 8 browser run, which used a real worker.
+The scheduler is in `routes/console.php`: `communications:dispatch` every 5 minutes, plus the daily tasks (overdue refresh, penalties, savings accrual), which run for every active institution under the system identity *System (scheduled tasks)* (decision D‑41, Phase 9C; [`ADMIN_SETUP.md`](ADMIN_SETUP.md#scheduler-workers-and-callbacks-phase-8)). There is no institution opt-in. Every task is `withoutOverlapping`. Rehearsed by `SchedulerCommunicationsTest` and the Phase 8 browser run, which used a real worker.
 
-**cPanel *Cron Jobs*** (two entries, every minute). Use the PHP 8.4 binary path the host gives for cron:
+**cPanel *Cron Jobs*** (two entries, every 5 minutes, cPanel's shortest interval; every task fires on a minute divisible by 5). Use the PHP 8.4 binary path the host gives for cron:
 
 ```
-* * * * * cd /home/<user>/msp && php artisan schedule:run >> /dev/null 2>&1
-* * * * * cd /home/<user>/msp && php artisan queue:work database --stop-when-empty --max-time=50 --tries=1 >> /dev/null 2>&1
+*/5 * * * * cd /home/<user>/msp && php artisan schedule:run >> /dev/null 2>&1
+*/5 * * * * cd /home/<user>/msp && php artisan queue:work database --stop-when-empty --max-time=50 --tries=1 >> /dev/null 2>&1
 ```
 
-The second line drains the queue and exits within the minute. Shared hosting cannot keep a long-running process. The command form was rehearsed: an empty queue exits with `Worker STOPPED Queue empty`, exit code 0.
+The second line drains the queue and exits within a minute. Shared hosting cannot keep a long-running process. The command form was rehearsed: an empty queue exits with `Worker STOPPED Queue empty`, exit code 0.
 
 **VPS with a process supervisor:** run one long-lived worker instead of the second cron line:
 
