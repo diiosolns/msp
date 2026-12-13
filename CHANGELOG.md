@@ -2,7 +2,22 @@
 
 All V1 work is on `main` of diiosolns/msp through reviewed pull requests. Details, evidence and decisions are in `docs/V1_*.md`. The defect register and the decision list are in `docs/V1_WORKFLOW_MATRIX.md` §7–§8.
 
-## [Unreleased] — Phase 9E: institution form lists and automatic owner account
+## [Unreleased] — Phase 9F: institution owner access and Access & Roles for the platform owner
+
+**Fixed**
+- *Access & Roles* was hidden from every platform user: the menu still checked the owner list removed by decision D-5. The menu (sidebar and apps menu) now follows `platform.access.view`, so the Platform Super Administrator sees it again.
+- Owners set through *Platform Users > Institution memberships* had the owner flag but not the **Institution Owner** role. Every owner path (registration, Platform Users memberships, Access & Roles ownership) now goes through `InstitutionOwnerProvisioner::syncOwnerRole`: granted when ownership is set, removed when it is cleared. Migration `2026_12_22_000001_v1_owner_role_backfill` grants the role to existing active owners (additive, idempotent).
+- 403 "You are not an active member of this institution" on a host registered as another institution's custom domain: the refusal now names the host, the institution it belongs to and the main application address. New `CENTRAL_DOMAINS` (comma separated) lists extra hosts of the shared application; those hosts, and the APP_URL host, can no longer be registered as an institution domain.
+
+**Added**
+- *Access & Roles > Roles & permissions* (`platform.access.catalogue`): platform roles with their codes and holders, the institution role templates with assignment counts, and the full permission catalogue by module with the roles that include each code (filterable).
+- *Access & Roles > Institutions & users*: find any institution user by name or email and open their access page (roles, ownership, branches, allow/deny overrides).
+- Institution side, *Users > user page*: an **Access rights** panel shows the user's roles, direct allow/deny rules and **effective permissions** (by module, with the branches where each applies). Owners and administrators holding `users.assign_roles` / `users.grant_permissions` assign and revoke roles and allow/deny rules there (same rules as before: no self-changes, owners not overridable, delegation limits). *Users & Access* in the menu now lists Roles, Role Assignments, Permission Rules and Permission Catalogue.
+- Platform user page: an *Access* column with the roles held in each institution and a *Manage access* link.
+
+**Tests:** `tests/Feature/V1/OwnerAccessAndRoleManagementTest.php` (8 tests), `TenantOwnerUserAccessTest.php` (5 tests). Route matrix regenerated.
+
+## [Merged, PR diiosolns/msp#15] — Phase 9E: institution form lists and automatic owner account
 
 **Changed**
 - Platform *Register Institution* / *Edit Institution* and self-registration (`/register`) choose **type** (Microfinance Institution, SACCO, Lending Company, Other Financial Institution), **country**, **currency** and **timezone** from lists (`App\Support\InstitutionOptions`); values outside the lists are refused. On edit, a value saved before 9E stays selectable as "(current)". Self-registration falls back to TZ / TZS / Africa/Dar_es_Salaam when a client sends none.

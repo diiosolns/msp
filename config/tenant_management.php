@@ -1,5 +1,12 @@
 <?php
 return [
+    // Phase 9F: host names that serve the shared application (besides the APP_URL host), comma separated, e.g.
+    // "msp.example.com,www.msp.example.com". On these hosts every user reaches their own institution; they can
+    // never be registered as an institution's custom domain.
+    'central_domains' => array_values(array_filter(array_map(
+        static fn (string $h): string => strtolower(rtrim(trim($h), '.')),
+        explode(',', (string) env('CENTRAL_DOMAINS', ''))
+    ))),
     // Map these codes to your actual sys_permissions and role grants.
     // Catalogue codes (config/microfinance_access.php). 'manage' kept as the update code for older callers.
     'permissions' => [

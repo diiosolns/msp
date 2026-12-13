@@ -34,6 +34,11 @@ class PlatformDomainService
             $domain = $this->normalize($data['domain']);
             $tenantId = (int) $data['tenant_id'];
             if (!DB::table('tenant_institutions')->where('id',$tenantId)->exists()) abort(404);
+            if (in_array($domain, \App\Http\Middleware\ResolveTenant::centralHosts(), true)) {
+                // Phase 9F: the shared application address can never become one institution's domain, or every
+                // member of every other institution is refused there.
+                throw ValidationException::withMessages(['domain'=>'This is the main application address (APP_URL / CENTRAL_DOMAINS). It cannot be an institution domain.']);
+            }
             if (DB::table('tenant_domains')->where('domain',$domain)->when($id, fn ($q)=>$q->where('id','!=',$id))->exists()) {
                 throw ValidationException::withMessages(['domain'=>'This domain is already assigned.']);
             }

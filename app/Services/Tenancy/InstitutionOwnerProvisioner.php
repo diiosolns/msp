@@ -72,15 +72,36 @@ final class InstitutionOwnerProvisioner
             ]);
         }
 
-        // Same idempotent catalogue + default roles as platform onboarding.
-        app(\App\Services\Access\TenantRoleProvisioner::class)->provision($tenantId);
+        $this->syncOwnerRole($tenantId, $userId, true);
+    }
+
+    /**
+     * Keeps the institution-wide "Institution Owner" role in step with the owner flag: an owner holds it (created
+     * with the default role catalogue when missing), a former owner loses it. Every path that sets or clears
+     * tenant_users.is_owner calls this (registration, Platform > Users memberships, Access & Roles ownership).
+     */
+    public function syncOwnerRole(int $tenantId, int $userId, bool $owner, ?int $actorId = null): void
+    {
+        $now = now();
+        if ($owner) {
+            // Same idempotent catalogue + default roles as platform onboarding.
+            app(\App\Services\Access\TenantRoleProvisioner::class)->provision($tenantId);
+        }
         $roleId = DB::table('sys_roles')->where('tenant_id', $tenantId)->where('name', 'Institution Owner')->value('id');
-        if ($roleId && !DB::table('sys_user_roles')->where('tenant_id', $tenantId)->where('user_id', $userId)->where('role_id', $roleId)->exists()) {
+        if (!$roleId) {
+            return;
+        }
+        $assignment = DB::table('sys_user_roles')->where('tenant_id', $tenantId)->where('user_id', $userId)
+            ->where('role_id', $roleId)->whereNull('branch_id');
+        if ($owner && !$assignment->exists()) {
             DB::table('sys_user_roles')->insert([
                 'tenant_id' => $tenantId, 'user_id' => $userId, 'role_id' => $roleId, 'branch_id' => null,
-                'assigned_at' => $now, 'created_at' => $now, 'updated_at' => $now,
+                'assigned_by' => $actorId, 'assigned_at' => $now, 'created_at' => $now, 'updated_at' => $now,
             ]);
+        } elseif (!$owner) {
+            $assignment->delete();
         }
+        app(\App\Services\Access\PermissionResolver::class)->forget();
     }
 
     /** The owner of an institution (first active owner membership), for display. */

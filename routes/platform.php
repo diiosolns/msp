@@ -194,6 +194,7 @@ Route::prefix('platform')
         // Access permissions
         Route::prefix('access')->name('access.')->controller(PlatformAccessController::class)->group(function (): void {
             Route::get('/', 'index')->name('index');
+            Route::get('/catalogue', 'catalogue')->name('catalogue');
             Route::get('/tenants/{tenant}', 'tenant')->whereNumber('tenant')->name('tenants.show');
             Route::get('/tenants/{tenant}/roles/create', 'createRole')->whereNumber('tenant')->name('roles.create');
             Route::post('/tenants/{tenant}/roles', 'storeRole')->whereNumber('tenant')->name('roles.store');

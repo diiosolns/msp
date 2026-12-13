@@ -167,7 +167,58 @@ class UserController extends Controller
             'membership',
             'branches',
             'roles'
-        ));
+        ) + $this->accessRights($tenantId, (int) $record->id, (bool) $membership->is_owner));
+    }
+
+    /**
+     * Phase 9F: the "Access rights" panel of a user's page. Role assignments and direct allow/deny rules with their
+     * revoke actions, the forms to grant more, and the effective permissions (what PermissionResolver allows, and
+     * where). Granting and revoking go through AccessManagementService, which enforces every rule (delegation,
+     * owner and self protection, branch scope).
+     *
+     * @return array<string, mixed>
+     */
+    private function accessRights(int $tenantId, int $userId, bool $isOwner): array
+    {
+        $manager = app(\App\Services\Access\AccessManagementService::class);
+        $resolver = app(\App\Services\Access\PermissionResolver::class);
+        $branchNames = DB::table('branch_offices')->where('tenant_id', $tenantId)->pluck('name', 'id')->all();
+
+        $assignments = DB::table('sys_user_roles as ur')
+            ->join('sys_roles as r', fn ($j) => $j->on('r.id', '=', 'ur.role_id')->on('r.tenant_id', '=', 'ur.tenant_id'))
+            ->where('ur.tenant_id', $tenantId)->where('ur.user_id', $userId)
+            ->orderBy('r.name')->get(['ur.id', 'ur.branch_id', 'ur.assigned_at', 'r.name', 'r.scope']);
+        $overrides = DB::table('sys_user_permissions as up')
+            ->join('sys_permissions as p', 'p.id', '=', 'up.permission_id')
+            ->where('up.tenant_id', $tenantId)->where('up.user_id', $userId)
+            ->orderBy('p.code')->get(['up.id', 'up.effect', 'up.branch_id', 'p.code', 'p.description']);
+
+        $effective = [];
+        foreach (array_keys($resolver->abilities($tenantId, $userId)) as $code) {
+            if ($resolver->allowsInstitutionWide($tenantId, $userId, $code)) {
+                $where = 'All branches';
+            } else {
+                $where = implode(', ', array_map(fn ($id) => $branchNames[$id] ?? ('Branch #' . $id), $resolver->branchIdsFor($tenantId, $userId, $code)));
+            }
+            $effective[explode('.', $code)[0]][$code] = $where;
+        }
+        ksort($effective);
+
+        $self = (int) auth()->id() === $userId;
+        return [
+            'accessIsOwner' => $isOwner,
+            'accessAssignments' => $assignments,
+            'accessOverrides' => $overrides,
+            'accessEffective' => $effective,
+            'accessBranchNames' => $branchNames,
+            'accessUserBranches' => DB::table('branch_user_assignments')->where('tenant_id', $tenantId)->where('user_id', $userId)
+                ->whereNull('ended_at')->pluck('branch_id')->map(fn ($id) => (int) $id)->unique()->values()->all(),
+            'accessRoles' => $manager->roles(),
+            'accessPermissions' => $manager->permissions(),
+            'accessCanAssignRoles' => !$self && !$isOwner && $manager->canAssignRoles(),
+            'accessCanGrant' => !$self && !$isOwner && $manager->canGrantPermissions(),
+            'accessIsSelf' => $self,
+        ];
     }
 
     /**

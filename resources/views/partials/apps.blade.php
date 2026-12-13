@@ -27,21 +27,13 @@
     $appMode = $appIsPlatformAdmin && ($appPlatformRequested || (!$appMembership && !$appTenantId)) ? 'platform' : 'tenant';
     $appTenantId = $appMembership ? (int) $appMembership->tenant_id : null;
 
-    $appPlatformOwnerIds = array_map('intval', (array) config('platform_access.owner_user_ids', []));
-    $appPlatformOwnerRoles = (array) config('platform_access.owner_role_names', ['Platform Owner', 'Platform Super Administrator']);
-    $appIsPlatformOwner = $appIsPlatformAdmin && $appViewer && (
-        in_array((int) $appViewer->getAuthIdentifier(), $appPlatformOwnerIds, true)
-        || (method_exists($appViewer, 'hasRole') && collect($appPlatformOwnerRoles)
-            ->contains(fn ($role) => $appViewer->hasRole($role)))
-    );
-
     // Permission codes mirror the existing permission-aware sidebar.
     $appCatalog = [
         'platform' => [
             ['title' => 'Dashboard', 'route' => 'platform.dashboard', 'ability' => 'platform.dashboard.view', 'icon' => 'dashboard'],
             ['title' => 'Institutions', 'route' => 'platform.tenants.index', 'ability' => 'platform.tenants.view', 'icon' => 'building'],
             ['title' => 'Platform Users', 'route' => 'platform.users.index', 'ability' => 'platform.users.view', 'icon' => 'users'],
-            ['title' => 'Access & Roles', 'route' => 'platform.access.index', 'ability' => '@platform-owner', 'icon' => 'shield'],
+            ['title' => 'Access & Roles', 'route' => 'platform.access.index', 'ability' => 'platform.access.view', 'icon' => 'shield'],
             ['title' => 'Plans & Pricing', 'route' => 'platform.plans.index', 'ability' => 'platform.plans.view', 'icon' => 'layers'],
             ['title' => 'Subscriptions', 'route' => 'platform.subscriptions.index', 'ability' => 'platform.subscriptions.view', 'icon' => 'repeat'],
             ['title' => 'Billing', 'route' => 'platform.invoices.index', 'ability' => 'platform.billing.view', 'icon' => 'wallet'],
@@ -158,11 +150,10 @@
     }
 
     $appVisible = collect($appCatalog[$appMode])
-        ->filter(function ($app) use ($appViewer, $appMode, $appIsPlatformAdmin, $appIsPlatformOwner, $appEffective) {
+        ->filter(function ($app) use ($appViewer, $appMode, $appIsPlatformAdmin, $appEffective) {
             if (!\Illuminate\Support\Facades\Route::has($app['route'])) return false;
             if ($appMode === 'platform') {
-                return $appIsPlatformAdmin && ($app['ability'] === '@platform-owner'
-                    ? $appIsPlatformOwner : ($appIsPlatformOwner || (bool) $appViewer?->can($app['ability'])));
+                return $appIsPlatformAdmin && (bool) $appViewer?->can($app['ability']);
             }
             return isset($appEffective[$app['ability']]);
         })->values();
@@ -170,7 +161,7 @@
     $appIntegrationAbility = $appMode === 'platform' ? 'platform.monitoring.view' : 'tenant.integrations.view';
     $appShowIntegrations = \Illuminate\Support\Facades\Route::has($appIntegrationRoute) && (
         $appMode === 'platform'
-            ? ($appIsPlatformAdmin && ($appIsPlatformOwner || (bool) $appViewer?->can($appIntegrationAbility)))
+            ? ($appIsPlatformAdmin && (bool) $appViewer?->can($appIntegrationAbility))
             : isset($appEffective[$appIntegrationAbility])
     );
 @endphp

@@ -42,6 +42,10 @@ class UserController extends Controller
         return view('platform.users.show',[
             'user'=>$this->users->get($id),
             'memberships'=>$this->memberships->memberships($id),
+            // Phase 9F: the institution roles held in each membership (Access column).
+            'membershipRoles'=>DB::table('sys_user_roles as ur')->join('sys_roles as r',fn($j)=>$j->on('r.id','=','ur.role_id')->on('r.tenant_id','=','ur.tenant_id'))
+                ->where('ur.user_id',$id)->orderBy('r.name')->get(['ur.tenant_id','r.name'])->groupBy('tenant_id')
+                ->map(fn($rows)=>$rows->pluck('name')->unique()->values()->all()),
             'assignments'=>$this->memberships->assignments($id),
             'tenants'=>$this->memberships->tenants(),
             'branches'=>$this->memberships->branchesForUser($id),

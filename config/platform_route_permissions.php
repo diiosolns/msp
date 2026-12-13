@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 return [
     'platform.access.index' => 'platform.access.view',
+    'platform.access.catalogue' => 'platform.access.view',
     'platform.access.roles.create' => 'platform.access.manage',
     'platform.access.roles.destroy' => 'platform.access.manage',
     'platform.access.roles.edit' => 'platform.access.manage',

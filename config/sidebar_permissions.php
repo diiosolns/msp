@@ -56,7 +56,8 @@ return [
     'payments.reconciliations.index' => 'payments.reconciliations.view',
     'payments.refunds.index' => 'payments.refunds.view',
     'payments.webhooks.index' => 'payments.webhooks.view',
-    'platform.access.index' => '@platform-owner',
+    'platform.access.index' => 'platform.access.view',
+    'platform.access.catalogue' => 'platform.access.view',
     'platform.api-clients.index' => 'platform.api_clients.view',
     'platform.audit.index' => 'platform.audit.view',
     'platform.billing.index' => 'platform.billing.view',
@@ -111,4 +112,9 @@ return [
     'tenant.settings.profile' => 'tenant.settings.view',
     'tenant.subscription.index' => 'tenant.subscription.view',
     'users.index' => 'users.view',
+    // Phase 9F: role and permission management pages for institution administrators.
+    'roles.index' => 'roles.view',
+    'users.role-assignments.index' => 'users.assign_roles',
+    'users.direct-permissions.index' => 'users.grant_permissions',
+    'permissions.index' => 'permissions.view',
 ];

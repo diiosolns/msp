@@ -35,6 +35,10 @@ class PlatformUserMembershipService
                 'left_at'=>$data['left_at'] ?? null,'is_owner'=>(bool)($data['is_owner'] ?? false),
                 'created_at'=>now(),'updated_at'=>now(),
             ]);
+            // An owner membership carries the institution-wide Institution Owner role from the start.
+            if (!empty($data['is_owner'])) {
+                app(\App\Services\Tenancy\InstitutionOwnerProvisioner::class)->syncOwnerRole((int) $data['tenant_id'], $userId, true, $actorId);
+            }
             Log::notice('platform.membership.created',['actor_user_id'=>$actorId,'user_id'=>$userId,'tenant_id'=>$data['tenant_id']]);
         });
     }
@@ -64,6 +68,11 @@ class PlatformUserMembershipService
                 'status'=>$data['status'],'joined_at'=>$data['joined_at'] ?? null,'left_at'=>$data['left_at'] ?? null,
                 'is_owner'=>(bool)($data['is_owner'] ?? false),'updated_at'=>now(),
             ]);
+            // Owner flag and Institution Owner role move together: granted while owner, removed when ownership ends.
+            $owner = !empty($data['is_owner']);
+            if ($owner || (bool) $membership->is_owner) {
+                app(\App\Services\Tenancy\InstitutionOwnerProvisioner::class)->syncOwnerRole((int) $membership->tenant_id, $userId, $owner, $actorId);
+            }
             Log::notice('platform.membership.updated',['actor_user_id'=>$actorId,'user_id'=>$userId,'membership_id'=>$membershipId]);
         });
     }

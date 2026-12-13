@@ -21,7 +21,10 @@
                     ['title' => 'Institution Status', 'route' => 'platform.tenants.status'],
                 ]],
                 ['title' => 'Platform Users', 'icon' => 'users', 'route' => 'platform.users.index'],
-                ['title' => 'Access & Roles', 'icon' => 'shield', 'route' => 'platform.access.index'],
+                ['title' => 'Access & Roles', 'icon' => 'shield', 'items' => [
+                    ['title' => 'Institutions & Users', 'route' => 'platform.access.index'],
+                    ['title' => 'Roles & Permissions', 'route' => 'platform.access.catalogue'],
+                ]],
             ]],
             ['section' => 'SaaS & Billing', 'items' => [
                 ['title' => 'Plans & Pricing', 'icon' => 'layers', 'items' => [
@@ -161,6 +164,10 @@
                 ]],
                 ['title' => 'Users & Access', 'icon' => 'shield', 'items' => [
                     ['title' => 'Users', 'route' => 'users.index'],
+                    ['title' => 'Roles', 'route' => 'roles.index'],
+                    ['title' => 'Role Assignments', 'route' => 'users.role-assignments.index'],
+                    ['title' => 'Permission Rules', 'route' => 'users.direct-permissions.index'],
+                    ['title' => 'Permission Catalogue', 'route' => 'permissions.index'],
                     ['title' => 'Approval Limits', 'route' => 'settings.approval-limits.index'],
                 ]],
                 ['title' => 'Communications', 'icon' => 'mail', 'items' => [
@@ -222,16 +229,6 @@
     $routeReady = static fn (array $item): bool =>
         !empty($item['route']) && $router::has($item['route']);
 
-    // Platform owners: do not treat every platform admin as an owner.
-    $platformOwnerIds = array_map('intval', (array) config('platform_access.owner_user_ids', []));
-    $ownerRoleNames = (array) config('platform_access.owner_role_names', ['Platform Owner', 'Platform Super Administrator']);
-    $isPlatformOwner = $isPlatformAdmin && $viewer && (
-        in_array((int) $viewer->getAuthIdentifier(), $platformOwnerIds, true)
-        || (method_exists($viewer, 'hasRole') && collect($ownerRoleNames)->contains(
-            static fn ($role): bool => $viewer->hasRole($role)
-        ))
-    );
-
     // Resolve institution only from middleware-provided, verified context.
     // Never infer it from the first tenant membership or a query string.
     $resolvedTenant = $currentTenant ?? request()->attributes->get('tenant');
@@ -289,22 +286,18 @@
 
     $allowed = static function (array $item) use (
         $permissionMap, $routeReady, $mode, $viewer, $isPlatformAdmin,
-        $isPlatformOwner, $effectiveAbilities
+        $effectiveAbilities
     ): bool {
         if (!$routeReady($item)) {
             return false;
         }
         $ability = $permissionMap[$item['route']] ?? null;
-        if ($ability === '@platform-owner') {
-            return (bool) $isPlatformOwner;
-        }
         if (!is_string($ability) || $ability === '') {
             return false; // Unknown route/permission: do not reveal it.
         }
         if ($mode === 'platform') {
-            return (bool) ($isPlatformAdmin && (
-                $isPlatformOwner || ($viewer && $viewer->can($ability))
-            ));
+            // Decision D-5: platform links follow the platform.* codes of the viewer's platform roles.
+            return (bool) ($isPlatformAdmin && $viewer && $viewer->can($ability));
         }
         return isset($effectiveAbilities[$ability]);
     };
@@ -442,7 +435,7 @@
                                 ->where('tu.user_id', $viewer->getAuthIdentifier())->where('tu.status', 'active')->where('ti.status', 'active')->count() > 1)
                             <a class="dropdown-item" href="{{ route('tenant.select') }}">Switch institution</a>
                         @endif
-                        @if($isPlatformAdmin && $mode === 'tenant' && ($isPlatformOwner || $viewer->can('platform.dashboard.view')) && \Illuminate\Support\Facades\Route::has('platform.dashboard'))
+                        @if($isPlatformAdmin && $mode === 'tenant' && $viewer->can('platform.dashboard.view') && \Illuminate\Support\Facades\Route::has('platform.dashboard'))
                             <a class="dropdown-item" href="{{ route('platform.dashboard') }}">Platform Console</a>
                         @endif
                         <div class="dropdown-divider"></div>
