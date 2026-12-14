@@ -46,6 +46,13 @@ return Application::configure(basePath: dirname(__DIR__))
         // V1-D96: record ids are checked against the resolved institution before any controller validation.
         $middleware->appendToPriorityList(ResolveTenant::class, \App\Http\Middleware\EnsureTenantRecord::class);
 
+        // A signed-in user who opens a guest page (/login, /register) goes to their own dashboard: platform
+        // administrators to the platform dashboard, everyone else to their institution's. The default sent
+        // platform administrators to the institution dashboard, which refused them with a 403.
+        $middleware->redirectUsersTo(fn (Request $request): string => (bool) ($request->user()?->is_platform_admin)
+            ? route('platform.dashboard')
+            : route('tenant.dashboard'));
+
     })
 
     ->withExceptions(function (Exceptions $exceptions): void {

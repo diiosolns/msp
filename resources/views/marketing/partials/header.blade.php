@@ -27,6 +27,11 @@
             <div class="d-flex align-items-center gap-2 py-2 me-lg-2">
                 @auth
                     <a href="{{ route(auth()->user()->is_platform_admin ? 'platform.dashboard' : 'tenant.dashboard') }}" class="btn btn-primary">Dashboard</a>
+                    {{-- A signed-in visitor can always sign out here, even when their dashboard answers with an error. --}}
+                    <form method="POST" action="{{ route('logout') }}" class="m-0" data-msp-marketing-logout>
+                        @csrf
+                        <button type="submit" class="btn btn-outline-secondary">Sign out</button>
+                    </form>
                 @else
                     <a href="{{ route('login') }}" class="btn btn-outline-primary">Sign in</a>
                     <a href="{{ route('marketing.contact') }}" class="btn btn-primary">Request a demo</a>

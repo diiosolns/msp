@@ -5,15 +5,6 @@
 
 @section('content')
     @php
-        $user = auth()->user();
-
-        $dashboardRoute = $user?->is_platform_admin
-            ? 'platform.dashboard'
-            : 'tenant.dashboard';
-
-        $redirectUrl = $user && Route::has($dashboardRoute)
-            ? route($dashboardRoute)
-            : (Route::has('login') ? route('login') : url('/'));
 
         // Retrieve the error message passed by Laravel middleware.
         $errorMessage = isset($exception)
@@ -82,27 +73,7 @@
             @endif
 
             <!-- Navigation Action -->
-            <div class="empty-action">
-                <a href="{{ $redirectUrl }}"
-                   class="btn btn-primary">
-
-                    <svg xmlns="http://www.w3.org/2000/svg"
-                         width="24" height="24"
-                         viewBox="0 0 24 24"
-                         fill="none"
-                         stroke="currentColor"
-                         stroke-width="2"
-                         stroke-linecap="round"
-                         stroke-linejoin="round"
-                         class="icon me-2">
-                        <path d="M5 12l14 0" />
-                        <path d="M5 12l6 6" />
-                        <path d="M5 12l6 -6" />
-                    </svg>
-
-                    {{ $user ? 'Return to Dashboard' : 'Return to Login' }}
-                </a>
-            </div>
+            @include('errors.partials.actions')
 
         </div>
     </div>
