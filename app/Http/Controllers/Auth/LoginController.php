@@ -83,6 +83,7 @@ class LoginController extends Controller
         }
 
         $request->session()->regenerate();
+        $this->forgetPreviousSelection($request);
         $this->recordSuccessfulLogin($user, $request);
 
         Log::info('Authentication succeeded', ['user_id' => $user->getAuthIdentifier(), 'ip' => $request->ip()]);
@@ -139,6 +140,7 @@ class LoginController extends Controller
         $request->session()->forget(self::PENDING);
         Auth::login($user, (bool) $pending['remember']);
         $request->session()->regenerate();
+        $this->forgetPreviousSelection($request);
         $this->recordSuccessfulLogin($user, $request);
         Log::info('Authentication succeeded', ['user_id' => $user->id, 'ip' => $request->ip(), 'two_factor' => true]);
 
@@ -156,6 +158,16 @@ class LoginController extends Controller
         }
 
         return $pending;
+    }
+
+    /**
+     * A new sign-in starts from the new user's own institution. An institution chosen earlier in the same browser
+     * (by another account, or on an earlier visit) is dropped, so the user is not sent back to a page that refused
+     * the previous account.
+     */
+    private function forgetPreviousSelection(Request $request): void
+    {
+        $request->session()->forget('active_tenant_id');
     }
 
     private function throttleKey(string $email, Request $request): string
