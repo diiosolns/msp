@@ -33,6 +33,8 @@ final class SchemaUpgrader
      */
     public const RETIRED_INDEXES = [
         ['client_group_members', true, ['tenant_id', 'group_id', 'client_id']],
+        // Phase 9G: one domain may serve several institutions (migration 2026_12_23_000001_v1_shared_tenant_domains).
+        ['tenant_domains', true, ['domain']],
     ];
 
     public static function isRetired(string $table, bool $unique, array $columns): bool
@@ -62,6 +64,8 @@ final class SchemaUpgrader
         ['acc_expenses', 'acc_expenses_tenant_expense_number_unique', true, ['tenant_id', 'expense_number']],
         ['pay_refunds', 'pay_refunds_tenant_refund_reference_unique', true, ['tenant_id', 'refund_reference']],
         ['acc_expense_categories', 'acc_expense_categories_tenant_code_unique', true, ['tenant_id', 'code']],
+        // Phase 9G: replaces the platform-wide unique domain; an institution lists a domain once.
+        ['tenant_domains', 'tenant_domains_tenant_id_domain_unique', true, ['tenant_id', 'domain']],
     ];
 
     /** Release columns whose definition V1 changes: table => [column => [nullable]]. */

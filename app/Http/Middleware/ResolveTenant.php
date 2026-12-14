@@ -54,8 +54,9 @@ class ResolveTenant
         // 1. Resolve tenant from route parameter.
         $routeTenant = $this->fromRoute($request);
 
-        // 2. Resolve tenant from verified custom domain.
-        $hostTenant = $this->fromHost($request);
+        // 2. Resolve tenant from verified custom domain. A domain shared by several institutions (Phase 9G)
+        //    resolves to the signed-in user's own institution among them.
+        $hostTenant = $this->fromHost($request, $routeTenant, $user->getAuthIdentifier());
 
         // Prevent conflicting tenant identities.
         if ($routeTenant && $hostTenant) {
@@ -154,8 +155,9 @@ class ResolveTenant
                 : 'Your institution is not currently active.'
         );
 
-        // Persist the selected institution on the central domain.
-        if ($isCentralHost && $request->hasSession()) {
+        // Persist the selected institution on the central domain (and on a shared domain, where the selection
+        // also decides the institution).
+        if (($isCentralHost || $hostTenant !== null) && $request->hasSession()) {
             $request->session()->put(
                 'active_tenant_id',
                 $tenant->getKey()
@@ -216,31 +218,118 @@ class ResolveTenant
      * Resolve tenant from a verified institution domain.
      */
     private function fromHost(
-        Request $request
+        Request $request,
+        ?TenantInstitution $routeTenant,
+        int|string $userId
     ): ?TenantInstitution {
         // The central domain is not a tenant custom domain.
         if ($this->isCentralHost($request)) {
             return null;
         }
 
-        $host = strtolower($request->getHost());
+        $host = strtolower(rtrim($request->getHost(), '.'));
 
-        $domain = DB::table('tenant_domains')
+        $domains = DB::table('tenant_domains')
             ->where('domain', $host)
-            ->first(['tenant_id', 'verified_at']);
+            ->get(['tenant_id', 'verified_at']);
 
-        if ($domain === null) {
+        if ($domains->isEmpty()) {
             return null;
         }
 
-        abort_unless(
-            $domain->verified_at !== null,
+        $tenantIds = $domains->whereNotNull('verified_at')
+            ->pluck('tenant_id')->map(fn ($id): int => (int) $id)
+            ->unique()->values();
+
+        abort_if(
+            $tenantIds->isEmpty(),
             403,
             'Institution domain is not verified.'
         );
 
-        return TenantInstitution::query()
-            ->findOrFail($domain->tenant_id);
+        if ($tenantIds->count() === 1) {
+            return TenantInstitution::query()
+                ->findOrFail($tenantIds->first());
+        }
+
+        return $this->fromSharedHost($request, $tenantIds->all(), $routeTenant, $userId);
+    }
+
+    /**
+     * Phase 9G: a domain verified for several institutions. The host alone cannot name the institution, so pick the
+     * one the signed-in user belongs to: the route's institution, then the session's selection, then the single
+     * active membership among them. Several memberships go to the institution chooser; none is refused.
+     *
+     * @param list<int> $tenantIds
+     */
+    private function fromSharedHost(
+        Request $request,
+        array $tenantIds,
+        ?TenantInstitution $routeTenant,
+        int|string $userId
+    ): TenantInstitution {
+        if ($routeTenant !== null) {
+            abort_unless(
+                in_array((int) $routeTenant->getKey(), $tenantIds, true),
+                403,
+                'The requested institution does not match this domain.'
+            );
+
+            return $routeTenant;
+        }
+
+        $selected = $this->fromSession($request, $userId);
+        if ($selected !== null && in_array((int) $selected->getKey(), $tenantIds, true)) {
+            return $selected;
+        }
+
+        $memberOf = DB::table('tenant_users')
+            ->whereIn('tenant_id', $tenantIds)
+            ->where('user_id', $userId)
+            ->where('status', 'active')
+            ->distinct()
+            ->pluck('tenant_id');
+
+        if ($memberOf->isEmpty()) {
+            Log::warning('tenant.shared_host_no_membership', [
+                'host' => $request->getHost(),
+                'tenant_ids' => $tenantIds,
+                'user_id' => $userId,
+            ]);
+            abort(403, sprintf(
+                'This address (%s) is shared by several institutions, and your account is not an active member of any of them. '
+                . 'Sign in at %s to reach your own institution.',
+                $request->getHost(),
+                rtrim((string) config('app.url'), '/')
+            ));
+        }
+
+        if ($memberOf->count() > 1) {
+            if (!$request->expectsJson() && $request->isMethod('GET')) {
+                throw new \Illuminate\Http\Exceptions\HttpResponseException(redirect()->route('tenant.select'));
+            }
+            abort(409, 'You belong to several institutions on this address. Please select an institution.');
+        }
+
+        return TenantInstitution::query()->findOrFail($memberOf->first());
+    }
+
+    /**
+     * Institutions a non-central host serves (verified domains only); null on a central or unknown host.
+     * Used by the institution chooser so a shared domain only offers its own institutions.
+     *
+     * @return list<int>|null
+     */
+    public static function hostTenantIds(Request $request): ?array
+    {
+        $host = strtolower(rtrim($request->getHost(), '.'));
+        if (in_array($host, self::centralHosts(), true)) {
+            return null;
+        }
+        $ids = DB::table('tenant_domains')->where('domain', $host)->whereNotNull('verified_at')
+            ->distinct()->pluck('tenant_id')->map(fn ($id): int => (int) $id)->all();
+
+        return $ids === [] ? null : $ids;
     }
 
     /**
