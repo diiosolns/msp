@@ -30,7 +30,8 @@ class DomainController extends Controller
     {
         $domain = $this->service->find($this->id($domain));
         $tenant = DB::table('tenant_institutions')->where('id',$domain->tenant_id)->first();
-        return view('platform.domains.show',compact('domain','tenant'));
+        $sharedWith = $this->service->sharedWith($domain);
+        return view('platform.domains.show',compact('domain','tenant','sharedWith'));
     }
     public function edit($domain)
     {
