@@ -163,9 +163,11 @@ class CollateralController extends Controller
     private function validatedData(Request $request): array
     {
         $tenantId = $this->access->id();
+        \App\Support\FormOptions::canonical($request, 'collateral_type', \App\Support\FormOptions::collateralTypes());
         $data = $request->validate([
             'client_id' => ['required', 'integer', Rule::exists('client_profiles', 'id')->where('tenant_id', $tenantId)],
-            'collateral_type' => ['required', 'string', 'max:255'],
+            'collateral_type' => ['required', 'string', 'max:255', \App\Support\FormOptions::rule(\App\Support\FormOptions::collateralTypes(),
+                \Illuminate\Support\Facades\DB::table('client_collaterals')->where('tenant_id', $tenantId)->where('id', (int) $request->route('collateral'))->value('collateral_type'))],
             'description' => ['required', 'string', 'max:10000'],
             'estimated_value' => ['required', 'numeric', 'min:0', 'decimal:0,4'],
             'currency_code' => ['required', 'string', 'size:3', 'regex:/^[A-Za-z]{3}$/', \App\Support\FormOptions::currencyRule(null, $tenantId)],

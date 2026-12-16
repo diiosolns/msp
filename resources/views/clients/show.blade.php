@@ -292,7 +292,7 @@
             <div class="modal-header"><h5 class="modal-title">Add Next of Kin</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
             <div class="modal-body"><div class="row g-3">
                 <div class="col-md-6"><label class="form-label required">Full Name</label><input name="full_name" class="form-control" required maxlength="255"></div>
-                <div class="col-md-6"><label class="form-label required">Relationship</label><input name="relationship" class="form-control" required maxlength="255" placeholder="e.g. Spouse, Parent"></div>
+                <div class="col-md-6"><label class="form-label required">Relationship</label><x-ui.select name="relationship" id="kin-new-relationship" :options="\App\Support\FormOptions::relationships()" required other placeholder="Select relationship…" other-placeholder="Type the relationship" /></div>
                 <div class="col-md-6"><label class="form-label required">Phone</label><input type="tel" name="phone" class="form-control" required maxlength="255"></div>
                 <div class="col-md-6"><label class="form-label">Email</label><input type="email" name="email" class="form-control" maxlength="255"></div>
                 <div class="col-12"><label class="form-label">Address</label><textarea name="address" class="form-control" rows="2"></textarea></div>
@@ -314,7 +314,7 @@
             <div class="modal-header"><h5 class="modal-title">Edit Next of Kin</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
             <div class="modal-body"><div class="row g-3">
                 <div class="col-md-6"><label class="form-label required">Full Name</label><input name="full_name" value="{{ $contact->full_name }}" class="form-control" required maxlength="255"></div>
-                <div class="col-md-6"><label class="form-label required">Relationship</label><input name="relationship" value="{{ $contact->relationship }}" class="form-control" required maxlength="255"></div>
+                <div class="col-md-6"><label class="form-label required">Relationship</label><x-ui.select name="relationship" id="kin-{{ $contact->id }}-relationship" :options="\App\Support\FormOptions::relationships()" :value="$contact->relationship" required other placeholder="Select relationship…" other-placeholder="Type the relationship" /></div>
                 <div class="col-md-6"><label class="form-label required">Phone</label><input type="tel" name="phone" value="{{ $contact->phone }}" class="form-control" required maxlength="255"></div>
                 <div class="col-md-6"><label class="form-label">Email</label><input type="email" name="email" value="{{ $contact->email }}" class="form-control" maxlength="255"></div>
                 <div class="col-12"><label class="form-label">Address</label><textarea name="address" class="form-control" rows="2">{{ $contact->address }}</textarea></div>
@@ -352,7 +352,7 @@
 @foreach($documents as $document)
 @if($document->status !== 'verified')
 <div class="modal modal-blur fade" id="verifyDocument{{ $document->id }}" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><form class="modal-content" method="POST" action="{{ route('clients.documents.verify',[$record,$document]) }}">@csrf<input type="hidden" name="kyc_version" value="{{ (int) $record->kyc_version }}">
-<div class="modal-header"><h5 class="modal-title">Verify {{ $document->document_type }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body">
+<div class="modal-header"><h5 class="modal-title">Verify {{ \App\Support\FormOptions::documentTypeLabel($document->document_type) }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body">
 <label class="form-label required">Verification Decision</label><select name="decision" class="form-select js-kyc-select" required><option value="verified">Verified</option><option value="rejected">Rejected</option></select>
 <label class="form-label required mt-3">Verification Notes</label><textarea name="notes" class="form-control" required minlength="5" rows="3"></textarea>
 <div class="text-secondary small mt-2">Open the private document download to inspect the evidence before verifying.</div></div><div class="modal-footer"><button class="btn btn-primary">Save Verification</button></div></form></div></div>

@@ -119,6 +119,7 @@ class GuarantorController extends Controller
     private function validatedData(Request $request, ?ClientGuarantor $record = null): array
     {
         $tenantId = $this->access->id();
+        \App\Support\FormOptions::resolveOther($request, 'relationship');
 
         $data = $request->validate([
             'client_id' => [

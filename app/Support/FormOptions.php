@@ -159,6 +159,32 @@ final class FormOptions
         ];
     }
 
+    /**
+     * Client and loan document choices: the institution's configured KYC types first (stored exactly as configured,
+     * so KYC matching is unchanged), then the rest of the shared list.
+     *
+     * @param list<string> $configured
+     * @return array<string,array<string,string>>
+     */
+    public static function clientDocumentTypes(array $configured): array
+    {
+        $required = [];
+        $keys = [];
+        foreach ($configured as $type) {
+            $required[(string) $type] = self::documentTypeLabel($type);
+            $keys[] = \App\Services\Clients\KycRequirements::normalise($type);
+        }
+        $others = array_filter(self::documentTypes(), fn ($label, $key) => !in_array($key, $keys, true), ARRAY_FILTER_USE_BOTH);
+        return array_filter(['Required by your institution' => $required, 'Other document types' => $others]);
+    }
+
+    /** Flat values accepted for a client or loan document type. */
+    public static function clientDocumentTypeValues(int $tenantId): array
+    {
+        $groups = self::clientDocumentTypes(\App\Services\Clients\KycRequirements::configuredTypes($tenantId));
+        return array_merge(...array_values($groups ?: [[]]));
+    }
+
     /** Human label for a stored document type, matching loosely ("National ID" = "national_id"). */
     public static function documentTypeLabel(?string $type): string
     {
@@ -388,6 +414,24 @@ final class FormOptions
         return \Illuminate\Validation\Rule::in(array_map('strval', array_keys(self::withCurrent($options, $current))));
     }
 
+    /** Rewrites a submitted value to the list's own spelling when it matches a value or label ignoring case and punctuation. */
+    public static function canonical(Request $request, string $field, array $options): void
+    {
+        $value = $request->input($field);
+        if (!is_string($value) || $value === '' || array_key_exists($value, $options)) {
+            return;
+        }
+        $needle = mb_strtolower(trim($value));
+        $loose = \App\Services\Clients\KycRequirements::normalise($value);
+        foreach ($options as $key => $label) {
+            if (mb_strtolower((string) $key) === $needle || mb_strtolower((string) $label) === $needle
+                || ($loose !== '' && \App\Services\Clients\KycRequirements::normalise((string) $key) === $loose)) {
+                $request->merge([$field => (string) $key]);
+                return;
+            }
+        }
+    }
+
     /**
      * When a select offering "Other" was submitted with that choice, replaces it with the typed "<field>_other"
      * text (trimmed) so the usual validation and storage see the real value. Nested names use dot notation.
@@ -405,6 +449,20 @@ final class FormOptions
         if ($changed) {
             $request->merge($data);
         }
+    }
+
+    /** {@see self::resolveOther()} for one field of every row of an array input, e.g. next_of_kin.*.relationship. */
+    public static function resolveOtherRows(Request $request, string $array, string $field): void
+    {
+        $rows = $request->input($array);
+        if (!is_array($rows)) {
+            return;
+        }
+        $fields = [];
+        foreach (array_keys($rows) as $index) {
+            $fields[] = "{$array}.{$index}.{$field}";
+        }
+        self::resolveOther($request, ...$fields);
     }
 
     /**

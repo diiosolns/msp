@@ -59,17 +59,15 @@ class KycRequirementController extends Controller
     private function validated(Request $request): array
     {
         $this->access->manage('kyc');
-        $data = $request->validate([
-            'document_type' => ['required','string','max:255','regex:/^[a-zA-Z0-9._-]+$/'],
+        // Document type comes from the shared list (FormOptions::documentTypes). Validation rules are no longer edited
+        // here: the system never applied them, so the form hides them and saving keeps whatever is stored.
+        $id = $request->route('kyc_requirement');
+        $current = $id ? $this->service->find(TenantManagementAccess::routeId($id))->document_type : null;
+        return $request->validate([
+            'document_type' => ['required','string','max:255','regex:/^[a-zA-Z0-9._-]+$/',
+                \App\Support\FormOptions::rule(\App\Support\FormOptions::documentTypes(), $current)],
             'is_required' => ['required','boolean'],
             'expiry_required' => ['required','boolean'],
-            'validation_rules_json' => ['nullable','string','max:20000'],
         ]);
-        $raw = trim((string) ($data['validation_rules_json'] ?? ''));
-        $rules = $raw === '' ? [] : json_decode($raw, true);
-        if (!is_array($rules)) throw \Illuminate\Validation\ValidationException::withMessages(['validation_rules_json' => 'Enter valid JSON.']);
-        unset($data['validation_rules_json']);
-        $data['validation_rules'] = $rules;
-        return $data;
     }
 }

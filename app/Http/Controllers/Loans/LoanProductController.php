@@ -146,7 +146,6 @@ class LoanProductController extends Controller
             'allow_rescheduling' => ['required', 'boolean'],
             'requires_guarantor' => ['required', 'boolean'],
             'requires_collateral' => ['required', 'boolean'],
-            'gl_mapping' => ['nullable', 'json'],
             'status' => ['required', Rule::in(self::STATUSES)],
             'effective_from' => ['nullable', 'date'],
             'effective_to' => ['nullable', 'date', 'after_or_equal:effective_from'],
@@ -170,9 +169,8 @@ class LoanProductController extends Controller
         if ($data['penalty_method'] !== 'none' && !isset($data['penalty_rate'])) {
             throw ValidationException::withMessages(['penalty_rate' => 'Enter the penalty rate or fixed amount.']);
         }
-        $data['gl_mapping'] = filled($data['gl_mapping'] ?? null)
-            ? json_decode($data['gl_mapping'], true, 512, JSON_THROW_ON_ERROR)
-            : null;
+        // The GL mapping JSON is no longer edited (posting never read it); saving keeps the stored value.
+        unset($data['gl_mapping']);
 
         $seenIds = [];
         foreach ($feeRows as $index => &$fee) {

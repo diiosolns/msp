@@ -19,16 +19,11 @@
         </div>
         <div class="col-md-6">
             <label class="form-label required" for="document_type">Document Type</label>
-            <input name="document_type" id="document_type" list="document-types" maxlength="255" required value="{{ old('document_type', $record->document_type ?? '') }}" class="form-control @error('document_type') is-invalid @enderror" placeholder="e.g. National ID, Passport">
             @php($configuredTypes = \App\Services\Clients\KycRequirements::configuredTypes(app(\App\Support\TenantAccess::class)->id()))
-            <datalist id="document-types">
-                @foreach($configuredTypes as $configured)<option value="{{ $configured }}">Configured KYC type</option>@endforeach
-                <option value="National ID"></option><option value="Passport"></option><option value="Driving Licence"></option>
-                <option value="Voter ID"></option><option value="Birth Certificate"></option><option value="Business Registration"></option>
-                <option value="TIN Certificate"></option><option value="Proof of Address"></option><option value="Other"></option>
-            </datalist>
+            @php($documentTypeOptions = \App\Support\FormOptions::clientDocumentTypes($configuredTypes))
+            <x-ui.select name="document_type" id="document_type" :options="$documentTypeOptions" :value="old('document_type', $record->document_type ?? '')" required searchable placeholder="Select document type…" />
             @error('document_type')<div class="invalid-feedback">{{ $message }}</div>@enderror
-            @if(count($configuredTypes))<div class="form-hint">KYC requirements match these names (case and punctuation ignored): {{ implode(', ', $configuredTypes) }}.</div>@endif
+            @if(count($configuredTypes))<div class="form-hint">Types under "Required by your institution" count towards KYC approval.</div>@endif
         </div>
         <div class="col-md-6">
             <label class="form-label" for="document_number">Document Number</label>

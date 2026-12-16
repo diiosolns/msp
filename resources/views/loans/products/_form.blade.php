@@ -5,7 +5,6 @@
     if ($feeRows === null) {
         $feeRows = $editing ? $record->loanProductFees->map(fn ($fee) => $fee->toArray())->all() : [];
     }
-    $mappingValue = old('gl_mapping', $editing && $record->gl_mapping ? json_encode($record->gl_mapping, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) : '');
 @endphp
 <div class="card mb-3"><div class="card-header"><h3 class="card-title">Product Information</h3></div><div class="card-body">
     <div class="alert alert-info mb-3" role="note">
@@ -40,7 +39,9 @@
     @foreach(['allow_early_repayment'=>'Allow Early Repayment','allow_rescheduling'=>'Allow Rescheduling','requires_guarantor'=>'Requires Guarantor','requires_collateral'=>'Requires Collateral'] as $field => $label)
         <div class="col-md-3"><label class="form-label" for="{{ $field }}">{{ $label }}</label><select id="{{ $field }}" name="{{ $field }}" class="form-select"><option value="0" @selected((string)old($field, $current?->{$field} ? '1' : '0') === '0')>No</option><option value="1" @selected((string)old($field, $current?->{$field} ? '1' : '0') === '1')>Yes</option></select></div>
     @endforeach
-    <div class="col-12"><label for="gl_mapping" class="form-label">GL Mapping (JSON, optional)</label><textarea id="gl_mapping" name="gl_mapping" class="form-control font-monospace @error('gl_mapping') is-invalid @enderror" rows="4" placeholder='{"loan_receivable": 1001, "interest_income": 4001}'>{{ $mappingValue }}</textarea><small class="form-hint">Stored as JSON in loan_products.gl_mapping. Account keys are application-specific; verify them before posting transactions.</small>@error('gl_mapping')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+    {{-- The product's GL mapping JSON is kept in the database but never read by posting, so it is not edited here.
+         Loan postings use Accounting > GL Mappings with product type "Loan products". --}}
+    <div class="col-12"><div class="form-hint"><i class="ti ti-info-circle me-1"></i>Accounting for this product is set in <a href="{{ route('accounting.mappings.index') }}">GL Mappings</a> (choose product type "Loan products").</div></div>
 </div></div></div>
 <div class="card mb-3"><div class="card-header d-flex align-items-center justify-content-between"><div><h3 class="card-title mb-0">Product Fees</h3><div class="text-secondary small">Optional fees linked to this product; existing fees are deactivated rather than deleted.</div></div><button type="button" class="btn btn-outline-primary" id="add-fee">+ Add Fee</button></div>
     <div class="card-body"><div id="fee-rows">

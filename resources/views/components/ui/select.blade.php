@@ -21,6 +21,12 @@
     $grouped = collect($options)->contains(fn ($v) => is_array($v));
     $flat = $grouped ? array_merge(...array_values(array_map(fn ($v) => (array) $v, $options))) : $options;
     $known = array_key_exists($current, $flat);
+    if (!$known && $current !== '') {
+        // Older records may hold another spelling ("spouse" for "Spouse"): select the listed value.
+        foreach (array_keys($flat) as $key) {
+            if (mb_strtolower((string) $key) === mb_strtolower($current)) { $current = (string) $key; $known = true; break; }
+        }
+    }
     // A value outside the list: with "Other" offered, show it in the Other box; otherwise keep it as an old value.
     $useOther = $other && $current !== '' && !$known;
     $selected = $useOther ? \App\Support\FormOptions::OTHER : $current;
@@ -41,14 +47,14 @@
         @if(is_array($label))
             <optgroup label="{{ $key }}">
                 @foreach($label as $optionValue => $optionLabel)
-                    <option value="{{ $optionValue }}" @selected((string) $optionValue === $selected)>{{ $optionLabel }}</option>
+                    <option value="{{ $optionValue }}"{!! (string) $optionValue === $selected ? ' selected' : '' !!}>{{ $optionLabel }}</option>
                 @endforeach
             </optgroup>
         @else
-            <option value="{{ $key }}" @selected((string) $key === $selected)>{{ $label }}</option>
+            <option value="{{ $key }}"{!! (string) $key === $selected ? ' selected' : '' !!}>{{ $label }}</option>
         @endif
     @endforeach
-    @if($other)<option value="{{ \App\Support\FormOptions::OTHER }}" @selected($selected === \App\Support\FormOptions::OTHER)>{{ $otherLabel }}</option>@endif
+    @if($other)<option value="{{ \App\Support\FormOptions::OTHER }}"{!! $selected === \App\Support\FormOptions::OTHER ? ' selected' : '' !!}>{{ $otherLabel }}</option>@endif
 </select>
 @if($other)
     <input type="text" class="form-control mt-2 @if($selected !== \App\Support\FormOptions::OTHER) d-none @endif" id="{{ $id }}-other"
