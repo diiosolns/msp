@@ -70,6 +70,7 @@ class LoanScheduleController extends Controller
         return view('loans.schedules.index', [
             'records' => $query->orderBy('s.due_date')->orderBy('s.id')->paginate(20)->withQueryString(),
             'summary' => $summary, 'statuses' => $statuses,
+            'loanOptions' => \App\Support\FormOptions::loanOptions((int) $tenantId, $branchIds),
         ]);
     }
 

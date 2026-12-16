@@ -43,6 +43,7 @@ class SettlementController extends Controller
             'banks' => DB::table('acc_bank_accounts')->where('tenant_id', $tenant)->whereIn('branch_id', $branches)->where('status', 'active')->orderBy('account_name')->get(['id', 'account_name', 'currency_code', 'branch_id']),
             'integrations' => DB::table('tenant_integrations')->where('tenant_id', $tenant)->where('status', 'active')->orderBy('provider')->get(['id', 'provider', 'display_name']),
             'source_type' => $request->query('source_type'), 'source_id' => $request->query('source_id'),
+            'candidates' => app(SettlementSources::class)->candidates($branches),
         ]);
     }
 

@@ -53,6 +53,26 @@ class PlatformReportService
         return collect(self::TYPES)->mapWithKeys(fn ($definition, $code) => [$code => $definition['label']])->all();
     }
 
+    /** Status (or severity) values each report can filter on: [report_type => [value => label]]. */
+    public function statusOptions(): array
+    {
+        $out = [];
+        foreach (self::TYPES as $code => $definition) {
+            if (($definition['source'] ?? '') === 'laravel_logs') {
+                $out[$code] = collect(['debug', 'info', 'notice', 'warning', 'error', 'critical', 'alert', 'emergency'])
+                    ->mapWithKeys(fn ($v) => [$v => ucfirst($v)])->all();
+                continue;
+            }
+            $column = $definition['status'] ?? null;
+            if (!$column || empty($definition['table']) || !Schema::hasTable($definition['table']) || !Schema::hasColumn($definition['table'], $column)) {
+                continue;
+            }
+            $out[$code] = DB::table($definition['table'])->whereNotNull($column)->where($column, '!=', '')->distinct()->orderBy($column)->limit(100)
+                ->pluck($column)->mapWithKeys(fn ($v) => [(string) $v => ucfirst(str_replace('_', ' ', (string) $v))])->all();
+        }
+        return $out;
+    }
+
     public function availability(): array
     {
         return collect(self::TYPES)->mapWithKeys(function ($definition, $code) {

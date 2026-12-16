@@ -16,7 +16,7 @@
     </div>
     <div class="card mb-3"><div class="card-body"><form method="GET" action="{{ route('loans.reschedules.index') }}" class="row g-2 align-items-end">
         <div class="col-md-5"><label class="form-label">Search loan number or reason</label><input class="form-control" name="search" value="{{ request('search') }}" maxlength="150"></div>
-        <div class="col-md-3"><label class="form-label">Loan ID</label><input class="form-control" type="number" min="1" name="loan_id" value="{{ request('loan_id') }}"></div>
+        <div class="col-md-3"><label class="form-label">Loan</label><x-ui.select name="loan_id" id="filter-loan" :options="$loanOptions ?? []" :value="request('loan_id')" placeholder="All loans" searchable /></div>
         <div class="col-md-2"><label class="form-label">Status</label><select name="status" class="form-select"><option value="">All statuses</option>@foreach($statuses as $status)<option value="{{ $status }}" @selected(request('status') === $status)>{{ ucfirst($status) }}</option>@endforeach</select></div>
         <div class="col-md-2"><button class="btn btn-primary w-100">Filter</button></div>
     </form></div></div>

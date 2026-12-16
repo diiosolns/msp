@@ -18,7 +18,7 @@
                 </select>@error('loan_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 <div class="form-hint">Only active or overdue loans are available. Up to 500 accounts are shown.</div>
             </div>
-            <div class="col-md-3"><label class="form-label required" for="amount">Amount</label><input class="form-control @error('amount') is-invalid @enderror" id="amount" name="amount" type="number" min="0.0001" step="0.0001" value="{{ old('amount') }}" required>@error('amount')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+            <div class="col-md-3"><label class="form-label required" for="amount">Amount</label><input placeholder="e.g. 150000" class="form-control @error('amount') is-invalid @enderror" id="amount" name="amount" type="number" min="0.0001" step="0.0001" value="{{ old('amount') }}" required>@error('amount')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
             <div class="col-md-3"><label class="form-label required" for="value_date">Value Date</label><input class="form-control @error('value_date') is-invalid @enderror" id="value_date" name="value_date" type="date" max="{{ now()->toDateString() }}" value="{{ old('value_date', now()->toDateString()) }}" required>@error('value_date')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
             <div class="col-md-6"><label class="form-label required" for="payment_method">Payment Method</label><select class="form-select @error('payment_method') is-invalid @enderror" id="payment_method" name="payment_method" required>
                 <option value="">Select payment method</option>

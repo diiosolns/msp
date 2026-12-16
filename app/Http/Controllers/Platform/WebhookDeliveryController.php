@@ -18,7 +18,9 @@ class WebhookDeliveryController extends Controller
         if ($request->filled('status')) $q->where('status', $request->input('status'));
         if ($request->filled('tenant_id')) $q->where('tenant_id', $request->integer('tenant_id'));
         if ($request->filled('event_id')) $q->where('event_id', $request->input('event_id'));
-        return view('platform.webhook-deliveries.index', ['records' => $q->orderByDesc('id')->paginate(20)->withQueryString(), 'tenants' => $this->audit->tenantOptions()]);
+        return view('platform.webhook-deliveries.index', ['records' => $q->orderByDesc('id')->paginate(20)->withQueryString(), 'tenants' => $this->audit->tenantOptions(),
+            'statusOptions' => DB::table('sys_webhook_deliveries')->whereNotNull('status')->distinct()->orderBy('status')->pluck('status')
+                ->mapWithKeys(fn ($v) => [(string) $v => ucfirst(str_replace('_', ' ', (string) $v))])->all()]);
     }
 
     public function show(int $id)

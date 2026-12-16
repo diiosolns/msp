@@ -5,7 +5,7 @@
 @include('payments.partials.alerts')
 <div class="page-header mb-3"><div class="row align-items-center"><div class="col"><h2 class="page-title">Webhook events</h2><p class="text-secondary mb-0">Inspect incoming provider events, signature verification, and processing results.</p></div><div class="col-auto ms-auto"></div></div></div>
 <div class="card"><div class="card-header"><h3 class="card-title">Webhook events register</h3></div>
-@include('payments.partials.filters', ['statuses'=>["pending"=>"Pending","processed"=>"Processed","failed"=>"Failed"], 'providers'=>true])
+@include('payments.partials.filters', ['statuses'=>["pending"=>"Pending","processed"=>"Processed","failed"=>"Failed"], 'providers'=>true, 'providerOptions'=>$providerOptions ?? []])
 @php($columns=["Provider"=>"provider","Event ID"=>"provider_event_id","Type"=>"event_type","Signature valid"=>"signature_valid","Processing"=>"processing_status","Received"=>"received_at"])
 <div class="table-responsive"><table class="table table-vcenter card-table table-striped text-nowrap"><thead><tr>@foreach(array_keys($columns) as $heading)<th>{{ $heading }}</th>@endforeach<th class="text-end">Actions</th></tr></thead><tbody>
 @forelse($records as $record)<tr>

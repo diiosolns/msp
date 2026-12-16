@@ -4,8 +4,8 @@
 <div class="page-header d-print-none"><div class="container-xl"><div class="page-pretitle">Loans / Collections</div><h2 class="page-title">Repayment Allocations</h2><div class="text-secondary mt-1">Read-only allocation audit trail for posted and reversed repayments.</div></div></div>
 <div class="page-body"><div class="container-xl">
     <div class="card mb-3"><div class="card-body"><form method="GET" action="{{ route('loans.allocations.index') }}" class="row g-2 align-items-end">
-        <div class="col-md-3"><label class="form-label">Repayment ID</label><input type="number" min="1" name="repayment_id" class="form-control" value="{{ request('repayment_id') }}"></div>
-        <div class="col-md-3"><label class="form-label">Loan ID</label><input type="number" min="1" name="loan_id" class="form-control" value="{{ request('loan_id') }}"></div>
+        <div class="col-md-3"><label class="form-label">Repayment</label><x-ui.select name="repayment_id" id="filter-repayment" :options="$repaymentOptions ?? []" :value="request('repayment_id')" placeholder="All repayments" searchable /></div>
+        <div class="col-md-3"><label class="form-label">Loan</label><x-ui.select name="loan_id" id="filter-loan" :options="$loanOptions ?? []" :value="request('loan_id')" placeholder="All loans" searchable /></div>
         <div class="col-md-3"><label class="form-label">Component</label><select name="component" class="form-select"><option value="">All components</option>@foreach(['penalty','fees','interest','principal'] as $component)<option value="{{ $component }}" @selected(request('component')===$component)>{{ ucfirst($component) }}</option>@endforeach</select></div>
         <div class="col-md-3 d-flex gap-2"><button type="submit" class="btn btn-primary">Filter</button><a href="{{ route('loans.allocations.index') }}" class="btn btn-outline-secondary">Reset</a></div>
     </form></div></div>

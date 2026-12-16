@@ -18,7 +18,7 @@
             <div class="table-responsive"><table class="table table-vcenter table-striped card-table">
                 <thead><tr><th>Institution</th><th>Event Type</th><th>Destination</th><th>Status</th><th>Created</th><th class="w-1">Actions</th></tr></thead>
                 <tbody>@forelse($records as $record)
-                    <tr><td>#{{ $record->tenant_id }}</td><td><strong>{{ $record->event_type }}</strong></td><td class="text-break">{{ $record->target_url }}</td>
+                    <tr><td>#{{ $record->tenant_id }}</td><td><strong>{{ \App\Support\FormOptions::webhookEvents()[$record->event_type] ?? $record->event_type }}</strong><div class="small text-secondary">{{ $record->event_type }}</div></td><td class="text-break">{{ $record->target_url }}</td>
                         <td><span class="badge {{ $record->active ? 'bg-success-lt' : 'bg-secondary-lt' }}">{{ $record->active ? 'Active' : 'Disabled' }}</span></td>
                         <td>{{ $record->created_at ?? '—' }}</td><td><a href="{{ route('platform.webhooks.show', $record->id) }}" class="btn btn-sm btn-outline-primary">View</a></td></tr>
                 @empty<tr><td colspan="6" class="text-center text-secondary py-5">No webhook subscriptions found.</td></tr>@endforelse</tbody>

@@ -100,15 +100,7 @@
                     Provider
                 </label>
 
-                <input
-                    type="text"
-                    class="form-control"
-                    id="filter-provider"
-                    name="provider"
-                    value="{{ request('provider', '') }}"
-                    placeholder="e.g. M-Pesa"
-                    autocomplete="off"
-                >
+                <x-ui.select name="provider" id="filter-provider" :options="$providerOptions ?? []" :value="request('provider', '')" placeholder="All providers" />
             </div>
         @endif
 

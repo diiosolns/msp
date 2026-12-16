@@ -1,8 +1,8 @@
 <form method="GET" action="{{ url()->current() }}" class="card-header">
     <div class="row g-2 w-100 align-items-end">
-        <div class="col-12 col-md-3"><label class="form-label">Search</label><input name="search" class="form-control" value="{{ request('search') }}" placeholder="Search records"></div>
+        <div class="col-12 col-md-3"><label class="form-label">Search</label><input name="search" class="form-control" value="{{ request('search') }}" placeholder="{{ $searchPlaceholder ?? 'Search records' }}"></div>
         @if($withStatus ?? true)
-        <div class="col-6 col-md-2"><label class="form-label">Status</label><input name="status" class="form-control" value="{{ request('status') }}" placeholder="Any status"></div>
+        <div class="col-6 col-md-2"><label class="form-label">Status</label>@if(!empty($statusOptions))<x-ui.select name="status" id="filter-status" :options="$statusOptions" :value="request('status')" placeholder="Any status" />@else<input name="status" class="form-control" value="{{ request('status') }}" placeholder="Any status">@endif</div>
         @endif
         @if($withDates ?? false)
         <div class="col-6 col-md-2"><label class="form-label">From</label><input type="date" name="date_from" class="form-control" value="{{ request('date_from') }}"></div>

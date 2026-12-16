@@ -61,4 +61,5 @@
         name="{{ $otherName }}" maxlength="255" placeholder="{{ $otherPlaceholder }}" aria-label="{{ $otherPlaceholder }}"
         value="{{ $otherOld ?? ($useOther ? $current : '') }}">
 @endif
+@if($searchable)@include('partials.assets.tom-select')@endif
 @include('partials.assets.select-enhance')

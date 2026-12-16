@@ -1,5 +1,5 @@
-{{-- Enhances x-ui.select: Tom Select type-to-filter on select[data-searchable], and the "Other (type it)" box. --}}
-@include('partials.assets.tom-select')
+{{-- Enhances x-ui.select: Tom Select type-to-filter on select[data-searchable], and the "Other (type it)" box.
+     Tom Select itself is loaded only by pages that have a searchable select (x-ui.select includes it then). --}}
 @once
     @push('scripts')
         <script>

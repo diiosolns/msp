@@ -60,9 +60,9 @@
                                     </div>
                                     <div class="col-12">
                                         <label for="status" class="form-label">Record Status (optional)</label>
-                                        <input type="text" name="status" id="status" value="{{ old('status') }}" class="form-control @error('status') is-invalid @enderror" placeholder="e.g. active, paid, pending">
+                                        <select name="status" id="status" class="form-select @error('status') is-invalid @enderror" data-selected="{{ old('status') }}" data-options='@json($statusOptions ?? [])'><option value="">All values</option></select>
                                         @error('status')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                                        <small class="form-hint">For reports with a status/severity field (including application logs). Leave blank for all values.</small>
+                                        <small class="form-hint">The values listed are the ones found for the chosen report. Reports without a status field show none.</small>
                                     </div>
                                 </div>
                                 <div class="alert alert-info mt-3 mb-0" role="alert">
@@ -79,4 +79,23 @@
             </div>
         </div>
     </div>
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var type = document.getElementById('report_type'), status = document.getElementById('status');
+    if (!type || !status) return;
+    var all = JSON.parse(status.dataset.options || '{}');
+    function fill() {
+        var current = status.value || status.dataset.selected || '', opts = all[type.value] || {};
+        status.innerHTML = '';
+        var none = document.createElement('option'); none.value = ''; none.textContent = Object.keys(opts).length ? 'All values' : 'Not available for this report'; status.appendChild(none);
+        Object.keys(opts).forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = opts[k]; status.appendChild(o); });
+        status.value = opts[current] !== undefined ? current : '';
+        status.disabled = !Object.keys(opts).length;
+        status.dataset.selected = '';
+    }
+    type.addEventListener('change', fill); fill();
+});
+</script>
+@endpush
 @endsection

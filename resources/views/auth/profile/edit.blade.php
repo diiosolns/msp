@@ -50,17 +50,17 @@
                             <div class="row g-3">
                                 <div class="col-md-6">
                                     <label class="form-label required" for="profile-name">Full name</label>
-                                    <input type="text" id="profile-name" name="name" maxlength="255" autocomplete="name" required value="{{ old('name', $user->name) }}" class="form-control @error('name', 'profile') is-invalid @enderror">
+                                    <input placeholder="e.g. Neema Mushi" type="text" id="profile-name" name="name" maxlength="255" autocomplete="name" required value="{{ old('name', $user->name) }}" class="form-control @error('name', 'profile') is-invalid @enderror">
                                     @error('name', 'profile')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label required" for="profile-email">Email address</label>
-                                    <input type="email" id="profile-email" name="email" maxlength="255" autocomplete="email" required value="{{ old('email', $user->email) }}" class="form-control @error('email', 'profile') is-invalid @enderror">
+                                    <input placeholder="e.g. neema@example.com" type="email" id="profile-email" name="email" maxlength="255" autocomplete="email" required value="{{ old('email', $user->email) }}" class="form-control @error('email', 'profile') is-invalid @enderror">
                                     @error('email', 'profile')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label" for="profile-phone">Phone number</label>
-                                    <input type="tel" id="profile-phone" name="phone" maxlength="30" autocomplete="tel" value="{{ old('phone', $user->phone ?? '') }}" class="form-control @error('phone', 'profile') is-invalid @enderror">
+                                    <input placeholder="e.g. 0712345678" type="tel" id="profile-phone" name="phone" maxlength="30" autocomplete="tel" value="{{ old('phone', $user->phone ?? '') }}" class="form-control @error('phone', 'profile') is-invalid @enderror">
                                     @error('phone', 'profile')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
                             </div>

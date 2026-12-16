@@ -27,8 +27,8 @@
         </tbody></table></div>
         @if(in_array($record->status, ['assessed', 'partially_paid', 'partially_waived'], true) && app(\App\Support\TenantAccess::class)->canManage('loans.penalties.assess', (int) ($record->loan->branch_id ?? 0)))
         <form method="POST" action="{{ route('loans.penalties.waivers.store', $record->id) }}">@csrf<div class="card-body row g-2">
-            <div class="col-md-3"><label class="form-label required" for="waiver-amount">Amount</label><input id="waiver-amount" class="form-control" name="amount" inputmode="decimal" required value="{{ old('amount') }}"></div>
-            <div class="col-md-7"><label class="form-label required" for="waiver-reason">Reason</label><input id="waiver-reason" class="form-control" name="reason" minlength="10" maxlength="2000" required value="{{ old('reason') }}"></div>
+            <div class="col-md-3"><label class="form-label required" for="waiver-amount">Amount</label><input placeholder="e.g. 5000" type="number" step="0.0001" min="0" id="waiver-amount" class="form-control" name="amount" required value="{{ old('amount') }}"></div>
+            <div class="col-md-7"><label class="form-label required" for="waiver-reason">Reason</label><input placeholder="e.g. Waived after branch manager review" id="waiver-reason" class="form-control" name="reason" minlength="10" maxlength="2000" required value="{{ old('reason') }}"></div>
             <div class="col-md-2 d-flex align-items-end"><button class="btn btn-outline-primary w-100">Request waiver</button></div>
         </div></form>@endif
     </div>

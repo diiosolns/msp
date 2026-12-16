@@ -17,7 +17,7 @@
       @if ($errors->any())<div class="alert alert-danger" role="alert">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
         <div class="mb-3">
           <label class="form-label" for="reset-email">Email address</label>
-          <input type="email" name="email" value="{{ old('email', $email ?? '') }}" class="form-control @error('email') is-invalid @enderror" id="reset-email" autocomplete="email" required>
+          <input placeholder="e.g. you@institution.co.tz" type="email" name="email" value="{{ old('email', $email ?? '') }}" class="form-control @error('email') is-invalid @enderror" id="reset-email" autocomplete="email" required>
         </div>
         <div class="mb-3">
           <label class="form-label" for="reset-password">New password</label>

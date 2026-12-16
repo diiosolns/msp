@@ -58,11 +58,11 @@
 @if($open && $can['create'])
 <div class="row row-cards mb-3">
   <div class="col-md-6"><div class="card"><div class="card-body"><form method="POST" action="{{ route('payments.reconciliations.assign',$record->id) }}" class="row g-2 align-items-end">@csrf
-    <div class="col"><label class="form-label" for="assigned_to">Assign investigation to (user id)</label><input type="number" min="1" class="form-control" id="assigned_to" name="assigned_to" value="{{ $record->assigned_to }}" required></div>
+    <div class="col"><label class="form-label" for="assigned_to">Assign investigation to</label><x-ui.select name="assigned_to" :options="\App\Support\FormOptions::usersWithPermission((int) $record->tenant_id, 'payments.reconciliations.investigate', $record->branch_id === null ? null : (int) $record->branch_id, $record->branch_id === null, $record->assigned_to)" :value="$record->assigned_to" placeholder="Choose a user who may investigate" required searchable /></div>
     <div class="col-auto"><button class="btn btn-outline-primary">Assign</button></div></form></div></div></div>
   @if(($record->statement_fees ?? 0) > 0)
   <div class="col-md-6"><div class="card"><div class="card-body"><form method="POST" action="{{ route('payments.reconciliations.fee-journal',$record->id) }}" class="row g-2 align-items-end">@csrf
-    <div class="col"><label class="form-label" for="fee_date">Draft fee journal ({{ $record->statement_fees }}) for posting date</label><input class="form-control" id="fee_date" name="posting_date" value="{{ now()->toDateString() }}" required></div>
+    <div class="col"><label class="form-label" for="fee_date">Draft fee journal ({{ $record->statement_fees }}) for posting date</label><input type="date" class="form-control" id="fee_date" name="posting_date" value="{{ now()->toDateString() }}" required></div>
     <div class="col-auto"><button class="btn btn-outline-primary">Draft journal</button></div></form></div></div></div>
   @endif
 </div>
@@ -70,7 +70,7 @@
 @if($v1 && $can['create'] && in_array($record->status,['approved','draft','returned'],true) && !$record->superseded_by_id)
 <details class="card mb-3"><summary class="card-header"><h3 class="card-title">Supersede with a new version</h3></summary><div class="card-body">
   <form method="POST" action="{{ route('payments.reconciliations.supersede',$record->id) }}" enctype="multipart/form-data" class="row g-2">@csrf
-    <div class="col-12"><label class="form-label" for="sup_reason">Reason</label><input class="form-control" id="sup_reason" name="reason" minlength="10" required></div>
+    <div class="col-12"><label class="form-label" for="sup_reason">Reason</label><input placeholder="e.g. Two provider lines missing from the file" class="form-control" id="sup_reason" name="reason" minlength="10" required></div>
     <div class="col-md-6"><label class="form-label" for="sup_file">Corrected statement file (optional; omit to reuse the same import)</label><input type="file" class="form-control" id="sup_file" name="statement_file"></div>
     <div class="col-md-6"><label class="form-label" for="sup_lines">…or corrected statement lines</label><textarea class="form-control font-monospace" id="sup_lines" name="statement_lines" rows="3"></textarea></div>
     <div class="col-12 text-end"><button class="btn btn-outline-danger">Prepare superseding version</button></div>

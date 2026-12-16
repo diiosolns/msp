@@ -60,7 +60,8 @@ class NumberSequenceController extends Controller
     {
         $this->access->manage('sequences');
         return $request->validate([
-            'entity_type' => ['required','string','max:100','regex:/^[a-zA-Z0-9._-]+$/'],
+            'entity_type' => ['required','string','max:100','regex:/^[a-zA-Z0-9._-]+$/', \App\Support\FormOptions::rule(\App\Support\FormOptions::numberSequenceEntities(),
+                ($id = $request->route('number_sequence')) ? \Illuminate\Support\Facades\DB::table('tenant_number_sequences')->where('id', TenantManagementAccess::routeId($id))->value('entity_type') : null)],
             'prefix' => ['nullable','string','max:40','regex:/^[a-zA-Z0-9._\/-]+$/'],
             'year' => ['required','integer','between:0,9999'],
             'next_number' => ['required','integer','min:1','max:9223372036854775806'],

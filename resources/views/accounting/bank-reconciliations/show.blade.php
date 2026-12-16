@@ -54,11 +54,11 @@
 
     @if($v1 && $h->status==='submitted' && $can['approve'] && $independent)
     <div class="card mb-3"><div class="card-body"><form method="POST" action="{{ route('accounting.bank-reconciliations.return',$h->id) }}" class="row g-2 align-items-end">@csrf<input type="hidden" name="lock_version" value="{{ $h->lock_version }}">
-        <div class="col"><label class="form-label" for="return_reason">Return for correction</label><input class="form-control" id="return_reason" name="reason" minlength="10" required></div><div class="col-auto"><button class="btn btn-outline-warning">Return</button></div></form></div></div>
+        <div class="col"><label class="form-label" for="return_reason">Return for correction</label><input placeholder="e.g. Statement closing balance does not match the PDF" class="form-control" id="return_reason" name="reason" minlength="10" required></div><div class="col-auto"><button class="btn btn-outline-warning">Return</button></div></form></div></div>
     @endif
     @if($open && $can['create'])
     <div class="card mb-3"><div class="card-body"><form method="POST" action="{{ route('accounting.bank-reconciliations.assign',$h->id) }}" class="row g-2 align-items-end">@csrf
-        <div class="col"><label class="form-label" for="assigned_to">Assign investigation to (user id)</label><input type="number" min="1" class="form-control" id="assigned_to" name="assigned_to" value="{{ $h->assigned_to }}" required></div><div class="col-auto"><button class="btn btn-outline-primary">Assign</button></div></form></div></div>
+        <div class="col"><label class="form-label" for="assigned_to">Assign investigation to</label><x-ui.select name="assigned_to" :options="\App\Support\FormOptions::usersWithPermission((int) $h->tenant_id, 'accounting.bank_reconciliations.investigate', (int) $h->account_branch_id, false, $h->assigned_to)" :value="$h->assigned_to" placeholder="Choose a user who may investigate" required searchable /></div><div class="col-auto"><button class="btn btn-outline-primary">Assign</button></div></form></div></div>
     @endif
 
     <div class="card mb-3"><div class="card-header"><h3 class="card-title">Bank statement lines</h3></div>
@@ -74,7 +74,7 @@
                     @if($open && $can['create'])
                         <form method="POST" action="{{ route('accounting.bank-reconciliations.lines.match',[$h->id,$line->id]) }}" class="d-flex gap-1 mt-1">@csrf<input type="hidden" name="lock_version" value="{{ $h->lock_version }}"><input type="number" min="1" class="form-control form-control-sm" name="book_item_id" placeholder="Book item (blank = unmatch)"><input class="form-control form-control-sm" name="note" placeholder="Why" required minlength="5"><button class="btn btn-sm btn-outline-primary">Match</button></form>
                         @if($line->exception && in_array($line->line_type,['fee','interest'],true))
-                        <form method="POST" action="{{ route('accounting.bank-reconciliations.lines.adjustment',[$h->id,$line->id]) }}" class="d-flex gap-1 mt-1">@csrf<input class="form-control form-control-sm" name="posting_date" value="{{ $line->transaction_date?->format('Y-m-d') }}" required><button class="btn btn-sm btn-outline-warning">Draft {{ $line->line_type }} journal</button></form>
+                        <form method="POST" action="{{ route('accounting.bank-reconciliations.lines.adjustment',[$h->id,$line->id]) }}" class="d-flex gap-1 mt-1">@csrf<input type="date" class="form-control form-control-sm" name="posting_date" value="{{ $line->transaction_date?->format('Y-m-d') }}" required><button class="btn btn-sm btn-outline-warning">Draft {{ $line->line_type }} journal</button></form>
                         @endif
                     @endif
                 </td>
@@ -93,8 +93,8 @@
     <details class="card mb-3"><summary class="card-header"><h3 class="card-title">Supersede with a corrected statement</h3></summary><div class="card-body">
         <form method="POST" action="{{ route('accounting.bank-reconciliations.supersede',$h->id) }}" enctype="multipart/form-data" class="row g-2">@csrf
             <div class="col-12"><input class="form-control" name="reason" minlength="10" required placeholder="Reason"></div>
-            <div class="col-md-3"><input class="form-control" name="statement_opening" placeholder="Opening (default {{ $h->statement_opening }})"></div>
-            <div class="col-md-3"><input class="form-control" name="statement_closing" placeholder="Closing (default {{ $h->statement_closing }})"></div>
+            <div class="col-md-3"><input type="number" step="0.0001" class="form-control" name="statement_opening" placeholder="Opening (default {{ $h->statement_opening }})"></div>
+            <div class="col-md-3"><input type="number" step="0.0001" class="form-control" name="statement_closing" placeholder="Closing (default {{ $h->statement_closing }})"></div>
             <div class="col-md-6"><input type="file" class="form-control" name="statement_file"></div>
             <div class="col-12"><textarea class="form-control font-monospace" name="statement_lines" rows="3" placeholder="date,description,reference,debit,credit,type"></textarea></div>
             <div class="col-12 text-end"><button class="btn btn-outline-danger">Prepare superseding version</button></div></form></div></details>

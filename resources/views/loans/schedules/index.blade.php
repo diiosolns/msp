@@ -17,8 +17,8 @@
         <div class="col-md-4"><div class="card"><div class="card-body"><div class="text-secondary">Interest due (all currencies)</div><div class="h2 mb-0">{{ \App\Support\Ui\Money::text($summary['interest_due'], 2) }}</div><div class="text-secondary small">Not a receivable ledger balance</div></div></div></div>
     </div>
     <div class="card mb-3"><div class="card-body"><form method="GET" action="{{ route('loans.schedules.index') }}" class="row g-2 align-items-end">
-        <div class="col-md-3"><label class="form-label" for="search">Loan number or product</label><input class="form-control" id="search" name="search" value="{{ request('search') }}" maxlength="150"></div>
-        <div class="col-md-2"><label class="form-label" for="loan_id">Loan ID</label><input class="form-control" type="number" min="1" id="loan_id" name="loan_id" value="{{ request('loan_id') }}"></div>
+        <div class="col-md-3"><label class="form-label" for="search">Loan number or product</label><input class="form-control" id="search" name="search" value="{{ request('search') }}" maxlength="150" placeholder="e.g. LN-2026-0012"></div>
+        <div class="col-md-2"><label class="form-label" for="loan_id">Loan</label><x-ui.select name="loan_id" id="loan_id" :options="$loanOptions ?? []" :value="request('loan_id')" placeholder="All loans" searchable /></div>
         <div class="col-md-2"><label class="form-label" for="status">Status</label><select class="form-select" name="status" id="status"><option value="">All statuses</option>@foreach($statuses as $status)<option value="{{ $status }}" @selected(request('status') === $status)>{{ ucfirst(str_replace('_', ' ', $status)) }}</option>@endforeach</select></div>
         <div class="col-md-2"><label class="form-label" for="due_from">Due from</label><input class="form-control" type="date" id="due_from" name="due_from" value="{{ request('due_from') }}"></div>
         <div class="col-md-2"><label class="form-label" for="due_to">Due to</label><input class="form-control" type="date" id="due_to" name="due_to" value="{{ request('due_to') }}"></div>

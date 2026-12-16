@@ -291,11 +291,11 @@
             <input type="hidden" name="is_emergency" value="1">
             <div class="modal-header"><h5 class="modal-title">Add Next of Kin</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
             <div class="modal-body"><div class="row g-3">
-                <div class="col-md-6"><label class="form-label required">Full Name</label><input name="full_name" class="form-control" required maxlength="255"></div>
+                <div class="col-md-6"><label class="form-label required">Full Name</label><input placeholder="e.g. Amina Juma" name="full_name" class="form-control" required maxlength="255"></div>
                 <div class="col-md-6"><label class="form-label required">Relationship</label><x-ui.select name="relationship" id="kin-new-relationship" :options="\App\Support\FormOptions::relationships()" required other placeholder="Select relationship…" other-placeholder="Type the relationship" /></div>
-                <div class="col-md-6"><label class="form-label required">Phone</label><input type="tel" name="phone" class="form-control" required maxlength="255"></div>
-                <div class="col-md-6"><label class="form-label">Email</label><input type="email" name="email" class="form-control" maxlength="255"></div>
-                <div class="col-12"><label class="form-label">Address</label><textarea name="address" class="form-control" rows="2"></textarea></div>
+                <div class="col-md-6"><label class="form-label required">Phone</label><input placeholder="e.g. 0712345678" type="tel" name="phone" class="form-control" required maxlength="255"></div>
+                <div class="col-md-6"><label class="form-label">Email</label><input placeholder="e.g. amina@example.com" type="email" name="email" class="form-control" maxlength="255"></div>
+                <div class="col-12"><label class="form-label">Address</label><textarea placeholder="e.g. Mbezi Beach, Dar es Salaam" name="address" class="form-control" rows="2"></textarea></div>
             </div></div>
             <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Save Contact</button></div>
         </form>
@@ -313,11 +313,11 @@
             <input type="hidden" name="is_emergency" value="1">
             <div class="modal-header"><h5 class="modal-title">Edit Next of Kin</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
             <div class="modal-body"><div class="row g-3">
-                <div class="col-md-6"><label class="form-label required">Full Name</label><input name="full_name" value="{{ $contact->full_name }}" class="form-control" required maxlength="255"></div>
+                <div class="col-md-6"><label class="form-label required">Full Name</label><input placeholder="e.g. Amina Juma" name="full_name" value="{{ $contact->full_name }}" class="form-control" required maxlength="255"></div>
                 <div class="col-md-6"><label class="form-label required">Relationship</label><x-ui.select name="relationship" id="kin-{{ $contact->id }}-relationship" :options="\App\Support\FormOptions::relationships()" :value="$contact->relationship" required other placeholder="Select relationship…" other-placeholder="Type the relationship" /></div>
-                <div class="col-md-6"><label class="form-label required">Phone</label><input type="tel" name="phone" value="{{ $contact->phone }}" class="form-control" required maxlength="255"></div>
-                <div class="col-md-6"><label class="form-label">Email</label><input type="email" name="email" value="{{ $contact->email }}" class="form-control" maxlength="255"></div>
-                <div class="col-12"><label class="form-label">Address</label><textarea name="address" class="form-control" rows="2">{{ $contact->address }}</textarea></div>
+                <div class="col-md-6"><label class="form-label required">Phone</label><input placeholder="e.g. 0712345678" type="tel" name="phone" value="{{ $contact->phone }}" class="form-control" required maxlength="255"></div>
+                <div class="col-md-6"><label class="form-label">Email</label><input placeholder="e.g. amina@example.com" type="email" name="email" value="{{ $contact->email }}" class="form-control" maxlength="255"></div>
+                <div class="col-12"><label class="form-label">Address</label><textarea placeholder="e.g. Mbezi Beach, Dar es Salaam" name="address" class="form-control" rows="2">{{ $contact->address }}</textarea></div>
             </div></div>
             <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Save Changes</button></div>
         </form>
@@ -333,9 +333,9 @@
     <div class="modal-body"><div class="row g-3">
         <div class="col-md-6"><label class="form-label required">Decision</label><select name="decision" class="form-select js-kyc-select" required><option value="approved">Approve</option><option value="needs_review">Needs Further Review</option><option value="rejected">Reject</option></select></div>
         <div class="col-md-6"><label class="form-label required">Review Type</label><select name="review_type" class="form-select js-kyc-select" required><option value="initial">Initial</option><option value="periodic">Periodic</option><option value="enhanced">Enhanced</option><option value="event_driven">Event Driven</option></select></div>
-        <div class="col-md-6"><label class="form-label">Risk Score (0–100)</label><input type="number" min="0" max="100" step="0.01" name="risk_score" class="form-control"></div>
+        <div class="col-md-6"><label class="form-label">Risk Score (0–100)</label><input placeholder="e.g. 25" type="number" min="0" max="100" step="0.01" name="risk_score" class="form-control"></div>
         <div class="col-md-6"><label class="form-label">Next Review</label><input type="date" name="next_review_at" class="form-control" min="{{ now()->addDay()->toDateString() }}"></div>
-        <div class="col-12"><label class="form-label required">Findings / Decision Reason</label><textarea name="findings" class="form-control" rows="3" required minlength="10"></textarea></div>
+        <div class="col-12"><label class="form-label required">Findings / Decision Reason</label><textarea placeholder="e.g. ID verified against NIDA; address confirmed by visit" name="findings" class="form-control" rows="3" required minlength="10"></textarea></div>
         @if($isOwner)<div class="col-12"><label class="form-label">Owner Override Reason (required for self-approval or overriding assignment)</label><textarea name="override_reason" class="form-control" rows="2" placeholder="Explain why the institution owner is approving their own submission or overriding assignment"></textarea></div>@endif
         <div class="col-12 text-secondary small">Approval requires at least one verified, unexpired identity document and a next-of-kin contact. Decisions are permanent history entries.</div>
     </div></div><div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Record Decision</button></div>
@@ -345,7 +345,7 @@
 <div class="modal modal-blur fade" id="kycReassignModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><form class="modal-content" method="POST" action="{{ route('clients.kyc.reassign',$record) }}">@csrf<input type="hidden" name="kyc_version" value="{{ (int) $record->kyc_version }}">
 <div class="modal-header"><h5 class="modal-title">Reassign KYC Reviewer</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body">
 <label class="form-label required">Reviewer</label><select name="reviewer_id" class="form-select js-kyc-select" required><option value="">Select reviewer</option>@foreach($reviewers as $reviewer)<option value="{{ $reviewer->id }}" @selected((int)$record->kyc_assigned_to === (int)$reviewer->id)>{{ $reviewer->name }} {{ $reviewer->is_owner ? '(Institution Owner)' : '' }} {{ (int)$reviewer->id === (int)auth()->id() ? '— You' : '' }}</option>@endforeach</select>
-<label class="form-label required mt-3">Reason</label><textarea name="reason" class="form-control" required minlength="10" rows="3"></textarea>
+<label class="form-label required mt-3">Reason</label><textarea placeholder="e.g. ID photo unreadable" name="reason" class="form-control" required minlength="10" rows="3"></textarea>
 </div><div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Reassign</button></div></form></div></div>
 @endif
 @if($record->kyc_status === 'submitted' && $canDecide)
@@ -354,7 +354,7 @@
 <div class="modal modal-blur fade" id="verifyDocument{{ $document->id }}" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><form class="modal-content" method="POST" action="{{ route('clients.documents.verify',[$record,$document]) }}">@csrf<input type="hidden" name="kyc_version" value="{{ (int) $record->kyc_version }}">
 <div class="modal-header"><h5 class="modal-title">Verify {{ \App\Support\FormOptions::documentTypeLabel($document->document_type) }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body">
 <label class="form-label required">Verification Decision</label><select name="decision" class="form-select js-kyc-select" required><option value="verified">Verified</option><option value="rejected">Rejected</option></select>
-<label class="form-label required mt-3">Verification Notes</label><textarea name="notes" class="form-control" required minlength="5" rows="3"></textarea>
+<label class="form-label required mt-3">Verification Notes</label><textarea placeholder="e.g. Original ID seen at branch" name="notes" class="form-control" required minlength="5" rows="3"></textarea>
 <div class="text-secondary small mt-2">Open the private document download to inspect the evidence before verifying.</div></div><div class="modal-footer"><button class="btn btn-primary">Save Verification</button></div></form></div></div>
 @endif
 @endforeach

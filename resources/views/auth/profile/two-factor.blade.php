@@ -30,7 +30,7 @@
             <form method="POST" action="{{ route('profile.two-factor.destroy') }}" class="row g-2 align-items-end">@csrf @method('DELETE')
                 <div class="col-sm-8">
                     <label class="form-label" for="disable-code">Current code or recovery code</label>
-                    <input id="disable-code" name="code" class="form-control @error('code') is-invalid @enderror" autocomplete="one-time-code"
+                    <input placeholder="6-digit code, e.g. 123456" id="disable-code" name="code" class="form-control @error('code') is-invalid @enderror" autocomplete="one-time-code"
                            @error('code') aria-invalid="true" aria-describedby="disable-code-error" @enderror>
                     @error('code')<div class="invalid-feedback" id="disable-code-error">{{ $message }}</div>@enderror
                 </div>
@@ -51,7 +51,7 @@
             <form method="POST" action="{{ route('profile.two-factor.confirm') }}" class="row g-2 align-items-end">@csrf
                 <div class="col-sm-8">
                     <label class="form-label" for="confirm-code">Code from the app</label>
-                    <input id="confirm-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7"
+                    <input placeholder="6-digit code, e.g. 123456" id="confirm-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7"
                            class="form-control @error('code') is-invalid @enderror" @error('code') aria-invalid="true" aria-describedby="confirm-code-error" @enderror>
                     @error('code')<div class="invalid-feedback" id="confirm-code-error">{{ $message }}</div>@enderror
                 </div>

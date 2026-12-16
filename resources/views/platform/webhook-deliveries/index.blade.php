@@ -7,7 +7,7 @@
         <div class="card"><div class="card-header"><div class="w-100"><h3 class="card-title mb-2">Delivery History</h3>
             <form method="GET" class="row g-2"><div class="col-md-3">@include('platform.audit-security.partials.tenant-filter')</div>
                 <div class="col-md-3"><input name="event_id" value="{{ request('event_id') }}" class="form-control" placeholder="Event UUID"></div>
-                <div class="col-md-2"><input name="status" value="{{ request('status') }}" class="form-control" placeholder="Status (e.g. failed)"></div>
+                <div class="col-md-2"><x-ui.select name="status" id="filter-status" :options="$statusOptions ?? []" :value="request('status')" placeholder="All statuses" /></div>
                 <div class="col-auto"><button class="btn btn-primary">Filter</button></div><div class="col-auto"><a href="{{ route('platform.webhook-deliveries.index') }}" class="btn">Reset</a></div>
             </form>
         </div></div>

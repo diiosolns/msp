@@ -37,7 +37,7 @@
         @if($record->status === 'pending_approval' && $can['decide'] && (int) $record->opened_by !== (int) auth()->id())
         <div class="col-lg-6"><div class="card"><div class="card-header"><h3 class="card-title">Approve opening</h3></div><div class="card-body">
             <form method="POST" action="{{ route('savings.accounts.decide', $record->id) }}">@csrf
-                <div class="mb-2"><label class="form-label">Note</label><input name="note" class="form-control" maxlength="1000"></div>
+                <div class="mb-2"><label class="form-label">Note</label><input placeholder="e.g. Client visited branch to request closure" name="note" class="form-control" maxlength="1000"></div>
                 <button name="decision" value="approved" class="btn btn-success">Approve</button>
                 <button name="decision" value="rejected" class="btn btn-outline-danger">Reject</button>
             </form>

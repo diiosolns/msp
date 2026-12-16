@@ -219,9 +219,17 @@ final class FormOptions
         ];
     }
 
+    /** Configurable. Stored keys are code-like (letters, digits, . _ -); a list of plain labels gets slug keys. */
     public static function integrationProviders(): array
     {
-        return self::configurable('integration_providers');
+        $out = [];
+        foreach (self::configurable('integration_providers') as $key => $label) {
+            $key = preg_match('/^[a-zA-Z0-9._-]+$/', (string) $key) ? (string) $key : \Illuminate\Support\Str::slug((string) $key, '_');
+            if ($key !== '') {
+                $out[$key] = $label;
+            }
+        }
+        return $out;
     }
 
     /** Languages the application ships (LocaleController). */
@@ -386,6 +394,54 @@ final class FormOptions
                 $fail('Choose a currency from the list.');
             }
         };
+    }
+
+    /**
+     * Active institution users who hold $permission in the given scope, as id => "Name (email)".
+     * Pass $branchId = null with $institutionWide = true for records that are not tied to a branch.
+     */
+    public static function usersWithPermission(int $tenantId, string $permission, ?int $branchId = null, bool $institutionWide = false, mixed $current = null): array
+    {
+        $resolver = app(\App\Services\Access\PermissionResolver::class);
+        $users = DB::table('tenant_users as tu')->join('sys_users as u', 'u.id', '=', 'tu.user_id')
+            ->where('tu.tenant_id', $tenantId)->where('tu.status', 'active')->where('u.status', 'active')
+            ->orderBy('u.name')->get(['u.id', 'u.name', 'u.email']);
+        $out = [];
+        foreach ($users as $user) {
+            $ok = $institutionWide
+                ? $resolver->allowsInstitutionWide($tenantId, (int) $user->id, $permission)
+                : $resolver->allows($tenantId, (int) $user->id, $permission, $branchId);
+            if ($ok) {
+                $out[(string) $user->id] = $user->name.($user->email ? ' ('.$user->email.')' : '');
+            }
+        }
+        if ($current !== null && $current !== '' && !isset($out[(string) $current])) {
+            $name = DB::table('sys_users')->where('id', $current)->value('name');
+            $out[(string) $current] = ($name ?: 'User #'.$current).' (no longer eligible)';
+        }
+        return $out;
+    }
+
+    /** Providers present in $table for the institution, labelled with the configured provider names when known. */
+    public static function presentProviders(string $table, int $tenantId, string $column = 'provider'): array
+    {
+        $labels = self::integrationProviders();
+        return DB::table($table)->where('tenant_id', $tenantId)->whereNotNull($column)->where($column, '!=', '')
+            ->distinct()->orderBy($column)->limit(200)->pluck($column)
+            ->mapWithKeys(fn ($v) => [(string) $v => $labels[(string) $v] ?? $labels[strtolower((string) $v)] ?? (string) $v])->all();
+    }
+
+    /** Loans in the given branches as id => "LN-0001 · Client name", for filter pickers. */
+    public static function loanOptions(int $tenantId, array $branchIds, int $limit = 1000): array
+    {
+        return DB::table('loan_accounts as l')->leftJoin('client_profiles as c', 'c.id', '=', 'l.client_id')
+            ->where('l.tenant_id', $tenantId)->whereIn('l.branch_id', $branchIds)
+            ->orderByDesc('l.id')->limit($limit)
+            ->get(['l.id', 'l.loan_number', 'c.first_name', 'c.last_name', 'c.business_name'])
+            ->mapWithKeys(function ($r) {
+                $client = trim(($r->first_name ?? '').' '.($r->last_name ?? '')) ?: (string) ($r->business_name ?? '');
+                return [(string) $r->id => ($r->loan_number ?: 'Loan #'.$r->id).($client !== '' ? ' · '.$client : '')];
+            })->all();
     }
 
     public static function timezones(): array

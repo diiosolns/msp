@@ -40,9 +40,13 @@ final class ApprovalLimitController extends Controller
         return redirect()->route('settings.approval-limits.index')->with('success','Approval limit deleted.');
     }
     private function validated(Request $request): array {
+        // Only types the approval-limit resolver checks are offered; a stored older type stays valid when edited.
+        $id = (int) $request->route('approval_limit');
+        $current = $id ? \Illuminate\Support\Facades\DB::table('sys_approval_limits')->where('id', $id)->first(['transaction_type', 'currency_code']) : null;
         return $request->validate([
             'role_id'=>'nullable|integer','user_id'=>'nullable|integer',
-            'transaction_type'=>'required|string|max:255', 'currency_code'=>'required|alpha|size:3',
+            'transaction_type'=>['required','string','max:255',\App\Support\FormOptions::rule(\App\Support\FormOptions::approvalTransactionTypes(), $current?->transaction_type)],
+            'currency_code'=>['required','alpha','size:3',\App\Support\FormOptions::currencyRule($current?->currency_code, app(\App\Support\TenantAccess::class)->id())],
             'maximum_amount'=>'required|numeric|min:0|max:9999999999999999.9999', 'active'=>'sometimes|boolean',
         ]);
     }

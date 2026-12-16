@@ -57,6 +57,7 @@ class LoanRescheduleController extends Controller
         return view('loans.reschedules.index', [
             'records' => $query->orderByDesc('r.id')->paginate(20)->withQueryString(),
             'summary' => $summary, 'statuses' => self::STATUSES,
+            'loanOptions' => \App\Support\FormOptions::loanOptions((int) $this->access->id(), $this->service->accessibleBranchIds()),
         ]);
     }
 

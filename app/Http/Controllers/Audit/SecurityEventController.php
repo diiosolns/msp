@@ -16,6 +16,7 @@ final class SecurityEventController extends Controller
         return view('audit.security.index', [
             'records' => $this->logs->page('security', $filters),
             'stats' => $this->logs->stats('security'), 'filters' => $filters,
+            'filterOptions' => $this->logs->filterOptions('security'),
         ]);
     }
 

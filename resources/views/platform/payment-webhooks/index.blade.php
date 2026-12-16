@@ -7,7 +7,7 @@
         <div class="card"><div class="card-header"><div class="w-100"><h3 class="card-title mb-2">Inbound Payment Events</h3>
             <form method="GET" class="row g-2"><div class="col-md-3"><input name="search" type="search" value="{{ request('search') }}" class="form-control" placeholder="Provider or event reference"></div>
                 <div class="col-md-3">@include('platform.audit-security.partials.tenant-filter')</div>
-                <div class="col-md-2"><input name="status" value="{{ request('status') }}" class="form-control" placeholder="Processing status"></div>
+                <div class="col-md-2"><x-ui.select name="status" id="filter-status" :options="['pending' => 'Pending', 'processed' => 'Processed', 'failed' => 'Failed']" :value="request('status')" placeholder="All processing statuses" /></div>
                 <div class="col-auto"><button class="btn btn-primary">Filter</button></div><div class="col-auto"><a href="{{ route('platform.payment-webhook-events.index') }}" class="btn">Reset</a></div>
             </form>
         </div></div>
