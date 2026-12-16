@@ -16,21 +16,21 @@
   <form method="POST" action="{{ $editing?route('accounting.journals.update',$record->id):route('accounting.journals.store') }}">@csrf @if($editing)@method('PUT')@endif
     <div class="card mb-3"><div class="card-header"><h3 class="card-title">Journal header</h3></div><div class="card-body"><div class="row g-3">
       <div class="col-md-6"><label class="form-label">Branch *</label><select class="form-select" name="branch_id" id="journal-branch" data-journal-select required><option value="">Select branch...</option>@foreach($options['branches'] as $b)<option value="{{ $b['id'] }}" @selected((string)$selectedBranch===(string)$b['id'])>{{ $b['label'] }}</option>@endforeach</select></div>
-      <div class="col-md-6"><label class="form-label">Journal number *</label><input class="form-control" name="journal_number" maxlength="255" required value="{{ old('journal_number',$record->journal_number??'') }}"></div>
+      <div class="col-md-6"><label class="form-label">Journal number *</label><input placeholder="e.g. JV-2026-0001" class="form-control" name="journal_number" maxlength="255" required value="{{ old('journal_number',$record->journal_number??'') }}"></div>
       <div class="col-md-4"><label class="form-label">Posting date *</label><input type="date" class="form-control" name="posting_date" value="{{ old('posting_date',$record->posting_date??today()->toDateString()) }}" required></div>
       <div class="col-md-4"><label class="form-label">Document date *</label><input type="date" class="form-control" name="document_date" value="{{ old('document_date',$record->document_date??today()->toDateString()) }}" required></div>
-      <div class="col-md-2"><label class="form-label">Currency *</label><input class="form-control text-uppercase" name="currency_code" maxlength="3" minlength="3" value="{{ old('currency_code',$record->currency_code??'TZS') }}" required></div>
-      <div class="col-md-2"><label class="form-label">Exchange rate *</label><input class="form-control" type="number" name="exchange_rate" step="0.00000001" min="0.00000001" value="{{ old('exchange_rate',$record->exchange_rate??'1.00000000') }}" required></div>
-      <div class="col-12"><label class="form-label">Description *</label><textarea name="description" class="form-control" rows="2" required>{{ old('description',$record->description??'') }}</textarea></div>
+      <div class="col-md-2"><label class="form-label">Currency *</label><x-ui.select name="currency_code" :options="\App\Support\FormOptions::currencyOptions(old('currency_code',$record->currency_code??'TZS'), app(\App\Support\TenantAccess::class)->id())" :value="old('currency_code',$record->currency_code??'TZS')" required searchable placeholder="Select currency…" /></div>
+      <div class="col-md-2"><label class="form-label">Exchange rate *</label><input placeholder="1 for base currency" class="form-control" type="number" name="exchange_rate" step="0.00000001" min="0.00000001" value="{{ old('exchange_rate',$record->exchange_rate??'1.00000000') }}" required></div>
+      <div class="col-12"><label class="form-label">Description *</label><textarea placeholder="e.g. Correct misposted office rent for November" name="description" class="form-control" rows="2" required>{{ old('description',$record->description??'') }}</textarea></div>
       <div class="col-md-6"><label class="form-label">Suggested checker (optional until submission)</label><select class="form-select" name="assigned_to" id="journal-assignee" data-journal-select><option value="">Assign at submission...</option>@foreach($allAssignees as $u)<option value="{{ $u['id'] }}" @selected((string)old('assigned_to',$record->assigned_to??'')===(string)$u['id'])>{{ $u['label'] }}</option>@endforeach</select><div class="form-hint">Active, authorized institution users are listed, including the institution owner. You may select yourself as checker if you are the owner. The system verifies branch access on saving; self-approval/posting requires an audit reason.</div></div>
     </div></div></div>
     <div class="card"><div class="card-header d-flex justify-content-between"><h3 class="card-title">Debit and credit lines</h3><button class="btn btn-outline-primary btn-sm" id="add-journal-line" type="button"><i class="ti ti-plus me-1"></i>Add line</button></div>
       <div class="table-responsive"><table class="table table-vcenter card-table" id="journal-lines"><thead><tr><th style="min-width:250px">GL account *</th><th>Description</th><th style="min-width:150px">Debit *</th><th style="min-width:150px">Credit *</th><th></th></tr></thead><tbody>
       @foreach($rows as $i=>$line)
         <tr><td><select class="form-select" name="lines[{{ $i }}][account_id]" data-journal-select required><option value="">Select account...</option>@foreach($options['gl'] as $a)<option value="{{ $a['id'] }}" @selected((string)($line['account_id']??'')===(string)$a['id'])>{{ $a['label'] }}</option>@endforeach</select></td>
-        <td><input class="form-control" name="lines[{{ $i }}][description]" maxlength="255" value="{{ $line['description']??'' }}"></td>
-        <td><input type="number" class="form-control journal-debit" name="lines[{{ $i }}][debit]" min="0" step="0.0001" required value="{{ $line['debit']??'0.0000' }}"></td>
-        <td><input type="number" class="form-control journal-credit" name="lines[{{ $i }}][credit]" min="0" step="0.0001" required value="{{ $line['credit']??'0.0000' }}"></td>
+        <td><input placeholder="e.g. Office rent November" class="form-control" name="lines[{{ $i }}][description]" maxlength="255" value="{{ $line['description']??'' }}"></td>
+        <td><input placeholder="0.00" type="number" class="form-control journal-debit" name="lines[{{ $i }}][debit]" min="0" step="0.0001" required value="{{ $line['debit']??'0.0000' }}"></td>
+        <td><input placeholder="0.00" type="number" class="form-control journal-credit" name="lines[{{ $i }}][credit]" min="0" step="0.0001" required value="{{ $line['credit']??'0.0000' }}"></td>
         <td><button type="button" class="btn btn-outline-danger btn-sm remove-line" aria-label="Remove line"><i class="ti ti-trash"></i></button></td></tr>
       @endforeach
       </tbody><tfoot><tr><th colspan="2" class="text-end">Totals</th><th id="total-debit" class="text-end">0.0000</th><th id="total-credit" class="text-end">0.0000</th><th></th></tr></tfoot></table></div>
@@ -43,9 +43,9 @@
 <template id="journal-line-template">
   <tr>
     <td><select class="form-select" name="lines[__INDEX__][account_id]" data-journal-select required><option value="">Select account...</option>@foreach($options['gl'] as $a)<option value="{{ $a['id'] }}">{{ $a['label'] }}</option>@endforeach</select></td>
-    <td><input class="form-control" name="lines[__INDEX__][description]" maxlength="255"></td>
-    <td><input type="number" class="form-control journal-debit" name="lines[__INDEX__][debit]" min="0" step="0.0001" required value="0.0000"></td>
-    <td><input type="number" class="form-control journal-credit" name="lines[__INDEX__][credit]" min="0" step="0.0001" required value="0.0000"></td>
+    <td><input placeholder="e.g. Office rent November" class="form-control" name="lines[__INDEX__][description]" maxlength="255"></td>
+    <td><input placeholder="0.00" type="number" class="form-control journal-debit" name="lines[__INDEX__][debit]" min="0" step="0.0001" required value="0.0000"></td>
+    <td><input placeholder="0.00" type="number" class="form-control journal-credit" name="lines[__INDEX__][credit]" min="0" step="0.0001" required value="0.0000"></td>
     <td><button type="button" class="btn btn-outline-danger btn-sm remove-line" aria-label="Remove line"><i class="ti ti-trash"></i></button></td>
   </tr>
 </template>

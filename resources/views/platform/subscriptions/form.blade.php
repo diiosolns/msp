@@ -44,7 +44,7 @@
                             </div>
                             <div class="col-md-6">
                                 <label for="billing_currency" class="form-label required">Billing Currency</label>
-                                <input id="billing_currency" name="billing_currency" class="form-control @error('billing_currency') is-invalid @enderror" maxlength="3" value="{{ old('billing_currency', $subscription->billing_currency ?? 'TZS') }}" placeholder="e.g. TZS, USD" required>
+                                <x-ui.select name="billing_currency" id="billing_currency" :options="\App\Support\FormOptions::currencyOptions(old('billing_currency', $subscription->billing_currency ?? 'TZS'))" :value="old('billing_currency', $subscription->billing_currency ?? 'TZS')" required searchable placeholder="Select currency…" />
                                 @error('billing_currency')<div class="invalid-feedback">{{ $message }}</div>@else<small class="form-hint">Three-letter ISO currency code; confirm it matches the commercial agreement.</small>@enderror
                             </div>
                             <div class="col-md-6">

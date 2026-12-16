@@ -16,7 +16,7 @@
           @csrf
           <div class="mb-3">
             <label class="form-label" for="two-factor-code">Authentication code</label>
-            <input id="two-factor-code" name="code" type="text" inputmode="numeric" pattern="[0-9 ]*" maxlength="7"
+            <input placeholder="6-digit code, e.g. 123456" id="two-factor-code" name="code" type="text" inputmode="numeric" pattern="[0-9 ]*" maxlength="7"
                    autocomplete="one-time-code" autofocus
                    class="form-control @error('code') is-invalid @enderror"
                    @error('code') aria-invalid="true" aria-describedby="two-factor-code-error" @enderror>
@@ -25,7 +25,7 @@
           <details class="mb-3" @if($errors->has('recovery_code')) open @endif>
             <summary class="text-secondary">Lost your phone? Use a recovery code</summary>
             <label class="form-label mt-2" for="two-factor-recovery">Recovery code</label>
-            <input id="two-factor-recovery" name="recovery_code" type="text" autocomplete="off" maxlength="20"
+            <input placeholder="e.g. ABCD-EFGH" id="two-factor-recovery" name="recovery_code" type="text" autocomplete="off" maxlength="20"
                    class="form-control @error('recovery_code') is-invalid @enderror"
                    @error('recovery_code') aria-invalid="true" aria-describedby="two-factor-recovery-error" @enderror>
             @error('recovery_code')<div class="invalid-feedback" id="two-factor-recovery-error">{{ $message }}</div>@enderror

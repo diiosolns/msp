@@ -33,8 +33,8 @@
                 <dt class="col-sm-7 mb-3">{{ $label }}</dt><dd class="col-sm-5 mb-3"><span class="badge {{ $record->{$field} ? 'bg-green-lt text-green' : 'bg-secondary-lt' }}">{{ $record->{$field} ? 'Yes' : 'No' }}</span></dd>
             @endforeach
         </dl></div></div></div>
-        <div class="col-lg-6"><div class="card h-100"><div class="card-header"><h3 class="card-title">GL Mapping</h3></div><div class="card-body">
-            @if($record->gl_mapping)<pre class="bg-light rounded p-3 mb-0" style="white-space:pre-wrap;overflow-wrap:anywhere">{{ json_encode($record->gl_mapping, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) }}</pre>@else<p class="text-secondary mb-0">No GL mapping configured.</p>@endif
+        <div class="col-lg-6"><div class="card h-100"><div class="card-header"><h3 class="card-title">Accounting</h3></div><div class="card-body">
+            <p class="text-secondary mb-0">Postings for this product use <a href="{{ route('accounting.mappings.index') }}">GL Mappings</a>: a rule with product type "Loan products" and this product applies first, then one for all loan products, then the general rule.</p>
         </div></div></div>
         <div class="col-12"><div class="card"><div class="card-header"><h3 class="card-title">Product Fees ({{ $record->loanProductFees->count() }})</h3></div><div class="table-responsive"><table class="table table-vcenter card-table">
             <thead><tr><th>Fee Code / Name</th><th>Calculation</th><th>Charge Event</th><th>GL Account</th><th>Refundable</th><th>Status</th></tr></thead><tbody>

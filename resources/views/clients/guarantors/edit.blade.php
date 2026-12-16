@@ -62,8 +62,8 @@
             </div>
             <div class="col-md-6">
                 <label class="form-label" for="relationship">Relationship to Client</label>
-                <input id="relationship" name="relationship" type="text" maxlength="255" value="{{ old('relationship', $record->relationship ?? '') }}" class="form-control @error('relationship') is-invalid @enderror" placeholder="e.g. Parent, Spouse, Business Partner">
-                @error('relationship')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                <x-ui.select name="relationship" id="relationship" :options="\App\Support\FormOptions::relationships()" :value="old('relationship', $record->relationship ?? '')" searchable other placeholder="Select relationship…" other-placeholder="Type the relationship" />
+                @error('relationship')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
             </div>
             <div class="col-md-6">
                 <label class="form-label" for="occupation">Occupation</label>

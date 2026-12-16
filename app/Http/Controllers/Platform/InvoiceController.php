@@ -68,7 +68,7 @@ class InvoiceController extends Controller
             'period_end' => ['required', 'date_format:Y-m-d'],
             'subtotal' => ['required', 'numeric', 'min:0', 'decimal:0,4'],
             'tax' => ['required', 'numeric', 'min:0', 'decimal:0,4'],
-            'currency_code' => ['required', 'string', 'size:3', 'regex:/^[A-Za-z]{3}$/'],
+            'currency_code' => ['required', 'string', 'size:3', 'regex:/^[A-Za-z]{3}$/', \App\Support\FormOptions::currencyRule()],
             'issued_at' => ['required', 'date'],
             'due_at' => ['nullable', 'date'],
         ]);

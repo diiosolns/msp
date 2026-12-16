@@ -16,6 +16,7 @@ final class AuditController extends Controller
         return view('audit.index', [
             'records' => $this->logs->page('audit', $filters),
             'stats' => $this->logs->stats('audit'), 'filters' => $filters,
+            'filterOptions' => $this->logs->filterOptions('audit'),
         ]);
     }
 

@@ -94,7 +94,7 @@ class WebhookController extends Controller
     private function validateInput(Request $request, ?object $record = null): array
     {
         $rules = [
-            'event_type' => 'required|string|max:255',
+            'event_type' => ['required', 'string', 'max:255', \App\Support\FormOptions::rule(\App\Support\FormOptions::webhookEvents(), $record->event_type ?? null)],
             'target_url' => ['required', 'url:https', 'max:255', function ($attribute, $value, $fail) {
                 $host = strtolower((string) parse_url($value, PHP_URL_HOST));
                 if ($host === 'localhost' || str_ends_with($host, '.local') || str_ends_with($host, '.internal') || !$host ||

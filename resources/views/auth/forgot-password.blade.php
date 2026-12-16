@@ -17,7 +17,7 @@
         <p class="text-secondary mb-4">Enter the email address of your account and we will send you a link to reset your password.</p>
         <div class="mb-3">
           <label class="form-label" for="forgot-email">Email address</label>
-          <input type="email" name="email" value="{{ old('email') }}" class="form-control @error('email') is-invalid @enderror" id="forgot-email" autocomplete="email" required>
+          <input placeholder="e.g. you@institution.co.tz" type="email" name="email" value="{{ old('email') }}" class="form-control @error('email') is-invalid @enderror" id="forgot-email" autocomplete="email" required>
         </div>
         <div class="form-footer"><button type="submit" class="btn btn-primary w-100">Send reset link</button></div>
       </div>

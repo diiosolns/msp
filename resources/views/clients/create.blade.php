@@ -147,10 +147,8 @@
 
                                         <div class="col-md-6">
                                             <label for="nationality" class="form-label">Nationality</label>
-                                            <input type="text" name="nationality" id="nationality"
-                                                class="form-control @error('nationality') is-invalid @enderror"
-                                                value="{{ old('nationality', 'Tanzanian') }}" placeholder="Enter nationality">
-                                            @error('nationality') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                            <x-ui.select name="nationality" id="nationality" :options="\App\Support\FormOptions::nationalities()" :value="old('nationality', 'Tanzanian')" searchable other placeholder="Select nationality…" other-placeholder="Type the nationality" />
+                                            @error('nationality') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                                         </div>
 
                                         <div class="col-md-6">
@@ -235,10 +233,8 @@
                                     <div class="row g-3">
                                         <div class="col-md-6">
                                             <label for="region" class="form-label">Region</label>
-                                            <input type="text" name="region" id="region"
-                                                class="form-control @error('region') is-invalid @enderror"
-                                                value="{{ old('region') }}" placeholder="Enter region">
-                                            @error('region') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                            <x-ui.select name="region" id="region" :options="\App\Support\FormOptions::tanzaniaRegions()" :value="old('region')" searchable other other-label="Other (outside Tanzania)" placeholder="Select region…" other-placeholder="Type the region or province" />
+                                            @error('region') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                                         </div>
 
                                         <div class="col-md-6">
@@ -374,7 +370,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const fragment = document.getElementById('kin-template').innerHTML.replaceAll('__INDEX__', String(nextIndex));
         const wrapper = document.createElement('div'); wrapper.innerHTML = fragment;
         const row = wrapper.firstElementChild; row.dataset.row = nextIndex++;
-        container.appendChild(row); initialize(row); renumber();
+        container.appendChild(row); window.mspEnhanceSelects?.(row); initialize(row); renumber();
     });
     container.addEventListener('click', event => {
         const button = event.target.closest('.remove-kin'); if (!button) return;

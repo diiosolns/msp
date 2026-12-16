@@ -47,7 +47,7 @@
                     @php($clientName = $client ? (trim(implode(' ', array_filter([$client->first_name, $client->middle_name, $client->last_name]))) ?: ($client->business_name ?: 'Unnamed client')) : 'Unavailable')
                     <tr>
                         <td data-label="Document">
-                            <a class="fw-semibold" href="{{ route('clients.documents.show', $record->id) }}">{{ $record->document_type }}</a>
+                            <a class="fw-semibold" href="{{ route('clients.documents.show', $record->id) }}">{{ \App\Support\FormOptions::documentTypeLabel($record->document_type) }}</a>
                             <div class="text-secondary small">Document #{{ $record->id }}</div>
                         </td>
                         <td data-label="Client">{{ $clientName }}<div class="text-secondary small">{{ $client?->client_number ?? '—' }}</div></td>

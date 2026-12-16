@@ -85,6 +85,7 @@ final class ClientGroupMemberController extends Controller
 
     private function validated(Request $request, bool $creating): array
     {
+        \App\Support\FormOptions::resolveOther($request, 'role');
         return $request->validate([
             'client_id' => [$creating ? 'required' : 'prohibited', 'integer', 'min:1'],
             'role' => ['nullable', 'string', 'max:255'],

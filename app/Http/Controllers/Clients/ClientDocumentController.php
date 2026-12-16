@@ -243,9 +243,11 @@ class ClientDocumentController extends Controller
     private function validatedData(Request $request, bool $creating): array
     {
         $tenantId = $this->access->id();
+        \App\Support\FormOptions::canonical($request, 'document_type', \App\Support\FormOptions::clientDocumentTypeValues($tenantId));
         $data = $request->validate([
             'client_id' => ['required', 'integer', Rule::exists('client_profiles', 'id')->where('tenant_id', $tenantId)],
-            'document_type' => ['required', 'string', 'max:255'],
+            'document_type' => ['required', 'string', 'max:255', \App\Support\FormOptions::rule(\App\Support\FormOptions::clientDocumentTypeValues($tenantId),
+                $creating ? null : \Illuminate\Support\Facades\DB::table('client_documents')->where('tenant_id', $tenantId)->where('id', (int) $request->route('document'))->value('document_type'))],
             'document_number' => ['nullable', 'string', 'max:255'],
             'document_file' => [$creating ? 'required' : 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
             'issued_at' => ['nullable', 'date', 'before_or_equal:today'],

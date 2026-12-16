@@ -27,7 +27,7 @@ final class NotificationTemplateService
     {
         $data = $request->validate([
             'code'=>['required','string','max:100','regex:/^[a-zA-Z0-9_.-]+$/',Rule::unique('notif_templates','code')->where('tenant_id',$this->tenantId())->where('channel',$request->input('channel'))->where('locale',$request->input('locale'))->ignore($id)],
-            'channel'=>'required|in:email,sms', 'locale'=>'required|string|max:20|regex:/^[a-zA-Z]{2,3}([_-][a-zA-Z]{2,4})?$/',
+            'channel'=>'required|in:email,sms', 'locale'=>['required','string','max:20','regex:/^[a-zA-Z]{2,3}([_-][a-zA-Z]{2,4})?$/',\App\Support\FormOptions::rule(\App\Support\FormOptions::locales(), $id ? DB::table('notif_templates')->where('tenant_id',$this->tenantId())->where('id',$id)->value('locale') : null)],
             'subject'=>'nullable|string|max:255','body'=>'required|string|max:20000',
             'variables'=>'nullable|string|max:5000', 'enabled'=>'nullable|boolean',
         ]);

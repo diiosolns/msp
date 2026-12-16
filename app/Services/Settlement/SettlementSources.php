@@ -22,6 +22,70 @@ final class SettlementSources
     }
 
     /**
+     * Records of each type that are waiting for a settlement in the given branches, for the "Open settlement" picker:
+     * [type => [id => label]]. The service still re-checks every fact when the settlement is opened.
+     *
+     * @param  list<int>  $branches
+     * @return array<string, array<string, string>>
+     */
+    public function candidates(array $branches, int $limit = 300): array
+    {
+        $tenant = $this->access->id();
+        $settled = fn (string $type) => DB::table('pay_transactions')->where('tenant_id', $tenant)->where('source_type', $type)->whereNotNull('source_id')->pluck('source_id')->all();
+        $money = fn ($amount, $currency) => number_format((float) $amount, 2).' '.strtoupper((string) $currency);
+        $out = [];
+        foreach (self::types() as $type) {
+            $rows = collect();
+            switch ($type) {
+                case 'loan_disbursement':
+                    $rows = DB::table('loan_disbursements as d')->join('loan_accounts as l', 'l.id', '=', 'd.loan_id')
+                        ->where('d.tenant_id', $tenant)->where('d.status', 'approved')->whereNotNull('d.approved_by')
+                        ->where('l.status', 'pending_disbursement')->whereIn('d.branch_id', $branches)->whereNotIn('d.id', $settled($type))
+                        ->orderByDesc('d.id')->limit($limit)->get(['d.id', 'd.disbursement_number as ref', 'l.loan_number as extra', 'd.net_amount', 'd.amount', 'd.currency_code'])
+                        ->map(fn ($r) => [$r->id, $r->ref.' · loan '.$r->extra.' · '.$money($r->net_amount ?? $r->amount, $r->currency_code)]);
+                    break;
+                case 'loan_repayment':
+                    $rows = DB::table('loan_repayments as r')->leftJoin('loan_accounts as l', 'l.id', '=', 'r.loan_id')
+                        ->where('r.tenant_id', $tenant)->where('r.status', 'pending')->whereIn('r.branch_id', $branches)->whereNotIn('r.id', $settled($type))
+                        ->orderByDesc('r.id')->limit($limit)->get(['r.id', 'r.receipt_number as ref', 'l.loan_number as extra', 'r.amount', 'r.currency_code'])
+                        ->map(fn ($r) => [$r->id, $r->ref.' · loan '.$r->extra.' · '.$money($r->amount, $r->currency_code)]);
+                    break;
+                case 'loan_recovery':
+                    $rows = DB::table('loan_recoveries as r')->leftJoin('loan_accounts as l', 'l.id', '=', 'r.loan_id')
+                        ->where('r.tenant_id', $tenant)->where('r.status', 'pending')
+                        ->where(fn ($q) => $q->whereIn('r.branch_id', $branches)->orWhere(fn ($x) => $x->whereNull('r.branch_id')->whereIn('l.branch_id', $branches)))
+                        ->whereNotIn('r.id', $settled($type))
+                        ->orderByDesc('r.id')->limit($limit)->get(['r.id', 'l.loan_number as extra', 'r.amount', DB::raw('COALESCE(r.currency_code, l.currency_code) as currency_code')])
+                        ->map(fn ($r) => [$r->id, 'Recovery #'.$r->id.' · loan '.$r->extra.' · '.$money($r->amount, $r->currency_code)]);
+                    break;
+                case 'savings_deposit':
+                case 'savings_withdrawal':
+                    $rows = DB::table('savings_transactions as t')->leftJoin('savings_accounts as a', 'a.id', '=', 't.savings_account_id')
+                        ->where('t.tenant_id', $tenant)->where('t.transaction_type', substr($type, 8))->where('t.status', 'approved')
+                        ->whereIn('t.branch_id', $branches)->whereNotIn('t.id', $settled($type))
+                        ->orderByDesc('t.id')->limit($limit)->get(['t.id', 't.transaction_number as ref', 'a.account_number as extra', 't.amount', 'a.currency_code'])
+                        ->map(fn ($r) => [$r->id, $r->ref.' · account '.$r->extra.' · '.$money($r->amount, $r->currency_code)]);
+                    break;
+                case 'payment_refund':
+                    $rows = DB::table('pay_refunds as r')->join('pay_transactions as p', 'p.id', '=', 'r.payment_transaction_id')
+                        ->where('r.tenant_id', $tenant)->where('r.status', 'approved')->whereNotNull('r.approved_by')
+                        ->whereIn('p.branch_id', $branches)->whereNotIn('r.id', $settled($type))
+                        ->orderByDesc('r.id')->limit($limit)->get(['r.id', 'r.refund_reference as ref', 'p.transaction_number as extra', 'r.amount', 'p.currency_code'])
+                        ->map(fn ($r) => [$r->id, $r->ref.' · of '.$r->extra.' · '.$money($r->amount, $r->currency_code)]);
+                    break;
+                case 'expense_payment':
+                    $rows = DB::table('acc_expenses')->where('tenant_id', $tenant)->where('status', 'approved')->whereNotNull('approved_by')
+                        ->whereIn('branch_id', $branches)->whereNotIn('id', $settled($type))
+                        ->orderByDesc('id')->limit($limit)->get(['id', 'expense_number', 'description', 'amount', 'tax_amount', 'currency_code'])
+                        ->map(fn ($r) => [$r->id, ($r->expense_number ?: 'Expense #'.$r->id).' · '.mb_substr((string) $r->description, 0, 60).' · '.$money((float) $r->amount + (float) ($r->tax_amount ?? 0), $r->currency_code)]);
+                    break;
+            }
+            $out[$type] = $rows->mapWithKeys(fn ($r) => [(string) $r[0] => $r[1]])->all();
+        }
+        return $out;
+    }
+
+    /**
      * @return array{type:string,id:int,branch_id:int,amount:string,currency:string,direction:string,purpose:string,
      *   client_id:?int,initiated_by:?int,product_type:?string,product_id:?int,loan_id:?int,overrides:array<string,int>,
      *   description:string,module:string,event:string,status:string,settleable:bool}

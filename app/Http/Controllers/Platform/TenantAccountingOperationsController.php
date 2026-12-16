@@ -21,21 +21,35 @@ class TenantAccountingOperationsController extends Controller
         $periods=DB::table('acc_fiscal_periods')->where('tenant_id',$tenant)->orderByDesc('start_date')->get();
         $journals=DB::table('acc_journal_entries')->where('tenant_id',$tenant)->orderByDesc('id')->limit(100)->get();
         $branches=DB::table((new \App\Models\Access\BranchOffice)->getTable())->where('tenant_id',$tenant)->orderBy('id')->get();
-        return view('platform.tenants.accounting.operations',compact('institution','accounts','mappings','years','periods','journals','branches'));
+        $loanProducts=DB::table('loan_products')->where('tenant_id',$tenant)->orderBy('code')->get(['id','code','name']);
+        $savingsProducts=DB::table('savings_products')->where('tenant_id',$tenant)->orderBy('code')->get(['id','code','name']);
+        $currencies=\App\Support\FormOptions::currencies();
+        return view('platform.tenants.accounting.operations',compact('institution','accounts','mappings','years','periods','journals','branches','loanProducts','savingsProducts','currencies'));
     }
     public function mapping(Request $request,int $tenant)
     {
         $this->institution($tenant);
-        $data=$request->validate(['source_event'=>'required|string|max:255|regex:/^[a-z0-9_.-]+$/','product_type'=>'nullable|string|max:255','product_id'=>'nullable|integer|min:1','debit_account_id'=>'required|integer','credit_account_id'=>'required|integer','active'=>'nullable|boolean']);
+        $data=$request->validate($this->mappingRules($request,$tenant));
         $this->service->mapping($tenant,$data);
         return back()->with('success','GL mapping saved.');
     }
     public function updateMapping(Request $request,int $tenant,int $mapping)
     {
         $this->institution($tenant);
-        $data=$request->validate(['source_event'=>'required|string|max:255|regex:/^[a-z0-9_.-]+$/','product_type'=>'nullable|string|max:255','product_id'=>'nullable|integer|min:1','debit_account_id'=>'required|integer','credit_account_id'=>'required|integer','active'=>'nullable|boolean']);
+        $data=$request->validate($this->mappingRules($request,$tenant,DB::table('acc_gl_mappings')->where('tenant_id',$tenant)->where('id',$mapping)->first()));
         $this->service->mapping($tenant,$data,$mapping);
         return back()->with('success','GL mapping updated.');
+    }
+    /** Source event and product type come from FormOptions; a specific product must belong to this institution. */
+    private function mappingRules(Request $request,int $tenant,?object $existing=null): array
+    {
+        return ['source_event'=>['required','string','max:255',\App\Support\FormOptions::rule(\App\Support\FormOptions::glSourceEvents(),$existing->source_event??null)],
+            'product_type'=>['nullable','string','max:255',\App\Support\FormOptions::rule(\App\Support\FormOptions::glProductTypes(),$existing->product_type??null)],
+            'product_id'=>['nullable','integer','min:1','prohibited_if:product_type,null',function($attribute,$value,$fail) use($request,$tenant){
+                $table=['loan'=>'loan_products','savings'=>'savings_products'][$request->input('product_type')]??null;
+                if(!$table || !DB::table($table)->where('tenant_id',$tenant)->where('id',(int)$value)->exists()) $fail('Choose a product of the selected product type.');
+            }],
+            'debit_account_id'=>'required|integer','credit_account_id'=>'required|integer','active'=>'nullable|boolean'];
     }
     public function deleteMapping(int $tenant,int $mapping)
     {

@@ -11,7 +11,7 @@
     <div class="card mb-3"><div class="card-body"><form method="GET" action="{{ route('loans.products.index') }}" class="row g-2 align-items-end">
         <div class="col-md-5"><label class="form-label" for="search">Search</label><input id="search" type="search" name="search" value="{{ request('search') }}" class="form-control" placeholder="Product code, name or description"></div>
         <div class="col-md-2"><label class="form-label" for="status">Status</label><select id="status" name="status" class="form-select"><option value="">All statuses</option>@foreach($statuses as $status)<option value="{{ $status }}" @selected(request('status') === $status)>{{ ucfirst($status) }}</option>@endforeach</select></div>
-        <div class="col-md-2"><label class="form-label" for="currency_code">Currency</label><input id="currency_code" name="currency_code" maxlength="3" class="form-control" value="{{ request('currency_code') }}" placeholder="TZS"></div>
+        <div class="col-md-2"><label class="form-label" for="currency_code">Currency</label><x-ui.select name="currency_code" id="currency_code" :options="\App\Support\FormOptions::currencyOptions(request('currency_code'), app(\App\Support\TenantAccess::class)->id())" :value="request('currency_code')" searchable placeholder="Any currency" /></div>
         <div class="col-md-2"><button type="submit" class="btn btn-primary w-100">Filter</button></div>
         <div class="col-md-1"><a href="{{ route('loans.products.index') }}" class="btn btn-outline-secondary w-100">Reset</a></div>
     </form></div></div>

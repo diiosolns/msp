@@ -25,7 +25,7 @@
         @if($errors->any())<div class="alert alert-danger">@foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
         <p class="text-secondary">Reversing drafts a compensating journal for this receipt in Accounting. An independent checker approves and posts it; posting rolls the allocations, balances and loan status back exactly once. Only the latest posted receipt of a loan can be reversed. If the reversal journal is already posted, this action applies it.</p>
         <form method="POST" action="{{ route('loans.repayments.reverse', $record->id) }}" onsubmit="return confirm('Reverse this repayment?');">@csrf
-            <div class="mb-3"><label class="form-label required" for="reverse-reason">Reason</label><textarea id="reverse-reason" name="reason" class="form-control" rows="3" minlength="10" maxlength="1000" required>{{ old('reason') }}</textarea></div>
+            <div class="mb-3"><label class="form-label required" for="reverse-reason">Reason</label><textarea placeholder="e.g. Receipt entered on the wrong loan" id="reverse-reason" name="reason" class="form-control" rows="3" minlength="10" maxlength="1000" required>{{ old('reason') }}</textarea></div>
             <button type="submit" class="btn btn-danger">Reverse repayment</button>
         </form>
     </div></div>

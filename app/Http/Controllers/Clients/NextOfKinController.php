@@ -23,6 +23,7 @@ final class NextOfKinController extends Controller
 
     private function validated(Request $request): array
     {
+        \App\Support\FormOptions::resolveOther($request, 'relationship');
         return $request->validate(['full_name'=>['required','string','max:255'],
             'relationship'=>['required','string','max:255'],'phone'=>['required','string','max:255'],
             'email'=>['nullable','email','max:255'],'address'=>['nullable','string','max:5000']]);

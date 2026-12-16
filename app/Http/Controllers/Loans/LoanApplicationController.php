@@ -152,7 +152,7 @@ class LoanApplicationController extends Controller
             'guarantors.*.selected' => ['nullable', 'boolean'],
             'guarantors.*.guaranteed_amount' => ['nullable', 'numeric', 'gt:0', 'max:9999999999999999'],
             'documents' => ['sometimes', 'array', 'max:20'],
-            'documents.*.document_type' => ['required', 'string', 'max:100'],
+            'documents.*.document_type' => ['required', 'string', 'max:100', \App\Support\FormOptions::rule(\App\Support\FormOptions::clientDocumentTypeValues($this->access->id()))],
             'documents.*.file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
         ]);
         $this->assertBranchAccess((int) $data['branch_id']);

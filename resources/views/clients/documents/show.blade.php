@@ -2,7 +2,7 @@
 @section('title', 'Client Document Details')
 @section('content')
 <div class="page-header d-print-none"><div class="container-xl"><div class="row g-2 align-items-center">
-    <div class="col"><div class="page-pretitle">Clients / Documents</div><h2 class="page-title">Document #{{ $record->id }}</h2><div class="text-secondary mt-1">{{ $record->document_type }}</div></div>
+    <div class="col"><div class="page-pretitle">Clients / Documents</div><h2 class="page-title">Document #{{ $record->id }}</h2><div class="text-secondary mt-1">{{ \App\Support\FormOptions::documentTypeLabel($record->document_type) }}</div></div>
     <div class="col-auto ms-auto d-flex gap-2">
         <a class="btn btn-outline-secondary" href="{{ route('clients.documents.index') }}">Back</a>
         @if(app(\App\Support\TenantAccess::class)->canManage('clients.documents.update', ($record->client?->branch_id) === null ? null : (int) $record->client->branch_id))<a class="btn btn-primary" href="{{ route('clients.documents.edit', $record->id) }}">Edit Document</a>@endif
@@ -15,7 +15,7 @@
         <div class="col-lg-8"><div class="card">
             <div class="card-header"><h3 class="card-title">Document Details</h3></div>
             <div class="card-body"><dl class="row mb-0">
-                <dt class="col-sm-4 text-secondary mb-3">Document Type</dt><dd class="col-sm-8 mb-3">{{ $record->document_type }}</dd>
+                <dt class="col-sm-4 text-secondary mb-3">Document Type</dt><dd class="col-sm-8 mb-3">{{ \App\Support\FormOptions::documentTypeLabel($record->document_type) }}</dd>
                 <dt class="col-sm-4 text-secondary mb-3">Document Number</dt><dd class="col-sm-8 mb-3">{{ $record->document_number_encrypted ? 'Stored securely (encrypted)' : 'Not provided' }}</dd>
                 <dt class="col-sm-4 text-secondary mb-3">Issue Date</dt><dd class="col-sm-8 mb-3">{{ $record->issued_at?->format('d M Y') ?? '—' }}</dd>
                 <dt class="col-sm-4 text-secondary mb-3">Expiry Date</dt><dd class="col-sm-8 mb-3">{{ $record->expires_at?->format('d M Y') ?? '—' }}</dd>

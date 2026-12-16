@@ -22,16 +22,8 @@
             </div>
             <div class="col-md-6">
                 <label for="collateral_type" class="form-label required">Collateral Type</label>
-                <input type="text" name="collateral_type" id="collateral_type" list="collateral-types" maxlength="255" required
-                       value="{{ old('collateral_type', $record->collateral_type ?? '') }}"
-                       placeholder="e.g. Land, Vehicle, Equipment"
-                       class="form-control @error('collateral_type') is-invalid @enderror">
-                <datalist id="collateral-types">
-                    <option value="Land"></option><option value="Building"></option><option value="Vehicle"></option>
-                    <option value="Machinery"></option><option value="Equipment"></option><option value="Inventory"></option>
-                    <option value="Fixed Deposit"></option><option value="Other"></option>
-                </datalist>
-                @error('collateral_type')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                <x-ui.select name="collateral_type" id="collateral_type" :options="\App\Support\FormOptions::collateralTypes()" :value="old('collateral_type', $record->collateral_type ?? '')" required placeholder="Select collateral type…" />
+                @error('collateral_type')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
             </div>
             <div class="col-12">
                 <label for="description" class="form-label required">Description</label>
@@ -49,10 +41,8 @@
             </div>
             <div class="col-md-6">
                 <label for="currency_code" class="form-label required">Currency Code (ISO 4217)</label>
-                <input type="text" name="currency_code" id="currency_code" maxlength="3" minlength="3" required
-                       value="{{ old('currency_code', $record->currency_code ?? 'TZS') }}"
-                       class="form-control text-uppercase @error('currency_code') is-invalid @enderror" placeholder="TZS">
-                @error('currency_code')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                <x-ui.select name="currency_code" id="currency_code" :options="\App\Support\FormOptions::currencyOptions(old('currency_code', $record->currency_code ?? 'TZS'), app(\App\Support\TenantAccess::class)->id())" :value="old('currency_code', $record->currency_code ?? 'TZS')" required searchable placeholder="Select currency…" />
+                @error('currency_code')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
             </div>
             <div class="col-md-6">
                 <label for="valuation_date" class="form-label">Valuation Date</label>

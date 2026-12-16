@@ -18,7 +18,7 @@
             @endphp
             <div class="col-md-6"><label class="form-label" for="{{ $fieldId }}">{{ $definition['label'] }}</label>
             @if($definition['type']==='boolean')<select id="{{ $fieldId }}" class="form-select @if($error) is-invalid @endif" name="settings[{{ $key }}]" @if($error) aria-invalid="true" aria-describedby="{{ $fieldId }}-error" @endif><option value="1" @selected($current==1)>Enabled</option><option value="0" @selected($current==0)>Disabled</option></select>
-            @else<input id="{{ $fieldId }}" class="form-control @if($error) is-invalid @endif" type="{{ $definition['type']==='integer'?'number':'text' }}" name="settings[{{ $key }}]" value="{{ $current }}" @if($definition['type']==='integer') min="{{ $definition['min'] ?? 0 }}" max="{{ $definition['max'] ?? 3650 }}" @endif @if($error) aria-invalid="true" aria-describedby="{{ $fieldId }}-error" @endif>@endif
+            @else<input id="{{ $fieldId }}" class="form-control @if($error) is-invalid @endif" type="{{ $definition['type']==='integer'?'number':'text' }}" name="settings[{{ $key }}]" value="{{ $current }}" placeholder="{{ $definition['placeholder'] ?? (isset($definition['default']) && $definition['default'] !== '' && $definition['default'] !== null ? 'Default: '.$definition['default'] : ($definition['type']==='integer' ? 'e.g. 30' : 'Leave blank to use the default')) }}" @if($definition['type']==='integer') min="{{ $definition['min'] ?? 0 }}" max="{{ $definition['max'] ?? 3650 }}" @endif @if($error) aria-invalid="true" aria-describedby="{{ $fieldId }}-error" @endif>@endif
             @if($error)<div class="invalid-feedback d-block" id="{{ $fieldId }}-error">{{ $error }}</div>@endif
             </div>
         @endforeach

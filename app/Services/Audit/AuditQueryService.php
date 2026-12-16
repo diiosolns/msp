@@ -60,6 +60,24 @@ final class AuditQueryService
         return DB::table($table)->where('tenant_id', $this->access->tenantId())->where('id', $id)->first() ?? abort(404);
     }
 
+    /** Values present in this institution's log, for the filter selects. */
+    public function filterOptions(string $type): array
+    {
+        $security = $type === 'security';
+        $table = $security ? 'audit_security_events' : 'audit_logs';
+        $tenant = $this->access->tenantId();
+        $distinct = fn (string $column) => DB::table($table)->where('tenant_id', $tenant)->whereNotNull($column)->where($column, '!=', '')
+            ->distinct()->orderBy($column)->limit(500)->pluck($column)
+            ->mapWithKeys(fn ($v) => [(string) $v => (string) $v])->all();
+        $userColumn = $security ? 'user_id' : 'actor_user_id';
+        $userIds = DB::table($table)->where('tenant_id', $tenant)->whereNotNull($userColumn)->distinct()->limit(1000)->pluck($userColumn);
+        $users = DB::table('sys_users')->whereIn('id', $userIds)->orderBy('name')->get(['id', 'name', 'email'])
+            ->mapWithKeys(fn ($u) => [(string) $u->id => $u->name.($u->email ? ' ('.$u->email.')' : '')])->all();
+        return $security
+            ? ['event_type' => $distinct('event_type'), 'users' => $users]
+            : ['action' => $distinct('action'), 'entity_type' => $distinct('entity_type'), 'users' => $users];
+    }
+
     public function stats(string $type): array
     {
         $table = $type === 'security' ? 'audit_security_events' : 'audit_logs';

@@ -189,7 +189,7 @@
                         </div>
                         <div class="mb-3">
                             <label for="new_member_role" class="form-label">Role</label>
-                            <input type="text" name="role" id="new_member_role" class="form-control @error('role') is-invalid @enderror" value="{{ old('role') }}" maxlength="255" placeholder="e.g. Chairperson, Secretary, Treasurer, Member">
+                            <x-ui.select name="role" id="new_member_role" :options="\App\Support\FormOptions::groupRoles()" :value="old('role')" searchable other placeholder="Select role…" other-placeholder="Type the role" />
                             @error('role')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
                         <div class="mb-3">
@@ -234,7 +234,7 @@
                             </div>
                             <div class="mb-3">
                                 <label for="member_role_{{ $member->id }}" class="form-label">Role</label>
-                                <input type="text" name="role" id="member_role_{{ $member->id }}" class="form-control" value="{{ old('role', $member->role) }}" maxlength="255" placeholder="e.g. Chairperson, Secretary, Treasurer, Member">
+                                <x-ui.select name="role" id="member_role_{{ $member->id }}" :options="\App\Support\FormOptions::groupRoles()" :value="old('role', $member->role)" searchable other placeholder="Select role…" other-placeholder="Type the role" />
                             </div>
                             <div class="mb-3">
                                 <label for="member_joined_at_{{ $member->id }}" class="form-label required">Joined Date</label>

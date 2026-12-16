@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use App\Support\FormOptions;
 
 /** Validated master-data writes. Journal posting is intentionally excluded. */
 final class AccountingMasterDataService
@@ -19,7 +20,20 @@ final class AccountingMasterDataService
         foreach($spec['fields'] as $field=>$details) $rules[$field]=explode('|',$details[2]);
         $tenant=$this->access->tenantId();
         if(!empty($spec['unique'])) $rules[$spec['unique']][]=Rule::unique($spec['table'],$spec['unique'])->where('tenant_id',$tenant)->ignore($existing?->id);
-        $data=$request->validate($rules);
+        // Selects built from FormOptions: the server accepts the listed values only (or the record's stored value).
+        if(isset($rules['currency_code'])) $rules['currency_code'][]=FormOptions::currencyRule($existing->currency_code??null,$tenant);
+        if($key==='mappings'){
+            $rules['source_event'][]=FormOptions::rule(FormOptions::glSourceEvents(),$existing->source_event??null);
+            $rules['product_type'][]=FormOptions::rule(FormOptions::glProductTypes(),$existing->product_type??null);
+            $rules['product_id'][]='prohibited_if:product_type,null';
+            $rules['product_id'][]=function($attribute,$value,$fail) use($request,$tenant){
+                $table=['loan'=>'loan_products','savings'=>'savings_products'][$request->input('product_type')]??null;
+                if(!$table || !DB::table($table)->where('tenant_id',$tenant)->where('id',(int)$value)->exists()) $fail('Choose a product of the selected product type.');
+            };
+            $rules['debit_source'][]=Rule::in(array_keys(FormOptions::glAccountSources('debit')));
+            $rules['credit_source'][]=Rule::in(array_keys(FormOptions::glAccountSources('credit')));
+        }
+        $data=$request->validate($rules,['product_id.prohibited_if'=>'Choose a product type before choosing a specific product.']);
         foreach($spec['fields'] as $field=>$details){
             if($details[1]==='checkbox') $data[$field]=$request->boolean($field);
             if(($details[1]==='select') && ($details[5]??null)==='gl' && isset($data[$field])) {
@@ -36,8 +50,30 @@ final class AccountingMasterDataService
             if($existing){ $parent=(int)$data['parent_account_id'];$seen=[];while($parent && !isset($seen[$parent])){ $seen[$parent]=true; if($parent===(int)$existing->id) throw ValidationException::withMessages(['parent_account_id'=>'Circular parent hierarchy is not allowed.']); $parent=(int)(DB::table('acc_chart_of_accounts')->where('tenant_id',$tenant)->where('id',$parent)->value('parent_account_id')??0); } }
         }
         if(isset($data['currency_code'])) $data['currency_code']=strtoupper($data['currency_code']);
-        if($key==='mappings' && isset($data['configuration'])) $data['configuration']=json_encode(json_decode($data['configuration'],true),JSON_THROW_ON_ERROR);
+        if($key==='mappings') $data=self::mappingConfiguration($data,$existing);
         return $data;
+    }
+    /** Turns the two "account comes from" selects into the configuration JSON the posting engine reads, keeping other keys. */
+    public static function mappingConfiguration(array $data,?object $existing): array
+    {
+        $config=json_decode((string)($existing->configuration??''),true);
+        $config=is_array($config)?$config:[];
+        foreach(['debit','credit'] as $side){
+            unset($config[$side]);
+            $source=$data[$side.'_source']??'mapped';
+            if($source!=='mapped') $config[$side]=$source;
+            unset($data[$side.'_source']);
+        }
+        $data['configuration']=$config===[]?null:json_encode($config,JSON_THROW_ON_ERROR);
+        if(empty($data['product_type'])) $data['product_id']=null;
+        return $data;
+    }
+    /** Values for the virtual "account comes from" selects of an existing mapping. */
+    public static function mappingSources(?object $mapping): array
+    {
+        $config=json_decode((string)($mapping->configuration??''),true);
+        $config=is_array($config)?$config:[];
+        return ['debit_source'=>is_string($config['debit']??null)?$config['debit']:'mapped','credit_source'=>is_string($config['credit']??null)?$config['credit']:'mapped'];
     }
     private function requireTransactional(string $table): void
     {

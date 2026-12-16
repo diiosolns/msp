@@ -9,6 +9,14 @@ class StoreClientRequest extends BaseFormRequest {
         return parent::authorize() && app(\App\Support\TenantAccess::class)->canManage($this->permission);
     }
 
+    /** Nationality, region and next-of-kin relationship are selects with "Other": use the typed text when chosen. */
+    protected function prepareForValidation(): void
+    {
+        parent::prepareForValidation();
+        \App\Support\FormOptions::resolveOther($this, 'nationality', 'region');
+        \App\Support\FormOptions::resolveOtherRows($this, 'next_of_kin', 'relationship');
+    }
+
     /**
      * Individual and organisational ("business") clients. Fields the registration form sends are validated here;
      * before Phase 4 only eight fields were kept and everything else (type, business name, income, ...) was dropped.

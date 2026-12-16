@@ -56,7 +56,8 @@ class ReportController extends Controller
         $types = $this->reports->types();
         $availability = $this->reports->availability();
         $definitions = PlatformReportService::TYPES;
-        return view('platform.reports.create', compact('tenants', 'types', 'availability', 'definitions'));
+        $statusOptions = $this->reports->statusOptions();
+        return view('platform.reports.create', compact('tenants', 'types', 'availability', 'definitions', 'statusOptions'));
     }
 
     public function store(Request $request): RedirectResponse

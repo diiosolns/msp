@@ -43,6 +43,11 @@ class LoanAllocationController extends Controller
         if (filled($filters['component'] ?? null)) $query->where('loan_repayment_allocations.component', $filters['component']);
         return view('loans.allocations.index', [
             'records' => $query->orderByDesc('loan_repayment_allocations.id')->paginate(25)->withQueryString(),
+            'loanOptions' => \App\Support\FormOptions::loanOptions($tenantId, $branchIds),
+            'repaymentOptions' => \Illuminate\Support\Facades\DB::table('loan_repayments as r')->leftJoin('loan_accounts as l', 'l.id', '=', 'r.loan_id')
+                ->where('r.tenant_id', $tenantId)->whereIn('r.branch_id', $branchIds)->orderByDesc('r.id')->limit(1000)
+                ->get(['r.id', 'r.receipt_number', 'l.loan_number', 'r.amount', 'r.currency_code'])
+                ->mapWithKeys(fn ($r) => [(string) $r->id => ($r->receipt_number ?: 'Repayment #'.$r->id).' · '.$r->loan_number.' · '.number_format((float) $r->amount, 2).' '.$r->currency_code])->all(),
         ]);
     }
 

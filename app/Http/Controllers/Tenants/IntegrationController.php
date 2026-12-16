@@ -71,10 +71,13 @@ class IntegrationController extends Controller
             'status' => ['required','in:inactive,active,disabled,pending'],
             'configuration_json' => ['nullable','string','max:20000'],
             'credentials' => ['nullable','string','max:20000'],
+            'clearing_gl_account_id' => ['nullable','integer', \Illuminate\Validation\Rule::exists('acc_chart_of_accounts', 'id')
+                ->where('tenant_id', app(\App\Support\TenantAccess::class)->id())->where('account_type', 'asset')],
         ];
         if ($creating) {
-            $rules['provider'] = ['required','string','max:255','regex:/^[a-zA-Z0-9._-]+$/'];
-            $rules['integration_type'] = ['required','string','max:255','regex:/^[a-zA-Z0-9._-]+$/'];
+            // Provider and type come from FormOptions (providers are configurable: platform setting options.integration_providers).
+            $rules['provider'] = ['required','string','max:255','regex:/^[a-zA-Z0-9._-]+$/', \App\Support\FormOptions::rule(\App\Support\FormOptions::integrationProviders())];
+            $rules['integration_type'] = ['required','string','max:255','regex:/^[a-zA-Z0-9._-]+$/', \App\Support\FormOptions::rule(\App\Support\FormOptions::integrationTypes())];
         }
         $data = $request->validate($rules);
         $raw = trim((string) ($data['configuration_json'] ?? ''));
@@ -83,6 +86,11 @@ class IntegrationController extends Controller
             throw \Illuminate\Validation\ValidationException::withMessages(['configuration_json' => 'Enter a JSON object, e.g. {"endpoint":"https://example.com"}.']);
         }
         unset($data['configuration_json']);
+        if ($request->has('clearing_gl_account_id')) {
+            unset($configuration['clearing_gl_account_id']);
+            if (!empty($data['clearing_gl_account_id'])) $configuration['clearing_gl_account_id'] = (int) $data['clearing_gl_account_id'];
+        }
+        unset($data['clearing_gl_account_id']);
         $data['configuration'] = $configuration;
         return $data;
     }

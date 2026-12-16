@@ -21,10 +21,10 @@
 @if(in_array($record->case_status,['open','in_progress']) && Route::has('loans.collections.actions.store'))
 <div class="card mb-3"><div class="card-header"><h3 class="card-title">Record Collection Action</h3></div><form method="POST" action="{{ route('loans.collections.actions.store',$record->id) }}">@csrf<div class="card-body"><div class="row g-3">
 <div class="col-md-4"><label class="form-label required">Action Type</label><select class="form-select" name="action_type" required>@foreach(['call','sms','email','visit','letter','promise_to_pay','other'] as $type)<option value="{{ $type }}" @selected(old('action_type')===$type)>{{ ucfirst(str_replace('_',' ',$type)) }}</option>@endforeach</select></div>
-<div class="col-md-4"><label class="form-label">Promise Amount</label><input class="form-control" name="promise_to_pay_amount" type="number" min="0" step="0.0001" value="{{ old('promise_to_pay_amount') }}"></div>
+<div class="col-md-4"><label class="form-label">Promise Amount</label><input placeholder="e.g. 50000" class="form-control" name="promise_to_pay_amount" type="number" min="0" step="0.0001" value="{{ old('promise_to_pay_amount') }}"></div>
 <div class="col-md-4"><label class="form-label">Promise Date</label><input class="form-control" name="promise_to_pay_date" type="date" value="{{ old('promise_to_pay_date') }}"></div>
 <div class="col-md-4"><label class="form-label">Next Follow-up</label><input class="form-control" name="next_follow_up_at" type="datetime-local" value="{{ old('next_follow_up_at') }}"></div>
-<div class="col-md-8"><label class="form-label">Notes</label><textarea class="form-control" rows="2" name="notes">{{ old('notes') }}</textarea></div>
+<div class="col-md-8"><label class="form-label">Notes</label><textarea placeholder="e.g. Client promised to pay after harvest sale" class="form-control" rows="2" name="notes">{{ old('notes') }}</textarea></div>
 </div></div><div class="card-footer"><button class="btn btn-primary">Save Action</button></div></form></div>
 @endif
 @if(in_array($record->case_status,['open','in_progress']) && Route::has('loans.collections.close'))

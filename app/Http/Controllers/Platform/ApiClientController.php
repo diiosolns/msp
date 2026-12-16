@@ -97,12 +97,21 @@ class ApiClientController extends Controller
     private function validateInput(Request $request, ?object $record = null): array
     {
         $rules = [
-            'name' => 'required|string|max:255', 'abilities' => 'nullable|string|max:10000',
+            'name' => 'required|string|max:255',
             'allowed_ips' => 'nullable|string|max:10000', 'expires_at' => 'nullable|date|after:now',
         ];
+        // Abilities come from checkboxes; older clients may still post one ability per line.
+        if (is_string($request->input('abilities'))) {
+            $request->merge(['abilities' => $this->lines($request->input('abilities'))]);
+        }
+        $allowedAbilities = array_keys(\App\Support\FormOptions::apiAbilities());
+        if ($record) $allowedAbilities = array_merge($allowedAbilities, json_decode($record->abilities ?: '[]', true) ?: []);
+        $rules['abilities'] = 'nullable|array';
+        $rules['abilities.*'] = ['string', Rule::in(array_values(array_unique($allowedAbilities)))];
         if (!$record) $rules['tenant_id'] = ['required', 'integer', Rule::exists('tenant_institutions', 'id')];
-        $data = $request->validate($rules);
-        foreach (['abilities', 'allowed_ips'] as $field) {
+        $data = $request->validate($rules, ['abilities.*.in' => 'Choose abilities from the list.']);
+        $data['abilities'] = implode("\n", array_values(array_unique($data['abilities'] ?? [])));
+        foreach (['allowed_ips'] as $field) {
             $list = $this->lines($data[$field] ?? '');
             if ($field === 'allowed_ips') {
                 foreach ($list as $ip) {

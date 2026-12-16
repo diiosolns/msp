@@ -52,7 +52,7 @@ class SubscriptionController extends Controller
             'starts_at' => ['required', 'date'],
             'ends_at' => ['nullable', 'date'],
             'trial_ends_at' => ['nullable', 'date'],
-            'billing_currency' => ['required', 'string', 'size:3', 'regex:/^[A-Za-z]{3}$/'],
+            'billing_currency' => ['required', 'string', 'size:3', 'regex:/^[A-Za-z]{3}$/', \App\Support\FormOptions::currencyRule()],
             'agreed_price' => ['required', 'numeric', 'min:0', 'max:9999999999999999.9999', 'decimal:0,4'],
             'metadata' => ['nullable', 'json', 'max:20000'],
         ]);

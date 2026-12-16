@@ -46,7 +46,7 @@ final class JournalService
         return $request->validate([
             'branch_id'=>'required|integer','journal_number'=>'required|string|max:255','posting_date'=>'required|date_format:Y-m-d',
             'document_date'=>'required|date_format:Y-m-d','description'=>'required|string|max:5000',
-            'currency_code'=>'required|string|size:3','exchange_rate'=>'required|numeric|gt:0|decimal:0,8',
+            'currency_code'=>['required','string','size:3',\App\Support\FormOptions::currencyRule(null,$this->access->tenantId())],'exchange_rate'=>'required|numeric|gt:0|decimal:0,8',
             'lines'=>'required|array|min:2|max:100','lines.*.account_id'=>'required|integer',
             'lines.*.description'=>'nullable|string|max:255','lines.*.debit'=>'required|numeric|min:0|decimal:0,4',
             'lines.*.credit'=>'required|numeric|min:0|decimal:0,4',

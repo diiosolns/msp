@@ -60,7 +60,7 @@ class TenantAccountingController extends Controller
             'account_type'=>['required',Rule::in(['asset','liability','equity','income','expense'])],
             'normal_balance'=>['required',Rule::in(['debit','credit'])],
             'parent_code'=>'nullable|string|max:60',
-            'currency_code'=>'nullable|string|size:3',
+            'currency_code'=>['nullable','string','size:3',\App\Support\FormOptions::currencyRule($id ? \Illuminate\Support\Facades\DB::table('acc_chart_of_accounts')->where('tenant_id',$tenant)->where('id',$id)->value('currency_code') : null, $tenant)],
             'is_control_account'=>'nullable|boolean',
             'allow_manual_posting'=>'nullable|boolean',
             'status'=>['required',Rule::in(['active','inactive'])],

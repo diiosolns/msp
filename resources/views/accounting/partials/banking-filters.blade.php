@@ -115,7 +115,7 @@
                         @endif
                         @if(isset($showMovementType) && $showMovementType)
                             <div class="col-md-6"><label class="form-label" for="{{ $filterId }}-movement">Movement type</label>
-                                <input id="{{ $filterId }}-movement" name="movement_type" class="form-control" value="{{ request('movement_type') }}" placeholder="e.g. cash_in"></div>
+                                <x-ui.select :id="$filterId.'-movement'" name="movement_type" :options="\App\Support\FormOptions::movementTypes()" :value="request('movement_type')" placeholder="All movement types" /></div>
                         @endif
                     </div>
                 </div>
