@@ -21,4 +21,23 @@ class BankAccountController extends Controller
             ->orderByDesc('period_end')->limit(10)->get();
         return view('accounting.bank-accounts.show',compact('record','reconciliations'));
     }
+    public function create()
+    {
+        return view('accounting.bank-accounts.form',array_merge($this->service->options(),['record'=>null]));
+    }
+    public function store(Request $request)
+    {
+        $record=$this->service->create($request);
+        return redirect()->route('accounting.bank-accounts.show',$record->id)->with('success','Bank account registered successfully.');
+    }
+    public function edit(int $bank_account)
+    {
+        $record=$this->service->find($bank_account);
+        return view('accounting.bank-accounts.form',array_merge($this->service->options($record),compact('record')));
+    }
+    public function update(Request $request,int $bank_account)
+    {
+        $record=$this->service->update($request,$bank_account);
+        return redirect()->route('accounting.bank-accounts.show',$record->id)->with('success','Bank account updated successfully.');
+    }
 }

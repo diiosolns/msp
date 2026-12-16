@@ -2,7 +2,9 @@
 @section('title','Bank Accounts')
 @section('content')
 <div class="container-xl py-3">
-    <div class="page-header mb-3"><div class="row align-items-center"><div class="col"><h2 class="page-title">Bank Accounts</h2><div class="text-secondary mt-1">Authorized bank accounts and linked general-ledger accounts.</div></div></div></div>
+    <div class="page-header mb-3"><div class="row align-items-center"><div class="col"><h2 class="page-title">Bank Accounts</h2><div class="text-secondary mt-1">Authorized bank accounts and linked general-ledger accounts.</div></div>
+        @if(app(\App\Support\TenantAccess::class)->canManage('accounting.bank_accounts.create'))<div class="col-auto"><a class="btn btn-primary" href="{{ route('accounting.bank-accounts.create') }}"><i class="ti ti-plus me-1"></i> Register bank account</a></div>@endif
+    </div></div>
     @include('accounting.partials.banking-alerts')
     <div class="card">
         <div class="card-header"><h3 class="card-title">Bank account register</h3></div>

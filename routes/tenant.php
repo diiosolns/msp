@@ -385,7 +385,7 @@ Route::middleware(['auth', 'tenant', 'tenant.records'])->group(function () {
 
     // Cash & Banking
     Route::resource('accounting/bank-accounts', \App\Http\Controllers\Accounting\BankAccountController::class)
-        ->only(['index', 'show'])->names('accounting.bank-accounts');
+        ->only(['index', 'show', 'create', 'store', 'edit', 'update'])->names('accounting.bank-accounts');
     Route::resource('accounting/cashboxes', \App\Http\Controllers\Accounting\CashboxController::class)
         ->only(['index', 'show', 'create', 'store', 'edit', 'update'])->names('accounting.cashboxes');
     Route::resource('accounting/cash-movements', \App\Http\Controllers\Accounting\CashMovementController::class)
