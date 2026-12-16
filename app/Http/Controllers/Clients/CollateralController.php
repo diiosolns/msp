@@ -168,7 +168,7 @@ class CollateralController extends Controller
             'collateral_type' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string', 'max:10000'],
             'estimated_value' => ['required', 'numeric', 'min:0', 'decimal:0,4'],
-            'currency_code' => ['required', 'string', 'size:3', 'regex:/^[A-Za-z]{3}$/'],
+            'currency_code' => ['required', 'string', 'size:3', 'regex:/^[A-Za-z]{3}$/', \App\Support\FormOptions::currencyRule(null, $tenantId)],
             'valuation_date' => ['nullable', 'date', 'before_or_equal:today'],
             'status' => ['required', Rule::in(['active', 'inactive', 'released'])],
             'ownership_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],

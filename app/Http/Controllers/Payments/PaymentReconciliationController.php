@@ -79,9 +79,16 @@ final class PaymentReconciliationController extends Controller
 
     public function store(Request $r): RedirectResponse
     {
+        // The window pickers send "2026-12-01T00:00" (or with seconds); the service expects "2026-12-01 00:00:00".
+        foreach (['window_start', 'window_end'] as $field) {
+            $value = trim((string) $r->input($field));
+            if (preg_match('/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(:\d{2})?$/', $value, $m)) {
+                $r->merge([$field => $m[1] . ' ' . $m[2] . ($m[3] ?? ':00')]);
+            }
+        }
         $data = $r->validate([
             'integration_id' => 'required|integer|min:1', 'branch_id' => 'nullable|integer|min:1',
-            'currency_code' => 'required|string|size:3', 'direction' => ['required', Rule::in(['inbound', 'outbound'])],
+            'currency_code' => ['required', 'string', 'size:3', \App\Support\FormOptions::currencyRule(null, $this->a->tenant())], 'direction' => ['required', Rule::in(['inbound', 'outbound'])],
             'window_start' => 'required|date_format:Y-m-d H:i:s', 'window_end' => 'required|date_format:Y-m-d H:i:s',
             'statement_timezone' => ['required', 'timezone:all'], 'cutoff_grace_minutes' => 'required|integer|min:0|max:1440',
             'source_evidence' => 'required|string|min:5|max:500',

@@ -130,7 +130,7 @@ class LoanProductController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:5000'],
-            'currency_code' => ['required', 'string', 'size:3', 'regex:/^[A-Za-z]{3}$/'],
+            'currency_code' => ['required', 'string', 'size:3', 'regex:/^[A-Za-z]{3}$/', \App\Support\FormOptions::currencyRule($record?->currency_code, $tenantId)],
             'min_principal' => ['required', 'numeric', 'gt:0', 'max:9999999999999999'],
             'max_principal' => ['required', 'numeric', 'gte:min_principal', 'max:9999999999999999'],
             'min_term' => ['required', 'integer', 'min:1'],

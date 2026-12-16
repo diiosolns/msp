@@ -58,6 +58,13 @@ final class AccountingRegisterService
             'type'=>collect(['asset','liability','equity','income','expense'])->map(fn($v)=>['id'=>$v,'label'=>ucfirst($v)]),
             'normal'=>collect(['debit','credit'])->map(fn($v)=>['id'=>$v,'label'=>ucfirst($v)]),
             'status'=>collect(['active','inactive'])->map(fn($v)=>['id'=>$v,'label'=>ucfirst($v)]),
+            'currencies'=>collect(\App\Support\FormOptions::currencyOptions(null,$tenant))->map(fn($l,$c)=>['id'=>$c,'label'=>$l])->values(),
+            'events'=>collect(\App\Support\FormOptions::glSourceEventGroups())->flatMap(fn($events,$group)=>collect($events)->map(fn($l,$e)=>['id'=>$e,'label'=>$l,'group'=>$group]))->values(),
+            'product_types'=>collect(\App\Support\FormOptions::glProductTypes())->map(fn($l,$v)=>['id'=>$v,'label'=>$l])->values(),
+            'products'=>DB::table('loan_products')->where('tenant_id',$tenant)->orderBy('code')->get(['id','code','name'])->map(fn($p)=>['id'=>$p->id,'label'=>$p->code.' — '.$p->name,'type'=>'loan'])
+                ->merge(DB::table('savings_products')->where('tenant_id',$tenant)->orderBy('code')->get(['id','code','name'])->map(fn($p)=>['id'=>$p->id,'label'=>$p->code.' — '.$p->name,'type'=>'savings']))->values(),
+            'debit_sources'=>collect(\App\Support\FormOptions::glAccountSources('debit'))->map(fn($l,$v)=>['id'=>$v,'label'=>$l])->values(),
+            'credit_sources'=>collect(\App\Support\FormOptions::glAccountSources('credit'))->map(fn($l,$v)=>['id'=>$v,'label'=>$l])->values(),
         ];
     }
 }

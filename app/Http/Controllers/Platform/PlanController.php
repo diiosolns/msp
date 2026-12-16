@@ -78,7 +78,7 @@ class PlanController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:5000'],
             'price' => ['required', 'numeric', 'min:0', 'decimal:0,4', 'max:9999999999999999.9999'],
-            'currency_code' => ['required', 'string', 'size:3', 'regex:/^[A-Za-z]{3}$/'],
+            'currency_code' => ['required', 'string', 'size:3', 'regex:/^[A-Za-z]{3}$/', \App\Support\FormOptions::currencyRule($ignoreId ? \Illuminate\Support\Facades\DB::table('sub_plans')->where('id', $ignoreId)->value('currency_code') : null)],
             'billing_cycle' => ['required', Rule::in(['monthly', 'quarterly', 'semiannual', 'annual', 'one_time'])],
             'max_branches' => ['required', 'integer', 'min:0', 'max:2147483647'],
             'max_users' => ['required', 'integer', 'min:0', 'max:2147483647'],

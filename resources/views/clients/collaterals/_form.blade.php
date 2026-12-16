@@ -49,9 +49,7 @@
             </div>
             <div class="col-md-6">
                 <label for="currency_code" class="form-label required">Currency Code (ISO 4217)</label>
-                <input type="text" name="currency_code" id="currency_code" maxlength="3" minlength="3" required
-                       value="{{ old('currency_code', $record->currency_code ?? 'TZS') }}"
-                       class="form-control text-uppercase @error('currency_code') is-invalid @enderror" placeholder="TZS">
+                <x-ui.select name="currency_code" id="currency_code" :options="\App\Support\FormOptions::currencyOptions(old('currency_code', $record->currency_code ?? 'TZS'), app(\App\Support\TenantAccess::class)->id())" :value="old('currency_code', $record->currency_code ?? 'TZS')" required searchable placeholder="Select currency…" />
                 @error('currency_code')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
             <div class="col-md-6">
