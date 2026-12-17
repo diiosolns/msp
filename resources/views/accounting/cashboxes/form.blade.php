@@ -12,9 +12,7 @@
         <div class="row row-cards">
             <div class="col-lg-8">
                 <div class="card mb-3"><div class="card-header"><h3 class="card-title">1. Cashbox identification</h3></div><div class="card-body"><div class="row g-3">
-                    <div class="col-md-6"><label class="form-label required" for="code">Cashbox code</label>
-                        <input class="form-control @error('code') is-invalid @enderror" name="code" id="code" required maxlength="60" pattern="[A-Za-z0-9_-]+" value="{{ old('code',$record?->code) }}" placeholder="e.g. DAR-HQ-CASH-01">
-                        <div class="form-hint">Unique identifier. Use letters, numbers, hyphens or underscores.</div>@error('code')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+                    <x-ui.reference-input name="code" entity="cashbox" label="Cashbox code" :current="$record?->code" :editing="$editing" maxlength="60" pattern="[A-Za-z0-9_-]+" />
                     <div class="col-md-6"><label class="form-label required" for="name">Cashbox name</label>
                         <input class="form-control @error('name') is-invalid @enderror" name="name" id="name" required maxlength="255" value="{{ old('name',$record?->name) }}" placeholder="e.g. Main Cash Desk">
                         <div class="form-hint">A descriptive name staff will recognize.</div>@error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>

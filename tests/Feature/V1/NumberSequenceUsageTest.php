@@ -115,7 +115,7 @@ final class NumberSequenceUsageTest extends MariaDbTestCase
     public function test_without_a_configured_sequence_a_default_one_is_created_and_used(): void
     {
         $this->assertSame(0, DB::table('tenant_number_sequences')->where('tenant_id', $this->t->id)->count());
-        $this->as('owner')->get(route('clients.groups.create'))->assertOk()->assertSee('Leave blank to use CG-000001');
+        $this->as('owner')->get(route('clients.groups.create'))->assertOk()->assertSee('Type one, or leave blank for CG-000001');
 
         $this->assertSame('CL-000001', $this->registerClient('Neema'));
         $this->assertSame('CG-000001', $this->createGroup('Umoja'));

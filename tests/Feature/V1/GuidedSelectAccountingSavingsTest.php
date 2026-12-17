@@ -139,7 +139,7 @@ final class GuidedSelectAccountingSavingsTest extends MariaDbTestCase
         foreach (FormOptions::savingsProductTypes() + FormOptions::savingsInterestCalculations() + FormOptions::savingsPostingFrequencies() as $value => $label) {
             $form->assertSee('value="' . $value . '"', false)->assertSee($label);
         }
-        $form->assertSee('TZS — Tanzanian Shilling')->assertSee('placeholder="e.g. SAV-REG"', false)->assertSee('placeholder="e.g. 10000"', false);
+        $form->assertSee('TZS — Tanzanian Shilling')->assertSee('placeholder="Type one, or leave blank for SP-000001"', false)->assertSee('placeholder="e.g. 10000"', false);
         $this->assertSame(['Voluntary Savings', 'Mandatory Savings', 'Fixed Deposit', 'Recurring Savings', 'Goal-Based Savings', 'Group Savings'],
             array_values(FormOptions::savingsProductTypes()));
     }

@@ -43,6 +43,7 @@ final class JournalService
     public function validatedInput(Request $request): array
     {
         abort_unless(extension_loaded('bcmath'),503,'PHP BCMath extension is required for exact financial arithmetic.');
+        \App\Services\Tenancy\ReferenceNumberGenerator::acceptSuggestion($request,'journal_number');
         return $request->validate([
             'branch_id'=>'required|integer','journal_number'=>'nullable|string|max:255','posting_date'=>'required|date_format:Y-m-d',
             'document_date'=>'required|date_format:Y-m-d','description'=>'required|string|max:5000',

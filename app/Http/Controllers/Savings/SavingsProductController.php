@@ -59,11 +59,12 @@ final class SavingsProductController extends Controller
     private function validateProduct(Request $request, ?int $id = null): array
     {
         $this->scope->authorize($id ? 'savings.products.update' : 'savings.products.create');
+        \App\Services\Tenancy\ReferenceNumberGenerator::acceptSuggestion($request, 'code');
         $codeRule = Rule::unique('savings_products', 'code')->where('tenant_id', $this->scope->tenantId());
         if ($id) $codeRule->ignore($id);
         $current = $id ? \Illuminate\Support\Facades\DB::table('savings_products')->where('tenant_id', $this->scope->tenantId())->where('id', $id)->first(['product_type', 'currency_code']) : null;
         return $request->validate([
-            'code'=>['required','string','max:40',$codeRule], 'name'=>['required','string','max:160'],
+            'code'=>['nullable','string','max:40',$codeRule], 'name'=>['required','string','max:160'],
             'product_type'=>['required','string','max:60',\App\Support\FormOptions::rule(\App\Support\FormOptions::savingsProductTypes(), $current?->product_type)],
             'currency_code'=>['required','string','size:3',\App\Support\FormOptions::currencyRule($current?->currency_code, $this->scope->tenantId())],
             'min_opening_balance'=>['required','numeric','min:0','decimal:0,4'],

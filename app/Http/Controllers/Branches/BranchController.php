@@ -76,12 +76,16 @@ class BranchController extends Controller
         $tenantId = $this->access->id();
 
         $data = $this->validateBranch($request);
+        \App\Services\Tenancy\ReferenceNumberGenerator::acceptSuggestion($request, 'code');
+        $code = $request->validate(['code' => ['nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9._\/-]+$/',
+            Rule::unique(self::TABLE, 'code')->where('tenant_id', $tenantId)]])['code'] ?? null;
 
-        $branchId = DB::transaction(function () use ($data, $tenantId) {
+        $branchId = DB::transaction(function () use ($data, $tenantId, $code) {
             app(\App\Services\Platform\PlanQuota::class)->assertCanAdd($tenantId, 'branches');
             return DB::table(self::TABLE)->insertGetId([
                 'tenant_id' => $tenantId,
-                'code' => $this->generateBranchCode($tenantId),
+                // Set once at creation: typed, or the next branch Number sequence value.
+                'code' => filled($code) ? $code : app(\App\Services\Tenancy\ReferenceNumberGenerator::class)->next($tenantId, 'branch'),
                 'name' => $data['name'],
                 'phone' => $data['phone'] ?? null,
                 'email' => $data['email'] ?? null,
@@ -292,24 +296,5 @@ class BranchController extends Controller
                 Rule::in(['active', 'inactive']),
             ],
         ])->validate();
-    }
-
-    /**
-     * Generate a unique branch code within the institution.
-     *
-     * Example: BRN-A4F92D
-     */
-    private function generateBranchCode(int $tenantId): string
-    {
-        do {
-            $code = 'BRN-' . Str::upper(Str::random(6));
-
-            $exists = DB::table(self::TABLE)
-                ->where('tenant_id', $tenantId)
-                ->where('code', $code)
-                ->exists();
-        } while ($exists);
-
-        return $code;
     }
 }

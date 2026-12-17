@@ -7,14 +7,11 @@
     }
 @endphp
 <div class="card mb-3"><div class="card-header"><h3 class="card-title">Product Information</h3></div><div class="card-body">
-    <div class="alert alert-info mb-3" role="note">
-        @if($editing)
-            Product code: <strong>{{ $record->code }}</strong> (generated automatically and cannot be changed).
-        @else
-            The product code will be generated automatically when you save.
-        @endif
-    </div>
+    @if($editing)
+    <div class="alert alert-info mb-3" role="note">Product code: <strong>{{ $record->code }}</strong> (set when the product was created and cannot be changed).</div>
+    @endif
     <div class="row g-3">
+    @unless($editing)<x-ui.reference-input name="code" entity="loan_product" label="Product code" maxlength="30" col="col-md-12" />@endunless
     <div class="col-md-9"><label for="name" class="form-label required">Product Name</label><input placeholder="e.g. Business Growth Loan" id="name" name="name" class="form-control @error('name') is-invalid @enderror" maxlength="255" required value="{{ old('name', $current?->name) }}">@error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
     <div class="col-md-3"><label for="currency_code" class="form-label required">Currency Code</label><x-ui.select name="currency_code" id="currency_code" :options="\App\Support\FormOptions::currencyOptions(old('currency_code', $current?->currency_code ?? 'TZS'), app(\App\Support\TenantAccess::class)->id())" :value="old('currency_code', $current?->currency_code ?? 'TZS')" required searchable placeholder="Select currency…" />@error('currency_code')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
     <div class="col-12"><label for="description" class="form-label">Description</label><textarea placeholder="e.g. Working-capital loan for small traders, repaid monthly" id="description" name="description" rows="2" class="form-control">{{ old('description', $current?->description) }}</textarea></div>

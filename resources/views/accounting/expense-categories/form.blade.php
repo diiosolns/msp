@@ -17,6 +17,10 @@
                 @if($errors->any())<div class="alert alert-danger" role="alert"><strong>Please correct the following:</strong><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
                 <div class="row g-3">
                     @foreach($spec['fields'] as $field=>$details)
+                        @if(isset($spec['sequence'][$field]))
+                            <x-ui.reference-input :name="$field" :entity="$spec['sequence'][$field]" :label="$details[0]" :current="$record->{$field} ?? null" :editing="(bool) $record" maxlength="100" />
+                            @continue
+                        @endif
                         @php
                             [$label,$type,$rules,$placeholder,$hint]=$details;
                             $source=$details[5]??null;

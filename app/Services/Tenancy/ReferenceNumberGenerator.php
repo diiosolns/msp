@@ -42,7 +42,17 @@ final class ReferenceNumberGenerator
         'loan_repayment' => 'RCP-',
         'loan_disbursement' => 'DIS-',
         'payment_refund' => 'REF-',
+        'savings_product' => 'SP-',
+        'loan_product' => 'LP-',
+        'branch' => 'BR-',
+        'cashbox' => 'CB-',
+        'vendor' => 'VN-',
+        'expense_category' => 'EC-',
+        'payment_method' => 'PM-',
     ];
+
+    /** Set-up records (products, branches, ...): their default sequence is year 0, one running sequence for all years. */
+    public const YEARLESS = ['savings_product', 'loan_product', 'branch', 'cashbox', 'vendor', 'expense_category', 'payment_method'];
 
     public const DEFAULT_PADDING = 6;
 
@@ -60,6 +70,13 @@ final class ReferenceNumberGenerator
         'loan_repayment' => ['loan_repayments', 'receipt_number'],
         'loan_disbursement' => ['loan_disbursements', 'disbursement_number'],
         'payment_refund' => ['pay_refunds', 'refund_reference'],
+        'savings_product' => ['savings_products', 'code'],
+        'loan_product' => ['loan_products', 'code'],
+        'branch' => ['branch_offices', 'code'],
+        'cashbox' => ['acc_cashboxes', 'code'],
+        'vendor' => ['acc_vendors', 'vendor_code'],
+        'expense_category' => ['acc_expense_categories', 'code'],
+        'payment_method' => ['pay_methods', 'code'],
     ];
 
     private const MAX_SKIPS = 10000;
@@ -109,16 +126,43 @@ final class ReferenceNumberGenerator
         return self::format($template['prefix'], (int) $template['next_number'], (int) $template['padding']);
     }
 
-    /** Form hint for the active institution, e.g. "Leave blank to use JE-000012". Null when no institution is active. */
-    public static function blankHint(string $entity): ?string
+    /** Whether the institution has set up a sequence for $entity (any year). */
+    public function configured(int $tenantId, string $entity): bool
     {
-        try {
-            $tenantId = app(\App\Support\TenantAccess::class)->id();
-        } catch (\Throwable) {
+        $this->assertEntity($entity);
+
+        return DB::table('tenant_number_sequences')->where('tenant_id', $tenantId)->where('entity_type', $entity)->exists();
+    }
+
+    /** The number to prefill a create form with: only when a sequence is set up for $entity, otherwise null. */
+    public static function suggestion(string $entity): ?string
+    {
+        $tenantId = app(\App\Support\TenantContext::class)->id();
+        if (! $tenantId) {
             return null;
         }
+        $generator = app(self::class);
 
-        return $tenantId ? 'Leave blank to use ' . app(self::class)->preview((int) $tenantId, $entity) : null;
+        return $generator->configured((int) $tenantId, $entity) ? $generator->preview((int) $tenantId, $entity) : null;
+    }
+
+    /** Default format shown when no sequence is set up, e.g. "SP-000001". */
+    public static function defaultExample(string $entity): string
+    {
+        return self::format(self::DEFAULT_PREFIXES[$entity] ?? '', 1, self::DEFAULT_PADDING);
+    }
+
+    /**
+     * A prefilled number that was submitted unchanged is a request for the next number, so it is cleared here and
+     * allocated (fresh, under lock) when the record is saved: another user may have taken the previewed one.
+     */
+    public static function acceptSuggestion(\Illuminate\Http\Request $request, string $field): void
+    {
+        $suggested = (string) $request->input($field . '_suggested', '');
+        if ($suggested !== '' && trim((string) $request->input($field, '')) === $suggested) {
+            $request->merge([$field => null]);
+        }
+        $request->request->remove($field . '_suggested');
     }
 
     public static function format(?string $prefix, int $number, int $padding): string
@@ -134,6 +178,7 @@ final class ReferenceNumberGenerator
         }
         // The unique (tenant, entity, year) index makes concurrent first allocations safe:
         // the loser's insert is ignored and both then lock the same row.
+        $year = in_array($entity, self::YEARLESS, true) ? 0 : $year;
         DB::table('tenant_number_sequences')->insertOrIgnore($this->template($tenantId, $entity, $year) + [
             'tenant_id' => $tenantId, 'entity_type' => $entity, 'year' => $year,
             'created_at' => now(), 'updated_at' => now(),
@@ -162,6 +207,9 @@ final class ReferenceNumberGenerator
     /** Settings for an automatically created sequence (see the class comment). */
     private function template(int $tenantId, string $entity, int $year): array
     {
+        if ($year === 0 || in_array($entity, self::YEARLESS, true)) {
+            return ['prefix' => self::DEFAULT_PREFIXES[$entity], 'next_number' => 1, 'padding' => self::DEFAULT_PADDING];
+        }
         $previous = DB::table('tenant_number_sequences')->where('tenant_id', $tenantId)
             ->where('entity_type', $entity)->where('year', '>', 0)->where('year', '<', $year)
             ->orderByDesc('year')->first();

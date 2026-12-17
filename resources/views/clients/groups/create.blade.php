@@ -49,12 +49,7 @@
                                     </select>
                                     @error('branch_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
-                                <div class="col-md-6">
-                                    <label for="group_code" class="form-label">Group Code</label>
-                                    <input type="text" id="group_code" name="group_code" class="form-control @error('group_code') is-invalid @enderror" value="{{ old('group_code') }}" maxlength="50" placeholder="{{ \App\Services\Tenancy\ReferenceNumberGenerator::blankHint('client_group') ?? 'Leave blank to number it automatically' }}">
-                                    <div class="form-hint">Numbered from Institution settings, Number sequences. Type a code only to override it.</div>
-                                    @error('group_code')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                                </div>
+                                <x-ui.reference-input name="group_code" entity="client_group" label="Group Code" maxlength="50" />
                                 <div class="col-md-8">
                                     <label for="name" class="form-label required">Group Name</label>
                                     <input type="text" id="name" name="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name') }}" maxlength="255" placeholder="Enter group name" required>
