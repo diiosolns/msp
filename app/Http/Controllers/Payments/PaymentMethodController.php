@@ -21,6 +21,6 @@ final class PaymentMethodController extends Controller
     public function store(Request $r){$this->a->write('payments.methods.create');$data=$this->validated($r);$record=$this->service->create($data);return redirect()->route('payments.methods.show',$record->id)->with('success','Payment method created.');}
     public function edit(int $method){$this->a->write('payments.methods.update');return view('payments.methods.edit',['record'=>PayMethod::where('tenant_id',$this->a->tenant())->findOrFail($method)]);}
     public function update(Request $r,int $method){$this->a->write('payments.methods.update');$record=PayMethod::where('tenant_id',$this->a->tenant())->findOrFail($method);$this->service->update($record,$this->validated($r));return redirect()->route('payments.methods.show',$record->id)->with('success','Payment method updated.');}
-    private function validated(Request $r):array{return $r->validate(['code'=>['required','string','max:60','regex:/^[A-Za-z0-9_-]+$/'],'name'=>'required|string|max:150',
+    private function validated(Request $r):array{\App\Services\Tenancy\ReferenceNumberGenerator::acceptSuggestion($r,'code');return $r->validate(['code'=>['nullable','string','max:60','regex:/^[A-Za-z0-9_-]+$/'],'name'=>'required|string|max:150',
         'method_type'=>'required|string|in:cash,mobile_money,bank_transfer,card,other','enabled'=>'nullable|boolean']);}
 }

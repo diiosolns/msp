@@ -64,18 +64,17 @@ class LoanProductController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $this->access->manage('loans.products.create');
+        \App\Services\Tenancy\ReferenceNumberGenerator::acceptSuggestion($request, 'code');
+        $code = $request->validate(['code' => ['nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9._\/-]+$/',
+            Rule::unique('loan_products', 'code')->where('tenant_id', $this->access->id())]])['code'] ?? null;
         [$productData, $feeRows] = $this->validatedInput($request);
         $productData['tenant_id'] = $this->access->id();
 
-        $record = DB::transaction(function () use ($productData, $feeRows) {
-            // Code is server-generated; a temporary unique value permits the
-            // initial INSERT even when the database column is NOT NULL.
+        $record = DB::transaction(function () use ($productData, $feeRows, $code) {
+            // The code is set once at creation (typed, or the next loan product Number sequence value) and never changes.
             $product = LoanProduct::query()->create(array_merge($productData, [
-                'code' => 'TMP-LP-' . Str::ulid(),
+                'code' => filled($code) ? $code : app(\App\Services\Tenancy\ReferenceNumberGenerator::class)->next((int) $productData['tenant_id'], 'loan_product'),
             ]));
-            $product->update([
-                'code' => $this->generatedCode('loan_products', 'code', 'LP', $product->id),
-            ]);
             $this->saveFees($product, $feeRows);
             return $product;
         });

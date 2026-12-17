@@ -89,6 +89,7 @@ final class AccountingMasterDataService
         return DB::transaction(function() use($request,$key,$id,$spec){
             $existing=$id?$this->register->base($key)->lockForUpdate()->where('id',$id)->first():null;
             if($id && !$existing) abort(404);
+            foreach(array_keys($spec['sequence']??[]) as $field) \App\Services\Tenancy\ReferenceNumberGenerator::acceptSuggestion($request,$field);
             $data=$this->validateData($request,$key,$existing);
             if($key==='chart-of-accounts' && $existing){
                 $hasJournal=DB::table('acc_journal_lines')->where('tenant_id',$this->access->tenantId())->where('account_id',$id)->exists();
@@ -97,12 +98,12 @@ final class AccountingMasterDataService
             if($key==='expenses' && $existing && $existing->status!=='draft') abort(422,'Only draft expenses can be edited.');
             if($key==='expenses' && $existing && !empty($existing->journal_entry_id)) abort(422,'Posted expenses cannot be edited.');
             if($key==='mappings' && $existing && $existing->active && !empty($data['active'])) { /* active mapping remains editable by authorized staff */ }
-            if($key==='expenses'){
-                // Blank keeps the existing number, or takes the next one from the expense Number sequence.
-                if(blank($data['expense_number']??null)){
-                    if($existing) unset($data['expense_number']);
-                    else $data['expense_number']=app(\App\Services\Tenancy\ReferenceNumberGenerator::class)->next($this->access->tenantId(),'expense',\Illuminate\Support\Carbon::parse($data['expense_date']));
-                }
+            // Numbered fields: blank keeps the existing value, or takes the next one from the Number sequence.
+            foreach(($spec['sequence']??[]) as $field=>$entity){
+                if(!blank($data[$field]??null)) continue;
+                if($existing) { unset($data[$field]); continue; }
+                $date=$key==='expenses'?\Illuminate\Support\Carbon::parse($data['expense_date']):null;
+                $data[$field]=app(\App\Services\Tenancy\ReferenceNumberGenerator::class)->next($this->access->tenantId(),$entity,$date);
             }
             if($existing){
                 DB::table($spec['table'])->where('tenant_id',$this->access->tenantId())->where('id',$id)->update($data+['updated_at'=>now()]);$newId=$id;

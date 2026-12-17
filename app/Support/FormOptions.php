@@ -253,6 +253,13 @@ final class FormOptions
             'loan_repayment' => 'Loan repayment receipt',
             'loan_disbursement' => 'Loan disbursement',
             'payment_refund' => 'Payment refund',
+            'savings_product' => 'Savings product',
+            'loan_product' => 'Loan product',
+            'branch' => 'Branch',
+            'cashbox' => 'Cashbox',
+            'vendor' => 'Vendor',
+            'expense_category' => 'Expense category',
+            'payment_method' => 'Payment method',
         ];
     }
 

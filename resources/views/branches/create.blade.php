@@ -82,11 +82,7 @@
                                             @enderror
                                         </div>
 
-                                        <div class="col-12">
-                                            <div class="form-text">
-                                                A unique branch code will be generated automatically when the branch is registered.
-                                            </div>
-                                        </div>
+                                        <x-ui.reference-input name="code" entity="branch" label="Branch code" maxlength="30" />
                                     </div>
                                 </div>
 
@@ -163,9 +159,9 @@
                                         <div class="col-md-6">
                                             <label class="form-label">Branch Code</label>
                                             <input type="text" class="form-control"
-                                                value="Automatically Generated" readonly>
+                                                value="From Number sequences" readonly>
                                             <div class="form-text">
-                                                A unique branch code will be assigned upon registration.
+                                                Set in Branch Information above; it cannot be changed after registration.
                                             </div>
                                         </div>
                                     </div>

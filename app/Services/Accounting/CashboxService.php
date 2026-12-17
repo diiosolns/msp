@@ -39,9 +39,10 @@ final class CashboxService
     private function validate(Request $request, ?AccCashboxe $existing=null): array
     {
         $tenant=$this->access->tenantId();
+        \App\Services\Tenancy\ReferenceNumberGenerator::acceptSuggestion($request,'code');
         $data=$request->validate([
             'branch_id'=>['required','integer',Rule::exists('branch_offices','id')->where('tenant_id',$tenant)],
-            'code'=>['required','string','max:60','regex:/^[A-Za-z0-9_-]+$/',
+            'code'=>['nullable','string','max:60','regex:/^[A-Za-z0-9_-]+$/',
                 Rule::unique('acc_cashboxes','code')->where('tenant_id',$tenant)->ignore($existing?->id)],
             'name'=>'required|string|max:255',
             'gl_account_id'=>['required','integer',Rule::exists('acc_chart_of_accounts','id')->where('tenant_id',$tenant)->where('status','active')],
@@ -62,6 +63,7 @@ final class CashboxService
     {
         $this->access->update('accounting.cashboxes.create');$data=$this->validate($request);$this->requireInnoDB();
         return DB::transaction(function() use($data){
+            if(blank($data['code']??null)) $data['code']=app(\App\Services\Tenancy\ReferenceNumberGenerator::class)->next($this->access->tenantId(),'cashbox');
             $box=AccCashboxe::query()->create(array_merge($data,['tenant_id'=>$this->access->tenantId()]));
             $this->access->audit('accounting.cashbox.created','acc_cashboxes',$box->id,[], $box->getAttributes());
             return $box;
@@ -73,6 +75,7 @@ final class CashboxService
         return DB::transaction(function() use($request,$id){
             $box=$this->access->scope(AccCashboxe::query())->lockForUpdate()->findOrFail($id);
             $data=$this->validate($request,$box);
+            if(blank($data['code']??null)) $data['code']=$box->code; // blank keeps the current code
             $hasMovements=DB::table('acc_cash_movements')->where('tenant_id',$this->access->tenantId())->where('cashbox_id',$id)->exists();
             if($hasMovements){
                 foreach(['branch_id','code','gl_account_id','opening_balance'] as $field){

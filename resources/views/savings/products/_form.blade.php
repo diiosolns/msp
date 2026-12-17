@@ -3,7 +3,7 @@
 <div class="row g-3">
 @php
     $tenantId = app(\App\Support\TenantAccess::class)->id();
-    $textFields = ['code' => ['Code', 'e.g. SAV-REG', 40], 'name' => ['Name', 'e.g. Regular Savings', 160]];
+    $textFields = ['name' => ['Name', 'e.g. Regular Savings', 160]];
     $selectFields = [
         'product_type' => ['Product type', \App\Support\FormOptions::savingsProductTypes(), false, 'Select product type…'],
         'currency_code' => ['Currency', \App\Support\FormOptions::currencyOptions($record->currency_code ?? null, $tenantId), true, 'Select currency…'],
@@ -12,6 +12,7 @@
     ];
     $defaults = ['currency_code' => \Illuminate\Support\Facades\DB::table('tenant_institutions')->where('id', $tenantId)->value('currency_code'), 'interest_posting_frequency' => 'monthly'];
 @endphp
+<x-ui.reference-input name="code" entity="savings_product" label="Code" :current="$record->code ?? null" :editing="isset($record)" maxlength="40" />
 @foreach($textFields as $key => [$label, $placeholder, $max])
 <div class="col-md-6"><label class="form-label required" for="{{ $key }}">{{ $label }}</label><input id="{{ $key }}" name="{{ $key }}" class="form-control @error($key) is-invalid @enderror" value="{{ old($key,$record->{$key} ?? '') }}" placeholder="{{ $placeholder }}" required maxlength="{{ $max }}">@error($key)<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
 @endforeach

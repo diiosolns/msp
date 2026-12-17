@@ -209,6 +209,7 @@ class ClientGroupController extends Controller
         ?ClientGroup $record = null
     ): array {
         $tenantId = $this->access->id();
+        \App\Services\Tenancy\ReferenceNumberGenerator::acceptSuggestion($request, 'group_code');
 
         return $request->validate([
             'branch_id' => [
