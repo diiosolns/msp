@@ -78,6 +78,7 @@ final class JournalWorkflowService
             abort_unless($j->source_module==='manual',422,'Reversal and system journals cannot be edited manually.');
             $this->access->assertBranch((int)$data['branch_id']);
             $this->drafts->assertOpenPeriod($tenant,$data['posting_date']);
+            if(blank($data['journal_number']??null)) $data['journal_number']=$j->journal_number; // blank keeps the allocated number
             abort_if(DB::table('acc_journal_entries')->where('tenant_id',$tenant)->where('journal_number',$data['journal_number'])->where('id','!=',$id)->exists(),422,'Journal number already exists.');
             [$lines,$total]=$this->drafts->validateLines($data['lines'],$tenant,strtoupper($data['currency_code']));
             if (!empty($data['assigned_to'])) $this->auth->assertEligible((int)$data['assigned_to'],(int)$data['branch_id']);

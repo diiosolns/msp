@@ -58,7 +58,7 @@ class LoanApplicationService
                     'rejection_reason' => null,
                     'metadata' => $metadata,
                 ]);
-                $app->update(['application_number' => 'LA-' . str_pad((string) $app->id, 8, '0', STR_PAD_LEFT)]);
+                $app->update(['application_number' => app(\App\Services\Tenancy\ReferenceNumberGenerator::class)->next((int) $app->tenant_id, 'loan_application')]);
                 $this->syncSecurity($app, $data, $uploadedPaths);
                 $this->access->record('loan.application.created', 'loan_applications', $app->id, null, $this->auditValues($app));
                 return $app->fresh();

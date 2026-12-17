@@ -98,7 +98,7 @@ class LoanDisbursementService
             } catch (\Illuminate\Database\UniqueConstraintViolationException) {
                 throw ValidationException::withMessages(['loan_id' => 'A disbursement instruction already exists for this loan.']);
             }
-            $record->update(['disbursement_number' => 'DIS-' . str_pad((string) $record->id, 8, '0', STR_PAD_LEFT)]);
+            $record->update(['disbursement_number' => app(\App\Services\Tenancy\ReferenceNumberGenerator::class)->next((int) $record->tenant_id, 'loan_disbursement')]);
             $this->access->record('loan.disbursement.initiated', 'loan_disbursements', $record->id, [], [
                 'loan_id' => $locked->id, 'amount' => $record->amount, 'fee_amount' => $fees['upfront'],
                 'net_amount' => $net, 'status' => $record->status,

@@ -42,20 +42,10 @@ final class TenantNumberSequenceService
         });
     }
 
-    /** Reserve a number atomically; call from transaction workflows, not Blade views. */
-    public function next(string $entityType, int $year): string
+    /** Reserve the next number for the active institution; see ReferenceNumberGenerator. */
+    public function next(string $entityType, ?int $year = null): string
     {
-        $this->access->transactional(['tenant_number_sequences']);
-        return DB::transaction(function () use ($entityType, $year) {
-            $record = TenantNumberSequence::query()->where('tenant_id', $this->access->id())
-                ->where('entity_type', $entityType)->where('year', $year)->lockForUpdate()->firstOrFail();
-            $number = (int) $record->next_number;
-            if ($number < 1 || $number === PHP_INT_MAX) throw ValidationException::withMessages(['sequence' => 'Sequence exhausted.']);
-            $record->next_number = $number + 1;
-            $record->save();
-            $this->access->audit('tenant.sequence.allocated', 'tenant_number_sequences', (int) $record->id,
-                ['next_number' => $number], ['next_number' => $number + 1]);
-            return (string) ($record->prefix ?? '') . str_pad((string) $number, (int) $record->padding, '0', STR_PAD_LEFT);
-        });
+        return app(\App\Services\Tenancy\ReferenceNumberGenerator::class)->next($this->access->id(), $entityType,
+            $year ? \Illuminate\Support\Carbon::create($year, 1, 1) : null);
     }
 }

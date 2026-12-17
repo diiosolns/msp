@@ -39,7 +39,7 @@ final class SavingsAccountService
                 'ledger_balance' => '0.0000', 'available_balance' => '0.0000',
                 'accrued_interest' => '0.0000', 'status' => 'pending_approval', 'opened_at' => now(), 'closed_at' => null,
             ]);
-            $account->forceFill(['account_number' => 'SA-' . str_pad((string) $account->id, 8, '0', STR_PAD_LEFT), 'opened_by' => auth()->id()])->save();
+            $account->forceFill(['account_number' => app(\App\Services\Tenancy\ReferenceNumberGenerator::class)->next((int) $tenant, 'savings_account'), 'opened_by' => auth()->id()])->save();
             $this->scope->audit('savings.account.opened', 'savings_accounts', $account->id, null, $account->fresh()->toArray());
             return $account->fresh();
         }, 3);

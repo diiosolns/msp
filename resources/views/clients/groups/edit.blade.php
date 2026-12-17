@@ -52,8 +52,8 @@
                                     @error('branch_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
                                 <div class="col-md-6">
-                                    <label for="group_code" class="form-label required">Group Code</label>
-                                    <input placeholder="e.g. GRP-001" type="text" id="group_code" name="group_code" class="form-control @error('group_code') is-invalid @enderror" value="{{ old('group_code', $record->group_code) }}" maxlength="50" required>
+                                    <label for="group_code" class="form-label">Group Code</label>
+                                    <input placeholder="Leave blank to keep the current code" type="text" id="group_code" name="group_code" class="form-control @error('group_code') is-invalid @enderror" value="{{ old('group_code', $record->group_code) }}" maxlength="50">
                                     @error('group_code')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
                                 <div class="col-md-8">

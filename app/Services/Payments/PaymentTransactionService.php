@@ -32,7 +32,7 @@ final class PaymentTransactionService
                 'client_id'=>$data['client_id']??null,'amount'=>PaymentMoney::format(PaymentMoney::units($data['amount'])),
                 'currency_code'=>strtoupper($data['currency_code']),'fee_amount'=>PaymentMoney::format(PaymentMoney::units($data['fee_amount']??'0')),
                 'status'=>'pending','idempotency_key'=>$data['idempotency_key']??null,'initiated_at'=>now(),'completed_at'=>null,'raw_metadata'=>null]);
-            $tx->transaction_number='PAY-'.str_pad((string)$tx->id,9,'0',STR_PAD_LEFT);$tx->save();
+            $tx->transaction_number=app(\App\Services\Tenancy\ReferenceNumberGenerator::class)->next((int)$tenant,'payment');$tx->save();
             $this->a->audit('payment.initiated','pay_transactions',$tx->id,[],['number'=>$tx->transaction_number,'status'=>'pending']);return $tx;
         },3);
     }

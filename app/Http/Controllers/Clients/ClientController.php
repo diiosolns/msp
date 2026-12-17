@@ -174,7 +174,6 @@ class ClientController extends Controller
         $data['tenant_id'] = $tenantId;
         $data['branch_id'] = $branchId;
         $data['uuid'] = (string) Str::uuid();
-        $data['client_number'] = $this->generateClientNumber();
         $data['registered_by'] = $request->user()->getAuthIdentifier();
         $data['registered_at'] = now();
 
@@ -469,26 +468,5 @@ class ClientController extends Controller
         return $this->accessibleClients($request, $permission)
             ->whereKey($client->getKey())
             ->firstOrFail();
-    }
-
-    /**
-     * Generate a unique client number within the institution.
-     *
-     * Format: CLT-XXXXXXXXXX
-     */
-    private function generateClientNumber(): string
-    {
-        $tenantId = $this->access->id();
-
-        do {
-            $number = 'CLT-' . Str::upper(Str::random(10));
-
-            $exists = ClientProfile::query()
-                ->where('tenant_id', $tenantId)
-                ->where('client_number', $number)
-                ->exists();
-        } while ($exists);
-
-        return $number;
     }
 }

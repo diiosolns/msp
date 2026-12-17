@@ -75,7 +75,7 @@ final class SavingsTransactionService
                 'posted_at' => null, 'payment_transaction_id' => null, 'journal_entry_id' => null,
                 'reversed_by_id' => null, 'status' => 'pending', 'initiated_by' => auth()->id(), 'approved_by' => null,
             ]);
-            $transaction->forceFill(['transaction_number' => 'ST-' . str_pad((string) $transaction->id, 9, '0', STR_PAD_LEFT),
+            $transaction->forceFill(['transaction_number' => app(\App\Services\Tenancy\ReferenceNumberGenerator::class)->next((int) $transaction->tenant_id, 'savings_transaction'),
                 'purpose' => $purpose, 'fee_amount' => $type === 'withdrawal' ? SavingsMoney::format($fee) : null])->save();
             $this->scope->audit('savings.transaction.initiated', 'savings_transactions', $transaction->id, null, $transaction->fresh()->toArray());
             return $transaction->fresh();
@@ -161,7 +161,7 @@ final class SavingsTransactionService
                     'posted_at' => now(), 'payment_transaction_id' => null, 'journal_entry_id' => $journalEntryId, 'reversed_by_id' => null,
                     'status' => 'posted', 'initiated_by' => $tx->initiated_by, 'approved_by' => $tx->approved_by,
                 ]);
-                $feeTx->forceFill(['transaction_number' => 'ST-' . str_pad((string) $feeTx->id, 9, '0', STR_PAD_LEFT), 'related_transaction_id' => $tx->id])->save();
+                $feeTx->forceFill(['transaction_number' => app(\App\Services\Tenancy\ReferenceNumberGenerator::class)->next((int) $feeTx->tenant_id, 'savings_transaction'), 'related_transaction_id' => $tx->id])->save();
                 $this->scope->audit('savings.fee.posted', 'savings_transactions', $feeTx->id, null, $feeTx->fresh()->toArray());
             }
             $account->ledger_balance = SavingsMoney::format($ledger + $delta);
@@ -251,7 +251,7 @@ final class SavingsTransactionService
                     'status' => 'posted', 'initiated_by' => auth()->id(), 'approved_by' => $journal->posted_by ?? null,
                 ]);
                 $ledger -= SavingsBalances::signed($item);
-                $rev->forceFill(['transaction_number' => 'ST-' . str_pad((string) $rev->id, 9, '0', STR_PAD_LEFT), 'related_transaction_id' => $item->id,
+                $rev->forceFill(['transaction_number' => app(\App\Services\Tenancy\ReferenceNumberGenerator::class)->next((int) $rev->tenant_id, 'savings_transaction'), 'related_transaction_id' => $item->id,
                     'reversal_reason' => mb_substr($reason, 0, 1000), 'balance_after' => SavingsMoney::format($ledger)])->save();
                 $item->forceFill(['status' => 'reversed', 'reversed_by_id' => $rev->id])->save();
                 $reversals[] = $rev;

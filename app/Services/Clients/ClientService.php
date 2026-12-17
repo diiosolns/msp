@@ -29,6 +29,8 @@ class ClientService extends BaseService
         $this->validateContacts($contacts);
         return $this->transaction(function () use ($data, $contacts, $tenant, $extra) {
             app(\App\Services\Platform\PlanQuota::class)->assertCanAdd($tenant, 'clients');
+            // The client number always comes from the institution's Number sequences.
+            $data['client_number'] = app(\App\Services\Tenancy\ReferenceNumberGenerator::class)->next($tenant, 'client');
             $record = new ClientProfile();
             $record->fill($data);
             $record->forceFill(['client_type' => $data['client_type']]);

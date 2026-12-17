@@ -92,7 +92,7 @@ final class SettlementService
                 'completed_at' => null, 'raw_metadata' => null,
             ]);
             DB::table('pay_transactions')->where('id', $payment->id)->update([
-                'transaction_number' => 'PAY-' . str_pad((string) $payment->id, 9, '0', STR_PAD_LEFT),
+                'transaction_number' => app(\App\Services\Tenancy\ReferenceNumberGenerator::class)->next((int) $tenant, 'payment'),
                 'settlement_key' => $key, 'settlement_status' => 'awaiting_evidence',
                 'integration_id' => $link['integration_id'], 'cashbox_id' => $link['cashbox_id'], 'bank_account_id' => $link['bank_account_id'],
             ]);

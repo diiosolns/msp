@@ -51,7 +51,7 @@ final class AccountingModuleSchema
                 'search'=>['expense_number','description'], 'columns'=>['expense_number'=>'Expense no.','expense_date'=>'Expense date','description'=>'Description','amount'=>'Amount','currency_code'=>'Currency','status'=>'Status'],
                 'fields'=>[
                     'branch_id'=>['Branch','select','required|integer','','Branch incurring the expense.','branches'],
-                    'expense_number'=>['Expense number','text','required|string|max:100','e.g. EXP-2026-00023','Unique reference for this expense.'],
+                    'expense_number'=>['Expense number','text','nullable|string|max:100','Leave blank to number it automatically','Leave blank to use the next number from Institution settings, Number sequences.'],
                     'category_id'=>['Expense category','select','required|integer','','Select an active category.','categories'],
                     'vendor_id'=>['Vendor','select','nullable|integer','','Optional supplier or payee.','vendors'],
                     'description'=>['Description','textarea','required|string|max:5000','e.g. Office internet subscription for October 2026','Explain what the expense relates to.'],

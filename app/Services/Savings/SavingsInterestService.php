@@ -119,7 +119,7 @@ final class SavingsInterestService
                     'posted_at' => null, 'payment_transaction_id' => null, 'journal_entry_id' => null, 'reversed_by_id' => null,
                     'status' => 'approved', 'initiated_by' => auth()->id(), 'approved_by' => null,
                 ]);
-                $pending->forceFill(['transaction_number' => 'ST-' . str_pad((string) $pending->id, 9, '0', STR_PAD_LEFT), 'purpose' => $closing ? 'closing' : null])->save();
+                $pending->forceFill(['transaction_number' => app(\App\Services\Tenancy\ReferenceNumberGenerator::class)->next((int) $pending->tenant_id, 'savings_transaction'), 'purpose' => $closing ? 'closing' : null])->save();
                 DB::table('savings_interest_accruals')->whereIn('id', $accruals->pluck('id'))->update(['capitalised_by_transaction_id' => $pending->id, 'updated_at' => now()]);
                 $this->scope->audit('savings.interest.capitalisation_prepared', 'savings_transactions', $pending->id, null,
                     ['amount' => SavingsMoney::format($sum), 'through' => $through, 'accruals' => $accruals->count()]);
