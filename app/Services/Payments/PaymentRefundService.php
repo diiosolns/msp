@@ -17,7 +17,7 @@ final class PaymentRefundService
             if($amount<=0||$amount+$used>PaymentMoney::units($p->amount))throw ValidationException::withMessages(['amount'=>'Amount exceeds the refundable balance.']);
             $r=PayRefund::create(['tenant_id'=>$this->a->tenant(),'payment_transaction_id'=>$p->id,'refund_reference'=>'TMP-'.\Illuminate\Support\Str::uuid(),
                 'amount'=>PaymentMoney::format($amount),'reason'=>$data['reason']??null,'status'=>'pending','requested_by'=>auth()->id()]);
-            $r->refund_reference='REF-'.str_pad((string)$r->id,9,'0',STR_PAD_LEFT);$r->save();
+            $r->refund_reference=app(\App\Services\Tenancy\ReferenceNumberGenerator::class)->next((int)$r->tenant_id,'payment_refund');$r->save();
             $this->a->audit('payment.refund.requested','pay_refunds',$r->id,[],['amount'=>$r->amount]);return $r;
         },3);
     }

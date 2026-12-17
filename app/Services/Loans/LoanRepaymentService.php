@@ -88,7 +88,7 @@ class LoanRepaymentService
                 'received_by' => auth()->id(), 'status' => 'pending',
                 'idempotency_key' => $key,
             ]);
-            $repayment->update(['receipt_number' => 'RCP-' . str_pad((string) $repayment->id, 8, '0', STR_PAD_LEFT)]);
+            $repayment->update(['receipt_number' => app(\App\Services\Tenancy\ReferenceNumberGenerator::class)->next((int) $repayment->tenant_id, 'loan_repayment')]);
             $this->access->record('loan.repayment.pending', 'loan_repayments', $repayment->id,
                 null, ['loan_id' => $loan->id, 'amount' => $amount, 'status' => 'pending']);
             return $repayment->fresh();
@@ -265,7 +265,7 @@ class LoanRepaymentService
                 'received_by' => auth()->id(), 'status' => 'reversal',
                 'reversal_reason' => $reason, 'idempotency_key' => (string) Str::uuid(),
             ]);
-            $reverse->update(['receipt_number' => 'REV-' . str_pad((string) $reverse->id, 8, '0', STR_PAD_LEFT)]);
+            $reverse->update(['receipt_number' => app(\App\Services\Tenancy\ReferenceNumberGenerator::class)->next((int) $reverse->tenant_id, 'loan_repayment')]);
             $allocations = $original->loanRepaymentAllocations()->where('tenant_id', $tenantId)
                 ->orderBy('allocation_order')->get();
             foreach ($allocations as $allocation) {

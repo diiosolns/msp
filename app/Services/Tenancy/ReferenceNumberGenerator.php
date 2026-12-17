@@ -38,6 +38,10 @@ final class ReferenceNumberGenerator
         'journal_entry' => 'JE-',
         'expense' => 'EX-',
         'payment' => 'PAY-',
+        'savings_transaction' => 'ST-',
+        'loan_repayment' => 'RCP-',
+        'loan_disbursement' => 'DIS-',
+        'payment_refund' => 'REF-',
     ];
 
     public const DEFAULT_PADDING = 6;
@@ -52,6 +56,10 @@ final class ReferenceNumberGenerator
         'journal_entry' => ['acc_journal_entries', 'journal_number'],
         'expense' => ['acc_expenses', 'expense_number'],
         'payment' => ['pay_transactions', 'transaction_number'],
+        'savings_transaction' => ['savings_transactions', 'transaction_number'],
+        'loan_repayment' => ['loan_repayments', 'receipt_number'],
+        'loan_disbursement' => ['loan_disbursements', 'disbursement_number'],
+        'payment_refund' => ['pay_refunds', 'refund_reference'],
     ];
 
     private const MAX_SKIPS = 10000;

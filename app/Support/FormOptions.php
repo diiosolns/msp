@@ -249,6 +249,10 @@ final class FormOptions
             'journal_entry' => 'Journal entry',
             'expense' => 'Expense',
             'payment' => 'Payment',
+            'savings_transaction' => 'Savings transaction',
+            'loan_repayment' => 'Loan repayment receipt',
+            'loan_disbursement' => 'Loan disbursement',
+            'payment_refund' => 'Payment refund',
         ];
     }
 
