@@ -118,7 +118,7 @@ final class LegacyLedgerTest extends MariaDbTestCase
         $before = $this->snapshot();
         $this->mapOpening();
         $this->assertSame(0, $this->prepare(), Artisan::output());
-        $opening = DB::table('acc_journal_entries')->where('tenant_id', $this->t->id)->where('journal_number', 'like', 'OPEN-%')
+        $opening = DB::table('acc_journal_entries')->where('tenant_id', $this->t->id)->whereIn('source_type', ['legacy_opening_loan', 'legacy_opening_savings'])
             ->orderBy('id')->get()->keyBy('source_type');
         $this->assertCount(2, $opening);
         $loanJ = $opening['legacy_opening_loan'];
@@ -133,7 +133,7 @@ final class LegacyLedgerTest extends MariaDbTestCase
         $this->assertSame($this->loan, (int) $lines->first()->loan_id);
         // Retry-safe: a second run drafts nothing new.
         $this->assertSame(0, $this->prepare());
-        $this->assertSame(2, DB::table('acc_journal_entries')->where('journal_number', 'like', 'OPEN-%')->count());
+        $this->assertSame(2, DB::table('acc_journal_entries')->whereIn('source_type', ['legacy_opening_loan', 'legacy_opening_savings'])->count());
 
         // Until posted, nothing changes: the savings account is still refused.
         $this->as('cashier')->post(route('savings.deposits.store'), ['savings_account_id' => $this->savings, 'amount' => '10000',

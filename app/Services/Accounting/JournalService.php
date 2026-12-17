@@ -44,7 +44,7 @@ final class JournalService
     {
         abort_unless(extension_loaded('bcmath'),503,'PHP BCMath extension is required for exact financial arithmetic.');
         return $request->validate([
-            'branch_id'=>'required|integer','journal_number'=>'required|string|max:255','posting_date'=>'required|date_format:Y-m-d',
+            'branch_id'=>'required|integer','journal_number'=>'nullable|string|max:255','posting_date'=>'required|date_format:Y-m-d',
             'document_date'=>'required|date_format:Y-m-d','description'=>'required|string|max:5000',
             'currency_code'=>['required','string','size:3',\App\Support\FormOptions::currencyRule(null,$this->access->tenantId())],'exchange_rate'=>'required|numeric|gt:0|decimal:0,8',
             'lines'=>'required|array|min:2|max:100','lines.*.account_id'=>'required|integer',
@@ -59,11 +59,13 @@ final class JournalService
         $data=$this->validatedInput($request);
         $this->access->assertBranch((int)$data['branch_id']);
         $this->assertOpenPeriod($tenant,$data['posting_date']);
-        abort_if(DB::table('acc_journal_entries')->where('tenant_id',$tenant)->where('journal_number',$data['journal_number'])->exists(),422,'Journal number already exists.');
+        abort_if(filled($data['journal_number']??null) && DB::table('acc_journal_entries')->where('tenant_id',$tenant)->where('journal_number',$data['journal_number'])->exists(),422,'Journal number already exists.');
         [$lines,$total]=$this->validateLines($data['lines'],$tenant,strtoupper($data['currency_code']));
         if (!empty($data['assigned_to'])) $this->workflowAccess->assertEligible((int)$data['assigned_to'],(int)$data['branch_id']);
         $this->requireInnoDB();
         return DB::transaction(function() use($data,$tenant,$lines,$total){
+            // Left blank, the number comes from the institution's journal entry Number sequence.
+            if(blank($data['journal_number']??null)) $data['journal_number']=app(\App\Services\Tenancy\ReferenceNumberGenerator::class)->next($tenant,'journal_entry',\Illuminate\Support\Carbon::parse($data['posting_date']));
             $id=DB::table('acc_journal_entries')->insertGetId([
                 'tenant_id'=>$tenant,'branch_id'=>$data['branch_id'],'journal_number'=>$data['journal_number'],
                 'posting_date'=>$data['posting_date'],'document_date'=>$data['document_date'],'description'=>$data['description'],
@@ -101,7 +103,7 @@ final class JournalService
             abort_if(DB::table('acc_journal_entries')->where('tenant_id',$tenant)->where('source_module','accounting')->where('source_type','reversal_draft')->where('source_id',$id)->exists(),422,'A reversal draft already exists.');
             $lines=DB::table('acc_journal_lines')->where('tenant_id',$tenant)->where('journal_entry_id',$id)->get();
             abort_if($lines->count()<2,422,'Journal lines are missing.');
-            $number='REV-'.$id.'-'.strtoupper(Str::random(6));
+            $number=app(\App\Services\Tenancy\ReferenceNumberGenerator::class)->next($tenant,'journal_entry',\Illuminate\Support\Carbon::parse($data['posting_date']));
             $new=DB::table('acc_journal_entries')->insertGetId([
                 'tenant_id'=>$tenant,'branch_id'=>$original->branch_id,'journal_number'=>$number,'posting_date'=>$data['posting_date'],
                 'document_date'=>$data['posting_date'],'description'=>'Reversal draft for '.$original->journal_number.': '.$data['reason'],

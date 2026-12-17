@@ -122,7 +122,7 @@ class LoanAccountService
         ]);
 
         $account->update([
-            'loan_number' => 'LN-' . str_pad((string) $account->id, 8, '0', STR_PAD_LEFT),
+            'loan_number' => app(\App\Services\Tenancy\ReferenceNumberGenerator::class)->next((int) $account->tenant_id, 'loan'),
         ]);
 
         $this->access->record('loan.account.opened', 'loan_accounts', $account->id, [], [

@@ -100,7 +100,7 @@ final class DomainJournalService
                 [$side, $account] = explode(':', $key);
                 $lineSet[] = ['side' => $side, 'account_id' => (int) $account, 'amount' => $value];
             }
-            $number = ($spec['prefix'] ?? 'DOM') . '-' . $spec['source_id'] . '-' . strtoupper(Str::random(6));
+            $number = app(\App\Services\Tenancy\ReferenceNumberGenerator::class)->next((int) $tenant, 'journal_entry', \Illuminate\Support\Carbon::parse($spec['posting_date']));
             $id = DB::table('acc_journal_entries')->insertGetId([
                 'tenant_id' => $tenant, 'branch_id' => (int) $spec['branch_id'], 'journal_number' => $number,
                 'posting_date' => $spec['posting_date'], 'document_date' => $spec['posting_date'],

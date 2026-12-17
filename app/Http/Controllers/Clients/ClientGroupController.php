@@ -108,6 +108,10 @@ class ClientGroupController extends Controller
         $data['tenant_id'] = $this->access->id();
 
         $record = DB::transaction(function () use ($data) {
+            // Left blank, the code comes from the institution's client group Number sequence.
+            if (blank($data['group_code'] ?? null)) {
+                $data['group_code'] = app(\App\Services\Tenancy\ReferenceNumberGenerator::class)->next((int) $data['tenant_id'], 'client_group');
+            }
             return ClientGroup::query()->create($data);
         });
 
@@ -146,8 +150,11 @@ class ClientGroupController extends Controller
 
         $this->assertBranchAccess((int) $data['branch_id']);
 
-        // Tenant ownership must never be changed.
+        // Tenant ownership must never be changed; a blank code keeps the current one.
         unset($data['tenant_id']);
+        if (blank($data['group_code'] ?? null)) {
+            unset($data['group_code']);
+        }
 
         DB::transaction(function () use ($record, $data) {
             $record->update($data);
@@ -212,7 +219,7 @@ class ClientGroupController extends Controller
             ],
 
             'group_code' => [
-                'required',
+                'nullable',
                 'string',
                 'max:50',
                 Rule::unique('client_groups', 'group_code')

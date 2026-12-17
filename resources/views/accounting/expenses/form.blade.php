@@ -22,6 +22,7 @@
                             $source=$details[5]??null;
                             $value=old($field,array_key_exists($field,$virtual)?$virtual[$field]:($record->{$field}??null));
                             $required=str_contains($rules,'required');
+                            if($field==='expense_number') $placeholder=$record ? 'Leave blank to keep the current number' : (\App\Services\Tenancy\ReferenceNumberGenerator::blankHint('expense') ?? $placeholder);
                         @endphp
                         <div class="{{ $type==='textarea'?'col-12':'col-md-6' }}">
                             @if($type==='checkbox')
